@@ -1,9 +1,12 @@
+<p align="center"><img src="art/logo.svg" alt="Muscaria: a fly in a paint-spattered apron painting a soup can" width="520"></p>
+
 # Muscaria
 
 A touch-first painting app for Android phones and tablets: Krita's painting engine with an
 interface and workflow in the style of ibis Paint X. Our own name, icons, brushes and materials.
 
 - [ROADMAP.md](ROADMAP.md): the feature list (what is doable and how) and the phases.
+- `art/`: the logo and app icon (SVG), drawn by `art/make_logo.py`.
 - `prototype/`: phase 0, a browser mockup of the touch interface that you can actually draw in.
 
 ## Try the prototype on the phone
