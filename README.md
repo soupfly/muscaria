@@ -41,3 +41,6 @@ works; none of ibis Paint's code, icons or artwork is used, and it is not connec
 
 Muscaria is free software under the GNU General Public License, version 3 or later (see
 [LICENSE](LICENSE)), the same licence as Krita.
+
+The Muscaria Brushes are made from Krita 4's default brushes (CC0), by David Revoy (Deevad)
+with brushes derived from Ramon Miranda, Razvanc, Radian, Wolthera, Storm, Scottyp and others.

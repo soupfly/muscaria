@@ -38,9 +38,15 @@ The script applies them, in name order, to a clean checkout of Krita before each
 - `0003-muscaria-no-donation-popups.patch`: hides Krita's Google Play support offers,
   which can't work under our package name.
 - `0004-muscaria-phone-interface-scale.patch`: first-start interface size for phones.
+- `0005-muscaria-brushes.patch`: ships `Muscaria_Brushes.bundle`, copies it into an
+  existing install if it's missing (Krita only does that when its version goes up), starts
+  with our G-Pen and Eraser, and opens the brush panel on the Muscaria tag.
 
-After the patches, `overlay/` is copied over the checkout: launcher icons and the splash
-picture. Remake them with `python3 art/make_android_assets.py`. Copy it to the Deck with
+After the patches, `overlay/` is copied over the checkout: launcher icons, the splash
+picture and the brush bundle. Remake them with `python3 art/make_android_assets.py` and
+`python3 art/make_brushes.py PATH/TO/Krita_4_Default_Resources.bundle` (that bundle is in
+Krita's source at `krita/data/bundles/`). An installed app keeps its copy of the brush
+bundle, so a changed bundle needs a new file name, such as `Muscaria_Brushes_2.bundle`. Copy it to the Deck with
 the rest: `scp -r build/overlay deck@steamdeck.local:Projects/muscaria-build/bin/`.
 
 ## Signing key

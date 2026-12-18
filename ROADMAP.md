@@ -182,7 +182,14 @@ Progress (2026-12-18, tested on the Galaxy A15):
   at least 540 pixels wide (2× on the A15, instead of 3.2×), without asking (patch 0004).
 - [x] Touch gestures were already there: 2-finger tap undo, 3-finger redo, 4-finger
   canvas-only. Stylus-only is Settings → Configure Krita → Pen/Touch "Disable Touch on Canvas".
-- [ ] Our first brush preset bundle.
+- [x] Our first brush bundle, "Muscaria Brushes" (13 brushes: Pencil, Soft Pencil, G-Pen,
+  Fineliner, Marker, Airbrush, Watercolour, Oil Paint, Crayon, Blender, Pixel Pen, Eraser,
+  Soft Eraser). Made from Krita 4's CC0 default brushes by `art/make_brushes.py`, with sizes
+  for a phone canvas, our own thumbnails, and fixes for finger drawing (the Marker's width
+  followed pen tilt). Brushes open on the Muscaria tag, starting with G-Pen and Eraser
+  (patch 0005). All 13 were drawn with on the A15.
+
+Phase 2 is done.
 
 ### Phase 3 — Touch shell
 The new main screen from the prototype: bottom toolbar, side sliders, top bar, panel system.

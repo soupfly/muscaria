@@ -1,0 +1,73 @@
+diff --git a/krita/data/bundles/CMakeLists.txt b/krita/data/bundles/CMakeLists.txt
+index bcce740..9ee4ae5 100644
+--- a/krita/data/bundles/CMakeLists.txt
++++ b/krita/data/bundles/CMakeLists.txt
+@@ -3,6 +3,7 @@ set (krita_BUNDLE_FILES
+      Krita_4_Default_Resources.bundle
+      Krita_Artists_SeExpr_examples.bundle
+      RGBA_brushes.bundle
++     Muscaria_Brushes.bundle
+ )
+ 
+ if (NOT ANDROID)
+diff --git a/libs/resources/KisResourceLocator.cpp b/libs/resources/KisResourceLocator.cpp
+index 6409af1..af0ec2b 100644
+--- a/libs/resources/KisResourceLocator.cpp
++++ b/libs/resources/KisResourceLocator.cpp
+@@ -132,6 +132,21 @@ KisResourceLocator::LocatorError KisResourceLocator::initialize(const QString &i
+         }
+     }
+ 
++    // Muscaria: Krita only copies the bundles it ships when its version number
++    // goes up. Copy Muscaria's own bundles whenever they are missing, so an
++    // update that adds one brings it in. (A changed bundle gets a new file name.)
++    if (initializationStatus == InitializationStatus::Initialized) {
++        QDirIterator museIter(installationResourcesLocation, QStringList() << "Muscaria_*.bundle",
++                              QDir::Files, QDirIterator::Subdirectories);
++        while (museIter.hasNext()) {
++            museIter.next();
++            const QString target = d->resourceLocation + '/' + museIter.fileName();
++            if (!QFileInfo(target).exists() && !QFile::copy(museIter.filePath(), target)) {
++                qWarning() << "Could not copy" << museIter.filePath() << "to" << target;
++            }
++        }
++    }
++
+     if (initializationStatus != InitializationStatus::Initialized) {
+         KisResourceLocator::LocatorError res = firstTimeInstallation(initializationStatus, installationResourcesLocation);
+         if (res != LocatorError::Ok) {
+diff --git a/libs/resourcewidgets/KisResourceTaggingManager.cpp b/libs/resourcewidgets/KisResourceTaggingManager.cpp
+index 081b513..b03e247 100644
+--- a/libs/resourcewidgets/KisResourceTaggingManager.cpp
++++ b/libs/resourcewidgets/KisResourceTaggingManager.cpp
+@@ -88,7 +88,9 @@ void KisResourceTaggingManager::showTaggingBar(bool show)
+     show ? d->tagChooser->show() : d->tagChooser->hide();
+ 
+     KConfigGroup group =  KSharedConfig::openConfig()->group("SelectedTags");
+-    QString tag = group.readEntry<QString>(d->resourceType, "All");
++    // Muscaria: brushes open on our own tag until another one is chosen.
++    QString tag = group.readEntry<QString>(d->resourceType,
++                                           d->resourceType == QLatin1String("paintoppresets") ? "Muscaria" : "All");
+     d->tagChooser->setCurrentItem(tag);
+ }
+ 
+diff --git a/libs/ui/kis_paintop_box.cc b/libs/ui/kis_paintop_box.cc
+index fce4647..ca28f39 100644
+--- a/libs/ui/kis_paintop_box.cc
++++ b/libs/ui/kis_paintop_box.cc
+@@ -1564,6 +1564,15 @@ void KisPaintopBox::findDefaultPresets()
+ {
+     m_eraserName = "a) Eraser Circle";
+     m_defaultPresetName = "b) Basic-5 Size Opacity";
++
++    // Muscaria: start with our own pen and eraser when our bundle is there.
++    KisPaintOpPresetResourceServer *rserver = KisResourceServerProvider::instance()->paintOpPresetServer();
++    if (rserver->resource("", "", "G-Pen")) {
++        m_defaultPresetName = "G-Pen";
++    }
++    if (rserver->resource("", "", "Eraser")) {
++        m_eraserName = "Eraser";
++    }
+ }
+ 
+ void KisPaintopBox::updatePresetConfig()
