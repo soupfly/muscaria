@@ -1,0 +1,174 @@
+# Soupfly's Krita — Roadmap
+
+A touch-first painting app for Android phones and tablets, built on Krita's painting
+engine, with an interface and workflow in the style of ibis Paint X.
+
+**Ground rules**
+- Same workflow and layout ideas; no ibis Paint name, icons, brushes, materials or art.
+  Every brush, material and icon is made by us or comes under a free licence (CC0 / OFL).
+- Krita is GPL-3, so this fork is GPL-3 too. The source must be public once we give the APK
+  to anyone else.
+- No ads, accounts or cloud services.
+- Low memory first: the test phone has 3.6 GB RAM, the laptop 3.5 GB. Heavy builds run on
+  the Steam Deck (8 cores, 14 GB RAM, podman) or on GitHub Actions.
+
+**Test devices**
+- Galaxy A15 (DoorCam phone): Android 16 (SDK 36), arm64-v8a, 1080×2340, about 1 GB free
+  RAM while DoorCam runs. DoorCam may be stopped while testing.
+- Tablet: not chosen yet. The layout must also work at 1200×1920 and larger.
+
+---
+
+## Features and whether they're doable
+
+Status key:
+- **Built in**: Krita already has it; we only need a touch-friendly control.
+- **Adapt**: Krita has the engine part; it needs real UI or code work.
+- **New**: Krita has nothing like it; we write it.
+- **Not planned**: out of scope, with the reason.
+
+### Interface and workflow
+| Feature | Status | Notes |
+|---|---|---|
+| Bottom toolbar (tool, brush, colour, undo, redo, layers, menu) | New | The core of the project: a new touch main screen in place of Krita's desktop window |
+| Side sliders for brush size and opacity | New | Part of the touch shell |
+| Pinch zoom, rotate, pan | Built in | Krita's canvas input already handles it |
+| Two-finger tap undo, three-finger tap redo | Built in | Krita's touch shortcuts; set as defaults |
+| Long-press eyedropper | Adapt | Krita has a colour sampler; wire it to long press |
+| Stylus-only drawing (palm rejection) | Built in | Krita setting "touch painting off"; expose as a toggle |
+| Home gallery of artworks with thumbnails | New | Krita opens files; we add a gallery screen over the app's folder |
+| New-canvas sizes (screen, A4, square, custom, DPI) | Adapt | Krita templates + a touch dialog |
+| Phone and tablet layouts | New | One shell, two breakpoints |
+| Fullscreen / hide UI | Built in | Canvas-only mode |
+| Reference window (floating photo) | Adapt | Krita reference images; needs a floating touch panel |
+
+### Brushes
+| Feature | Status | Notes |
+|---|---|---|
+| Brush library (pens, pencils, airbrush, markers, watercolour, blur, smudge, effects) | Adapt | Krita's engines can do all of these; we make our own preset set (target ~100 at first, more later) |
+| Touch brush picker with stroke previews | New | Krita's preset chooser is desktop-sized |
+| Stabilizer (strength slider) | Built in | Krita's stabilizer / weighted smoothing |
+| Start and end taper (force fade) | Built in | Krita's fade and pressure sensors |
+| Simplified brush settings (size, opacity, spacing, hardness, taper) | Adapt | Map a few Krita settings to a small panel; keep "advanced" hidden |
+| Custom brush from an image | Adapt | Krita's brush tip from image; touch UI needed |
+| Favourite brushes | Adapt | Krita tags |
+
+### Tools
+| Feature | Status | Notes |
+|---|---|---|
+| Brush, eraser, smudge, blur | Built in | Eraser as a mode on any brush, as in ibis |
+| Fill bucket with gap closing | Built in | Krita 5.1+ fill has close-gap and reference layers |
+| Lasso fill | Built in | Krita's lasso fill tool |
+| Gradient | Built in | Touch control for the stops |
+| Selection: rectangle, lasso, magic wand, select by colour | Built in | Touch selection bar (invert, clear, fill, cut, copy) is new |
+| Move / transform / free transform / perspective / mesh | Built in | Touch handles need checking |
+| Liquify | Built in | Krita transform tool's liquify mode |
+| Text tool with fonts | Adapt | Krita's text tool is weak on touch; bundle OFL fonts; on-screen keyboard testing needed. One of the harder items |
+| Shapes (line, rectangle, ellipse, polygon) | Built in | |
+| Rulers: straight, circle, ellipse, radial, perspective | Adapt | Krita painting assistants; ibis-style quick ruler buttons are new |
+| Symmetry rulers (mirror, kaleidoscope, rotation) | Built in | Krita multibrush / mirror tools |
+| Frame divider (comic panels) | New | Krita's comics manager is a Python plugin, not on Android; write a panel tool in C++ |
+| Canvas flip and rotate | Built in | |
+
+### Layers
+| Feature | Status | Notes |
+|---|---|---|
+| Layer list with thumbnails, add, duplicate, delete, reorder, merge | Built in | Touch layer panel is new |
+| Blend modes (all common ones) | Built in | Krita has more than ibis |
+| Clipping | Built in | Krita's "inherit alpha" (clipping) works the same way |
+| Alpha lock | Built in | |
+| Layer folders | Built in | |
+| Layer opacity | Built in | |
+| Import photo as layer, camera | Adapt | Android picker; Krita Android can already import |
+| Line extraction (photo/sketch to clean lines) | Adapt | Chain of Krita filters (desaturate, levels, colour-to-alpha) as one action |
+| Layer limit by memory | New | Show a warning before memory runs out, not a crash |
+
+### Filters and adjustments
+| Feature | Status | Notes |
+|---|---|---|
+| Hue/saturation, brightness/contrast, levels, curves, colour balance, gradient map | Built in | Touch preview panel is new |
+| Gaussian blur, motion blur, mosaic, sharpen, noise | Built in | |
+| Glow, drop shadow, outline (stroke) | Built in | Krita layer styles |
+| Halftone / screentone | Built in | Krita 5.1+ screentone fill layer and halftone filter |
+| Focus lines and speed lines (manga) | New | Small generator in C++ |
+| Chromatic aberration, posterize, others | Adapt / Built in | Some exist, some to write |
+| Filter as a brush (paint a filter on) | Adapt | Krita filter brush engine |
+
+### Colour
+| Feature | Status | Notes |
+|---|---|---|
+| Colour wheel / square, HSV and RGB sliders, hex | Built in | Touch colour panel is new |
+| Recent colours | Built in | |
+| Palettes (save, load) | Built in | |
+
+### Materials, fonts, extras
+| Feature | Status | Notes |
+|---|---|---|
+| Materials library (tones, patterns, backgrounds) | Adapt | Our own and CC0 materials as a Krita resource bundle; no ibis materials |
+| Fonts library | Adapt | Bundle OFL fonts |
+| Drawing-process (timelapse) video | Adapt | Krita's recorder saves frames; video export needs ffmpeg in the Android build — check in phase 1 |
+| Simple animation (frames, onion skin) | Built in | Krita's timeline is fuller than ibis's; a simplified frame strip is new |
+| Export PNG, transparent PNG, JPG, PSD | Built in | |
+| Share to other apps (Android share sheet) | Adapt | Krita Android saves through Android's file picker; share intent is new |
+| Native file format | Built in | .kra (opening ibis .ipv files: not planned, closed format) |
+
+### Not planned
+| Feature | Why |
+|---|---|
+| Online gallery, accounts, uploading, cloud sync | Needs servers; out of scope |
+| Ads, subscriptions, reward videos | Not wanted |
+| ibis materials, brushes, fonts, icons | Not ours to copy |
+| AI features | Need online models; not wanted |
+| Opening .ipv files | Closed format |
+
+---
+
+## Phases
+
+### Phase 0 — Prototype (now)
+A clickable touch mockup in the browser (`prototype/index.html`) that you can actually draw
+on: bottom toolbar, side sliders, brush/colour/layer panels, gestures, gallery. We try it
+on the A15 and settle the layout before writing C++.
+**Done when:** the layout feels right on the phone, and the list of changes is written down.
+
+### Phase 1 — Build pipeline
+1. On the Steam Deck: build plain Krita for Android (arm64-v8a) with KDE's Docker route
+   (podman), using the latest stable Krita branch. Write it up as a script.
+2. Install it on the A15 and measure: start time, memory with a 1080×2340 canvas and 10
+   layers, whether ffmpeg (timelapse) and Qt Quick are in the Android build.
+3. Own package id (`com.soupfly.krita`) and signing key, so it installs beside the real Krita.
+4. GitHub Actions workflow that builds the APK (check the 6-hour limit and disk space;
+   cache the dependencies). The Deck stays as the fallback.
+**Done when:** one command (Deck) and one push (GitHub) each produce an APK that runs on the phone.
+
+### Phase 2 — Fork and quick wins (no new UI yet)
+Rebrand (name, icon, about). Phone-friendly defaults: touch gestures, stabilizer, stylus-only
+toggle, canvas-only mode, larger UI scale. Our first brush preset bundle.
+**Done when:** stock-looking Krita, but much nicer to draw in on the phone.
+
+### Phase 3 — Touch shell
+The new main screen from the prototype: bottom toolbar, side sliders, top bar, panel system.
+Built in Qt (Qt Quick if the Android build has it, otherwise Qt Widgets), driving Krita's
+existing actions and canvas. The desktop window stays available on large tablets as
+"Advanced mode".
+**Done when:** you can draw, change brush/size/opacity/colour, undo/redo, and save without
+touching the desktop UI.
+
+### Phase 4 — Panels
+Brush picker, colour panel, layer panel, tool list, filter list with previews, selection
+bar, new-canvas dialog, home gallery.
+
+### Phase 5 — Missing features
+Frame divider, focus/speed lines, line extraction action, ruler quick buttons, materials
+bundle, fonts, share sheet, simplified animation strip, timelapse export.
+
+### Phase 6 — Tablets, speed and release
+Tablet layout, memory warnings and limits, start-up speed, a test pass on the phone and a
+tablet, public GitHub repo and release APK.
+
+---
+
+## Open questions
+- Which tablet will we test on?
+- Public or private GitHub repo during development? (Public is required once the APK is shared.)
+- Does Krita's Android build include Qt Quick and ffmpeg? (Phase 1 answers this.)
