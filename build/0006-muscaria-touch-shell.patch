@@ -1,0 +1,59 @@
+diff --git a/libs/ui/CMakeLists.txt b/libs/ui/CMakeLists.txt
+index 409c7e6..f80a6d2 100644
+--- a/libs/ui/CMakeLists.txt
++++ b/libs/ui/CMakeLists.txt
+@@ -148,6 +148,7 @@ set(kritaui_LIB_SRCS
+     kis_selection_actions_panel_button.cpp
+     KisDecorationsManager.cpp
+     kis_paintop_box.cc
++    muscaria/KisTouchShell.cpp
+     kis_paintop_option.cpp
+     kis_paintop_options_model.cpp
+     kis_paintop_settings_widget.cpp
+diff --git a/libs/ui/KisMainWindow.cpp b/libs/ui/KisMainWindow.cpp
+index 60ad820..05a49b9 100644
+--- a/libs/ui/KisMainWindow.cpp
++++ b/libs/ui/KisMainWindow.cpp
+@@ -163,6 +163,7 @@
+ #include <KisPlatformPluginInterfaceFactory.h>
+ 
+ #include <mutex>
++#include "muscaria/KisTouchShell.h"
+ 
+ #if defined(Q_OS_ANDROID) && KRITA_QT_HAS_ANDROID_QPLATFORMSCREEN_DENSITY_ADJUSTMENT
+ #include <KisAndroidScaling.h>
+@@ -752,6 +753,9 @@ KisMainWindow::KisMainWindow(QUuid uuid)
+     }
+ 
+     applyMainWindowSettings(d->windowStateConfig);
++
++    // Muscaria: the touch main screen over the canvas (on by default on Android).
++    new KisTouchShell(this);
+ }
+ 
+ KisMainWindow::~KisMainWindow()
+diff --git a/libs/ui/input/KisTouchGestureAction.cpp b/libs/ui/input/KisTouchGestureAction.cpp
+index e8b1005..51f0b54 100644
+--- a/libs/ui/input/KisTouchGestureAction.cpp
++++ b/libs/ui/input/KisTouchGestureAction.cpp
+@@ -10,6 +10,7 @@
+ #include <QAction>
+ #include <kactioncollection.h>
+ #include <kis_debug.h>
++#include "muscaria/KisTouchShell.h"
+ 
+ KisTouchGestureAction::KisTouchGestureAction()
+     : KisAbstractInputAction("Touch Gestures")
+@@ -46,6 +47,12 @@ void KisTouchGestureAction::end(QEvent *event)
+ {
+     Q_UNUSED(event)
+ 
++    // Muscaria: with the touch shell on, the canvas-only gesture hides its bars instead.
++    if (m_shortcut == ToggleCanvasOnlyShortcut && KisTouchShell::instance() && KisTouchShell::instance()->isActive()) {
++        KisTouchShell::instance()->toggleFullScreen();
++        return;
++    }
++
+     QString actionName;
+     switch (m_shortcut) {
+     case UndoActionShortcut:

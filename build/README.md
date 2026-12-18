@@ -41,9 +41,13 @@ The script applies them, in name order, to a clean checkout of Krita before each
 - `0005-muscaria-brushes.patch`: ships `Muscaria_Brushes.bundle`, copies it into an
   existing install if it's missing (Krita only does that when its version goes up), starts
   with our G-Pen and Eraser, and opens the brush panel on the Muscaria tag.
+- `0006-muscaria-touch-shell.patch`: adds the touch shell to the build, creates it with the
+  main window, and makes the four-finger tap hide its bars. The shell's code is in
+  `overlay/libs/ui/muscaria/`. It's on by default on Android; the `MuscariaTouchShell` key
+  in kritarc remembers whether the user switched to Advanced mode.
 
 After the patches, `overlay/` is copied over the checkout: launcher icons, the splash
-picture and the brush bundle. Remake them with `python3 art/make_android_assets.py` and
+picture, the brush bundle and the touch shell's source. Remake them with `python3 art/make_android_assets.py` and
 `python3 art/make_brushes.py PATH/TO/Krita_4_Default_Resources.bundle` (that bundle is in
 Krita's source at `krita/data/bundles/`). An installed app keeps its copy of the brush
 bundle, so a changed bundle needs a new file name, such as `Muscaria_Brushes_2.bundle`. Copy it to the Deck with

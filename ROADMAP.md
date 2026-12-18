@@ -199,6 +199,22 @@ existing actions and canvas. The desktop window stays available on large tablets
 **Done when:** you can draw, change brush/size/opacity/colour, undo/redo, and save without
 touching the desktop UI.
 
+Progress (built with Qt Widgets, in `build/overlay/libs/ui/muscaria/KisTouchShell.cpp`):
+- [x] Start screen with the logo: New canvas (screen-sized, no dialog), Open image, Advanced mode
+- [x] Bottom bar: brush/eraser, tools panel (12 tools), brushes panel, colour, full screen,
+      layers menu with the layer count, back menu
+- [x] Size and opacity sliders with − and + buttons; top row: undo, redo, view menu, selection menu
+- [x] Save without dialogs: a new canvas goes into the app's `artworks` folder as `.kra`
+- [x] Krita's menus, toolbars and dockers stay hidden; Advanced mode brings them back, and
+      a round pen button returns to touch mode
+- [x] The four-finger tap hides and shows the bars (not yet tried on the phone)
+- [x] Tested on the Galaxy A15: drawing, brush pick, size, opacity, colour, eraser, undo, redo,
+      tools, add layer, save, full screen, advanced mode and back
+
+Phase 3 is done. Still rough, and for phase 4: the colour button opens Krita's own colour
+dialog, the layers button is a menu rather than a panel, and Save as/Export/Open still use
+Krita's file dialogs.
+
 ### Phase 4 — Panels
 Brush picker, colour panel, layer panel, tool list, filter list with previews, selection
 bar, new-canvas dialog, home gallery.
