@@ -162,8 +162,8 @@ on the A15 and settle the layout before writing C++.
   on the A15. A rebuild after a small change takes about 5 minutes.
 - Step 4 done: `.github/workflows/build-apk.yml` runs the same `build/build-apk.sh` with docker
   on GitHub. First run: 40 minutes, APK attached to the run; the compiler cache is kept for
-  later runs. It signs with our key once the two repository secrets are set (see
-  `build/README.md`); until then it uses a throwaway debug key. The GitHub APK installs and runs on the A15.
+  later runs (the second took 12 minutes). It signs with our key from the two repository
+  secrets (see `build/README.md`), so GitHub and Deck builds update each other on the A15.
 **Phase 1 is done.**
 
 ### Phase 2 — Fork and quick wins (no new UI yet)
