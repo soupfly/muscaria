@@ -36,6 +36,10 @@ protected:
     void resizeEvent(QResizeEvent *e) override;
 
 private:
+    void showOptions(int item);
+    void hideSheets();
+    void placeSheets();
+
     struct Private;
     Private *const d;
 };

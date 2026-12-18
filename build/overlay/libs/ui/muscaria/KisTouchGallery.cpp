@@ -59,23 +59,22 @@ QImage readPreview(const QString &path)
     return img;
 }
 
-/// The artworks grid: three columns, scrolls by dragging, tap to open, hold for more.
+/// The artworks grid: three columns, scrolls by dragging, tap to open, hold for options.
 class ArtworkGrid : public QWidget
 {
 public:
     QList<Artwork> items;
     QHash<QString, QPair<QDateTime, QImage>> previews;
     std::function<void(int)> tapped;
-    std::function<void(int, QPoint)> held;
+    std::function<void(int)> held;
 
     explicit ArtworkGrid(QWidget *parent) : QWidget(parent)
     {
         m_hold.setSingleShot(true);
-        m_hold.setInterval(550);
+        m_hold.setInterval(HOLD_MS);
         QObject::connect(&m_hold, &QTimer::timeout, this, [this]() {
             if (!m_moved && m_pressItem >= 0 && held) {
-                // Only mark it here: the menu opens when the finger lifts,
-                // so the release does not land on the menu's first item.
+                // Only mark it here; the options open on release.
                 m_held = true;
                 update();
             }
@@ -154,6 +153,9 @@ protected:
 
     void mousePressEvent(QMouseEvent *e) override
     {
+        e->accept();
+        if (e->button() != Qt::LeftButton) return;
+        m_since.start();
         m_press = e->pos();
         m_pressScroll = m_scroll;
         m_moved = false;
@@ -161,7 +163,6 @@ protected:
         m_pressItem = itemAt(e->pos());
         if (m_pressItem >= 0) m_hold.start();
         update();
-        e->accept();
     }
     void mouseMoveEvent(QMouseEvent *e) override
     {
@@ -176,23 +177,29 @@ protected:
     }
     void mouseReleaseEvent(QMouseEvent *e) override
     {
+        e->accept();
+        if (e->button() != Qt::LeftButton) return;
         m_hold.stop();
         const int item = m_pressItem;
         m_pressItem = -1;
         update();
-        if (!m_moved && item >= 0) {
-            if (m_held) {
-                if (held) held(item, mapToGlobal(e->pos()));
-            } else if (item == itemAt(e->pos()) && tapped) {
-                tapped(item);
-            }
-        }
+        // Qt on Android ends the left press by itself once Android sees a long press
+        // (about 400 ms) and sends a right-button press instead, so a still press that
+        // long is a hold even though the finger may still be down.
+        const bool hold = m_held || m_since.elapsed() >= HOLD_MS;
         m_held = false;
-        e->accept();
+        if (m_moved || item < 0) return;
+        if (hold) {
+            if (held) held(item);
+        } else if (item == itemAt(e->pos()) && tapped) {
+            tapped(item);
+        }
     }
 
 private:
+    static constexpr int HOLD_MS = 380;
     QTimer m_hold;
+    QElapsedTimer m_since;
     QPoint m_press;
     int m_pressScroll {0};
     int m_scroll {0};
@@ -221,6 +228,9 @@ struct KisTouchGallery::Private
     PaintedWidget *bar {nullptr};
     PaintedWidget *scrim {nullptr};
     QFrame *sheet {nullptr};
+    QFrame *options {nullptr};
+    QLabel *optionsTitle {nullptr};
+    int optionsItem {-1};
     QWidget *customRow {nullptr};
     QLineEdit *customW {nullptr};
     QLineEdit *customH {nullptr};
@@ -270,60 +280,7 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
 
     d->grid = new ArtworkGrid(this);
     d->grid->tapped = [this](int i) { if (openFile) openFile(d->grid->items[i].path); };
-    d->grid->held = [this](int i, QPoint at) {
-        const Artwork a = d->grid->items[i];
-        QMenu menu(this);
-        menu.setStyleSheet(MENU_STYLE);
-        KAcceleratorManager::setNoAccel(&menu);
-        // The actions run only after the menu closes on a real choice (see below).
-        QList<QPair<QAction *, std::function<void()>>> jobs;
-        auto add = [&menu, &jobs](const QString &text, std::function<void()> job) {
-            jobs.append(qMakePair(menu.addAction(text), job));
-        };
-        add(i18n("Open"), [this, a]() { if (openFile) openFile(a.path); });
-        add(i18n("Duplicate"), [this, a]() {
-            QString target;
-            for (int n = 2; n < 1000; ++n) {
-                target = QFileInfo(a.path).absolutePath() + "/" + a.name + QString(" (%1).kra").arg(n);
-                if (!QFile::exists(target)) break;
-            }
-            QFile::copy(a.path, target);
-            reload();
-        });
-        add(i18n("Rename"), [this, a]() {
-            bool ok = false;
-            const QString name = QInputDialog::getText(this, i18n("Rename"), i18n("Name:"), QLineEdit::Normal, a.name, &ok).trimmed();
-            if (!ok || name.isEmpty() || name.contains('/')) return;
-            const QString target = QFileInfo(a.path).absolutePath() + "/" + name + ".kra";
-            if (QFile::exists(target)) {
-                QMessageBox::warning(this, i18n("Rename"), i18n("There is already an artwork called %1.", name));
-                return;
-            }
-            QFile::rename(a.path, target);
-            reload();
-        });
-        menu.addSeparator();
-        add(i18n("Delete"), [this, a]() {
-            if (QMessageBox::question(this, i18n("Delete"), i18n("Delete \"%1\"? This can't be undone.", a.name),
-                                      QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) == QMessageBox::Yes) {
-                QFile::remove(a.path);
-                reload();
-            }
-        });
-        // On Android the lifting finger can reach the menu as soon as it opens and
-        // pick the item under it, so a choice in the first moments doesn't count.
-        QAction *chosen = nullptr;
-        QElapsedTimer shown;
-        for (int tries = 0; tries < 3; ++tries) {
-            shown.start();
-            chosen = menu.exec(at);
-            if (!chosen || shown.elapsed() > 350) break;
-            chosen = nullptr;
-        }
-        for (const auto &job : jobs) {
-            if (job.first == chosen) job.second();
-        }
-    };
+    d->grid->held = [this](int i) { showOptions(i); };
     layout->addWidget(d->grid, 1);
 
     d->bar = new PaintedWidget(this);
@@ -339,6 +296,7 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
         bl->addWidget(b);
     };
     addBar("plus", i18n("New canvas"), [this]() {
+        d->options->hide();
         d->customRow->hide();
         d->scrim->show();
         d->sheet->show();
@@ -351,7 +309,7 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
     // ---- the New sheet: sizes, as in the prototype
     d->scrim = new PaintedWidget(this);
     d->scrim->painter = [](QPainter &p, const QRect &r) { p.fillRect(r, QColor(0, 0, 0, 90)); };
-    d->scrim->pressed = [this]() { d->scrim->hide(); d->sheet->hide(); };
+    d->scrim->pressed = [this]() { hideSheets(); };
     d->scrim->hide();
     d->sheet = new QFrame(this);
     d->sheet->setAutoFillBackground(true);
@@ -366,8 +324,8 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
     title->setStyleSheet("color: #ffffff; font-size: 17px; font-weight: bold; padding: 2px 2px 10px 2px;");
     sl->addWidget(title);
 
-    auto addRow = [&](const QString &text, const QString &size, std::function<void()> onClick) {
-        QPushButton *b = new QPushButton(d->sheet);
+    auto addRowTo = [this](QFrame *sheet, QVBoxLayout *sl, const QString &text, const QString &size, std::function<void()> onClick) {
+        QPushButton *b = new QPushButton(sheet);
         b->setStyleSheet(ROW_STYLE);
         b->setFocusPolicy(Qt::NoFocus);
         QHBoxLayout *rl = new QHBoxLayout(b);
@@ -384,6 +342,10 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
         b->setMinimumHeight(48);
         connect(b, &QPushButton::clicked, this, onClick);
         sl->addWidget(b);
+        return l;
+    };
+    auto addRow = [&](const QString &text, const QString &size, std::function<void()> onClick) {
+        addRowTo(d->sheet, sl, text, size, onClick);
     };
     auto create = [this](int w, int h) {
         d->scrim->hide();
@@ -455,6 +417,91 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
     note->setStyleSheet("color: #d3d5da; font-size: 13px; padding-top: 8px;");
     note->setWordWrap(true);
     sl->addWidget(note);
+
+    // ---- the options sheet for one artwork (hold a tile). A sheet, not a QMenu: a menu
+    // opened under the finger on Android picks the item the finger lifts on.
+    auto makeSheet = [this](QLabel *&title) {
+        QFrame *sheet = new QFrame(this);
+        sheet->setAutoFillBackground(true);
+        QPalette pal = sheet->palette();
+        pal.setColor(QPalette::Window, PANEL_BG);
+        sheet->setPalette(pal);
+        sheet->hide();
+        QVBoxLayout *l = new QVBoxLayout(sheet);
+        l->setContentsMargins(12, 10, 12, 12);
+        l->setSpacing(0);
+        title = new QLabel(sheet);
+        title->setStyleSheet("color: #ffffff; font-size: 17px; font-weight: bold; padding: 2px 2px 10px 2px;");
+        l->addWidget(title);
+        return qMakePair(sheet, l);
+    };
+    const auto options = makeSheet(d->optionsTitle);
+    d->options = options.first;
+    auto addOption = [this, addRowTo, options](const QString &text, std::function<void(const QString &path, const QString &name)> job) {
+        addRowTo(options.first, options.second, text, QString(), [this, job]() {
+            hideSheets();
+            if (d->optionsItem < 0 || d->optionsItem >= d->grid->items.size()) return;
+            const Artwork a = d->grid->items[d->optionsItem];
+            job(a.path, a.name);
+        });
+    };
+    addOption(i18n("Open"), [this](const QString &path, const QString &) { if (openFile) openFile(path); });
+    addOption(i18n("Duplicate"), [this](const QString &path, const QString &name) {
+        QString target;
+        for (int n = 2; n < 1000; ++n) {
+            target = QFileInfo(path).absolutePath() + "/" + name + QString(" (%1).kra").arg(n);
+            if (!QFile::exists(target)) break;
+        }
+        QFile::copy(path, target);
+        reload();
+    });
+    addOption(i18n("Rename"), [this](const QString &path, const QString &name) {
+        bool ok = false;
+        const QString newName = QInputDialog::getText(this, i18n("Rename"), i18n("Name:"), QLineEdit::Normal, name, &ok).trimmed();
+        if (!ok || newName.isEmpty() || newName == name || newName.contains('/')) return;
+        const QString target = QFileInfo(path).absolutePath() + "/" + newName + ".kra";
+        if (QFile::exists(target)) {
+            QMessageBox::warning(this, i18n("Rename"), i18n("There is already an artwork called %1.", newName));
+            return;
+        }
+        QFile::rename(path, target);
+        reload();
+    });
+    addOption(i18n("Delete"), [this](const QString &path, const QString &name) {
+        if (QMessageBox::question(this, i18n("Delete"), i18n("Delete \"%1\"? This can't be undone.", name),
+                                  QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) == QMessageBox::Yes) {
+            QFile::remove(path);
+            reload();
+        }
+    });
+}
+
+void KisTouchGallery::showOptions(int item)
+{
+    d->optionsItem = item;
+    d->optionsTitle->setText(QFontMetrics(d->optionsTitle->font()).elidedText(d->grid->items[item].name, Qt::ElideRight, width() - 60));
+    placeSheets();
+    d->scrim->show();
+    d->options->show();
+    d->scrim->raise();
+    d->options->raise();
+}
+
+void KisTouchGallery::hideSheets()
+{
+    d->scrim->hide();
+    d->sheet->hide();
+    d->options->hide();
+}
+
+void KisTouchGallery::placeSheets()
+{
+    if (!d->options) return;
+    d->scrim->setGeometry(0, 0, width(), height() - BAR_H);
+    for (QFrame *sheet : {d->sheet, d->options}) {
+        const int h = qMin(sheet->sizeHint().height() + (sheet == d->sheet ? 60 : 10), height() - BAR_H - 40);
+        sheet->setGeometry(8, height() - BAR_H - h - 6, width() - 16, h);
+    }
 }
 
 KisTouchGallery::~KisTouchGallery()
@@ -465,9 +512,7 @@ KisTouchGallery::~KisTouchGallery()
 void KisTouchGallery::resizeEvent(QResizeEvent *e)
 {
     QWidget::resizeEvent(e);
-    d->scrim->setGeometry(0, 0, width(), height() - BAR_H);
-    const int h = qMin(d->sheet->sizeHint().height() + 60, height() - BAR_H - 40);
-    d->sheet->setGeometry(8, height() - BAR_H - h - 6, width() - 16, h);
+    placeSheets();
 }
 
 void KisTouchGallery::reload()
@@ -480,6 +525,5 @@ void KisTouchGallery::reload()
     d->grid->items = items;
     d->grid->update();
     d->header->update();
-    d->scrim->hide();
-    d->sheet->hide();
+    hideSheets();
 }

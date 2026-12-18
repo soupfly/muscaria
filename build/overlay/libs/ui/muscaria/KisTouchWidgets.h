@@ -330,6 +330,8 @@ protected:
     void mousePressEvent(QMouseEvent *e) override
     {
         e->accept();
+        // Qt on Android turns a long press into a right-button press: not a tap.
+        if (e->button() != Qt::LeftButton) return;
         if (pressed) pressed();
         if (pressedAt) pressedAt(e->pos());
     }
