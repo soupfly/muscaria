@@ -160,7 +160,11 @@ on the A15 and settle the layout before writing C++.
   `com.soupfly.muscaria` and the name "Muscaria", and signs with our own key (see
   `build/README.md`; the key is never in git). It installs and runs beside `org.krita.debug`
   on the A15. A rebuild after a small change takes about 5 minutes.
-- Still to do: step 4 (GitHub Actions).
+- Step 4 done: `.github/workflows/build-apk.yml` runs the same `build/build-apk.sh` with docker
+  on GitHub. First run: 40 minutes, APK attached to the run; the compiler cache is kept for
+  later runs. It signs with our key once the two repository secrets are set (see
+  `build/README.md`); until then it uses a throwaway debug key. The GitHub APK installs and runs on the A15.
+**Phase 1 is done.**
 
 ### Phase 2 — Fork and quick wins (no new UI yet)
 Rebrand (name, icon, about). Phone-friendly defaults: touch gestures, stabilizer, stylus-only
