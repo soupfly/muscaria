@@ -8,7 +8,6 @@
 #include <functional>
 
 #include <QDateTime>
-#include <QDebug>
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -72,18 +71,12 @@ public:
     {
         m_hold.setSingleShot(true);
         m_hold.setInterval(HOLD_MS);
-        // The options open from this timer, with the finger still down. Android's own
-        // long press comes at about 500 ms and Qt turns it into a right-button press,
-        // which never reaches us as a normal lift, so waiting for the release fails.
-        // The options sheet sits away from the finger and its rows need a full tap.
+        // With a mouse, or where the press arrives at once, the hold timer opens the
+        // options with the button still down. The sheet sits away from the pointer and
+        // its rows need a full tap, so the lift picks nothing.
         QObject::connect(&m_hold, &QTimer::timeout, this, [this]() {
-            qInfo() << "MuscariaGallery hold timer" << m_moved << m_pressItem;
-            if (m_moved || m_pressItem < 0 || !held) return;
-            const int item = m_pressItem;
-            m_pressItem = -1;
-            m_swallow = true;
-            update();
-            held(item);
+            if (m_moved || m_pressItem < 0) return;
+            openOptions(m_pressItem);
         });
     }
 
@@ -160,7 +153,15 @@ protected:
     void mousePressEvent(QMouseEvent *e) override
     {
         e->accept();
-        qInfo() << "MuscariaGallery press" << e->button() << e->buttons();
+        // On Android, Qt holds the press back until the finger moves or lifts, and a
+        // long press arrives as a right-button click (then a lone left release when the
+        // finger lifts), so the right button is the hold.
+        if (e->button() == Qt::RightButton) {
+            m_hold.stop();
+            const int item = itemAt(e->pos());
+            if (item >= 0) openOptions(item);
+            return;
+        }
         if (e->button() != Qt::LeftButton) return;
         m_press = e->pos();
         m_pressScroll = m_scroll;
@@ -188,7 +189,6 @@ protected:
     void mouseReleaseEvent(QMouseEvent *e) override
     {
         e->accept();
-        qInfo() << "MuscariaGallery release" << e->button() << e->buttons() << m_swallow;
         m_hold.stop();
         const int item = m_pressItem;
         m_pressItem = -1;
@@ -198,7 +198,16 @@ protected:
     }
 
 private:
-    static constexpr int HOLD_MS = 380;
+    void openOptions(int item)
+    {
+        m_hold.stop();
+        m_pressItem = -1;
+        m_swallow = true; // until the next left press: the lift must not open the artwork
+        update();
+        if (held) held(item);
+    }
+
+    static constexpr int HOLD_MS = 500;
     QTimer m_hold;
     QPoint m_press;
     int m_pressScroll {0};
@@ -478,7 +487,6 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
 
 void KisTouchGallery::showOptions(int item)
 {
-    qInfo() << "MuscariaGallery showOptions" << item;
     d->optionsItem = item;
     d->optionsTitle->setText(QFontMetrics(d->optionsTitle->font()).elidedText(d->grid->items[item].name, Qt::ElideRight, width() - 60));
     placeSheets();
@@ -490,7 +498,6 @@ void KisTouchGallery::showOptions(int item)
 
 void KisTouchGallery::hideSheets()
 {
-    qInfo() << "MuscariaGallery hideSheets";
     d->scrim->hide();
     d->sheet->hide();
     d->options->hide();
