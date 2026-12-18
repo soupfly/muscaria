@@ -41,9 +41,10 @@ The script applies them, in name order, to a clean checkout of Krita before each
 - `0005-muscaria-brushes.patch`: ships `Muscaria_Brushes.bundle`, copies it into an
   existing install if it's missing (Krita only does that when its version goes up), starts
   with our G-Pen and Eraser, and opens the brush panel on the Muscaria tag.
-- `0006-muscaria-touch-shell.patch`: adds the touch shell to the build, creates it with the
-  main window, and makes the four-finger tap hide its bars. The shell's code is in
-  `overlay/libs/ui/muscaria/`. It's on by default on Android; the `MuscariaTouchShell` key
+- `0006-muscaria-touch-shell.patch`: adds every `.cpp` in `libs/ui/muscaria/` to the build
+  (a glob, so new panels need no patch change), creates the touch shell with the main window, and makes the four-finger tap hide its bars. The shell's code is in
+  `overlay/libs/ui/muscaria/`: the shell, the gallery, the colour, layer and filter panels,
+  and the shared widgets in `KisTouchWidgets.h`. It's on by default on Android; the `MuscariaTouchShell` key
   in kritarc remembers whether the user switched to Advanced mode.
 
 After the patches, `overlay/` is copied over the checkout: launcher icons, the splash

@@ -219,6 +219,31 @@ Krita's file dialogs.
 Brush picker, colour panel, layer panel, tool list, filter list with previews, selection
 bar, new-canvas dialog, home gallery.
 
+Progress (each panel is its own file next to the shell, sharing `KisTouchWidgets.h`):
+- [x] Brush picker and tool list (from phase 3: the brushes panel and the 12-tool panel)
+- [x] Colour panel: hue ring with a saturation/brightness diamond, previous and new colour,
+      hex field, HSB and RGB sliders, a palette tab with the 10 latest colours
+- [x] Layer panel: thumbnails, tap to pick, eye, drag handle to reorder, add, duplicate,
+      import, group, clear, invert, flip, merge, delete, clipping, alpha lock, blend mode,
+      opacity (one undo step per drag)
+- [x] Filter list with live previews, grouped into Adjust, Blur and sharpen, and Effects;
+      tapping one opens Krita's filter dialog
+- [x] Selection bar while something is selected: deselect, invert, fill, clear, copy, cut,
+      paste, transform (Krita's own floating selection bar is off in touch mode)
+- [x] New-canvas sheet: import a picture, custom size, this screen, square, 3:4, 9:16, wide,
+      comic page, A4
+- [x] Home gallery ("My Gallery"): thumbnails of the saved artworks, tap to open, hold for
+      open, duplicate, rename, delete; "Save and go to My Gallery" in the back menu
+- [x] Tested on the Galaxy A15: every item above, including layer drag-reorder, clipping,
+      alpha lock, blend modes, the one-step opacity undo, and the gallery's hold options
+
+Phase 4 is done. Still rough, for phase 6: the rename box and Krita's filter dialogs are
+small desktop dialogs, Krita's autosave-recovery dialog is wider than a phone screen, and
+filter previews of a nearly blank canvas are just white.
+
+On Android this Qt holds a touch press back until the finger moves or lifts, and a long
+press arrives as a right-button click, so "hold" in our panels means the right button.
+
 ### Phase 5 — Missing features
 Frame divider, focus/speed lines, line extraction action, ruler quick buttons, materials
 bundle, fonts, share sheet, simplified animation strip, timelapse export.
