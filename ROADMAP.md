@@ -141,6 +141,23 @@ on the A15 and settle the layout before writing C++.
    cache the dependencies). The Deck stays as the fallback.
 **Done when:** one command (Deck) and one push (GitHub) each produce an APK that runs on the phone.
 
+**Progress (2026-12-18):** step 1 done, step 2 measured.
+- `build/deck-build-apk.sh` builds the krita/6.0 branch (Krita 6.0.5.1 is the newest stable; on
+  Android it builds the Qt5 edition, which calls itself 5.3.6) in KDE's
+  `krita-android-sdk36-2204` image with podman, following KDE's own `android.yml` job. The
+  dependencies come prebuilt from KDE. First build: about 40 min to compile and 4 min to package.
+  The APK is 184 MB (arm64-v8a, debug, package `org.krita.debug`). The 5.2 line can no longer
+  be built this way: KDE removed its sdk35 image.
+- On the A15: first start about 65 s (it unpacks resources), then about 16 s. 1080×2340 canvas:
+  about 504 MB in use; with 10 filled layers (97 MB of image data) about 612 MB, with 655 MB
+  of the phone's 3.6 GB still free. Finger drawing works.
+- Qt Quick is in the build (Quick, QuickControls2, QuickWidgets, Shapes), and so are ffmpeg's
+  libraries (avcodec, avformat, avfilter, swscale) and the recorder docker, so timelapse can work.
+- The stock interface doesn't suit a phone: it picks a 320% scale, at which New Image is wider
+  and taller than the screen and Create can't be reached; at 200% it just fits. It is the
+  desktop layout (menu bar, tool box, docks). A "Support Krita" box shows on the second start.
+- Still to do: step 3 (own package id and key) and step 4 (GitHub Actions).
+
 ### Phase 2 — Fork and quick wins (no new UI yet)
 Rebrand (name, icon, about). Phone-friendly defaults: touch gestures, stabilizer, stylus-only
 toggle, canvas-only mode, larger UI scale. Our first brush preset bundle.
@@ -171,4 +188,4 @@ tablet, public GitHub repo and release APK.
 ## Open questions
 - Which tablet will we test on?
 - Public or private GitHub repo during development? (Public is required once the APK is shared.)
-- Does Krita's Android build include Qt Quick and ffmpeg? (Phase 1 answers this.)
+- Does Krita's Android build include Qt Quick and ffmpeg? Yes to both (checked in phase 1).
