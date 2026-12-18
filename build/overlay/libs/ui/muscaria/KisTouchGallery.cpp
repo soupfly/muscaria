@@ -8,8 +8,8 @@
 #include <functional>
 
 #include <QDateTime>
+#include <QDebug>
 #include <QDir>
-#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -72,12 +72,18 @@ public:
     {
         m_hold.setSingleShot(true);
         m_hold.setInterval(HOLD_MS);
+        // The options open from this timer, with the finger still down. Android's own
+        // long press comes at about 500 ms and Qt turns it into a right-button press,
+        // which never reaches us as a normal lift, so waiting for the release fails.
+        // The options sheet sits away from the finger and its rows need a full tap.
         QObject::connect(&m_hold, &QTimer::timeout, this, [this]() {
-            if (!m_moved && m_pressItem >= 0 && held) {
-                // Only mark it here; the options open on release.
-                m_held = true;
-                update();
-            }
+            qInfo() << "MuscariaGallery hold timer" << m_moved << m_pressItem;
+            if (m_moved || m_pressItem < 0 || !held) return;
+            const int item = m_pressItem;
+            m_pressItem = -1;
+            m_swallow = true;
+            update();
+            held(item);
         });
     }
 
@@ -135,7 +141,7 @@ protected:
             p.fillRect(pic.translated(2, 2), QColor(0, 0, 0, 40));
             p.fillRect(pic, Qt::white);
             if (!img.isNull()) p.drawImage(pic, img);
-            if (i == m_pressItem && !m_moved) p.fillRect(pic, QColor(77, 163, 255, m_held ? 120 : 60));
+            if (i == m_pressItem && !m_moved) p.fillRect(pic, QColor(77, 163, 255, 60));
             p.setPen(QColor(0x2a, 0x2b, 0x30));
             p.drawText(QRectF(r.left(), box.bottom() + 4, r.width(), 20), Qt::AlignCenter,
                        p.fontMetrics().elidedText(items[i].name, Qt::ElideRight, int(r.width() - 6)));
@@ -154,18 +160,22 @@ protected:
     void mousePressEvent(QMouseEvent *e) override
     {
         e->accept();
+        qInfo() << "MuscariaGallery press" << e->button() << e->buttons();
         if (e->button() != Qt::LeftButton) return;
-        m_since.start();
         m_press = e->pos();
         m_pressScroll = m_scroll;
         m_moved = false;
-        m_held = false;
+        m_swallow = false;
         m_pressItem = itemAt(e->pos());
         if (m_pressItem >= 0) m_hold.start();
         update();
     }
     void mouseMoveEvent(QMouseEvent *e) override
     {
+        if (m_swallow) {
+            e->accept();
+            return;
+        }
         if (m_moved || qAbs(e->pos().y() - m_press.y()) > 12) {
             m_moved = true;
             m_hold.stop();
@@ -178,34 +188,24 @@ protected:
     void mouseReleaseEvent(QMouseEvent *e) override
     {
         e->accept();
-        if (e->button() != Qt::LeftButton) return;
+        qInfo() << "MuscariaGallery release" << e->button() << e->buttons() << m_swallow;
         m_hold.stop();
         const int item = m_pressItem;
         m_pressItem = -1;
         update();
-        // Qt on Android ends the left press by itself once Android sees a long press
-        // (about 400 ms) and sends a right-button press instead, so a still press that
-        // long is a hold even though the finger may still be down.
-        const bool hold = m_held || m_since.elapsed() >= HOLD_MS;
-        m_held = false;
-        if (m_moved || item < 0) return;
-        if (hold) {
-            if (held) held(item);
-        } else if (item == itemAt(e->pos()) && tapped) {
-            tapped(item);
-        }
+        if (m_swallow || e->button() != Qt::LeftButton || m_moved || item < 0) return;
+        if (item == itemAt(e->pos()) && tapped) tapped(item);
     }
 
 private:
     static constexpr int HOLD_MS = 380;
     QTimer m_hold;
-    QElapsedTimer m_since;
     QPoint m_press;
     int m_pressScroll {0};
     int m_scroll {0};
     int m_pressItem {-1};
     bool m_moved {false};
-    bool m_held {false};
+    bool m_swallow {false};
 };
 
 const char *const ROW_STYLE =
@@ -478,6 +478,7 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
 
 void KisTouchGallery::showOptions(int item)
 {
+    qInfo() << "MuscariaGallery showOptions" << item;
     d->optionsItem = item;
     d->optionsTitle->setText(QFontMetrics(d->optionsTitle->font()).elidedText(d->grid->items[item].name, Qt::ElideRight, width() - 60));
     placeSheets();
@@ -489,6 +490,7 @@ void KisTouchGallery::showOptions(int item)
 
 void KisTouchGallery::hideSheets()
 {
+    qInfo() << "MuscariaGallery hideSheets";
     d->scrim->hide();
     d->sheet->hide();
     d->options->hide();
