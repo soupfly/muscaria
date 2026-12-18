@@ -3,13 +3,25 @@
 ## On the Steam Deck
 
 ```bash
-scp build/deck-build-apk.sh build/*.patch deck@steamdeck.local:Projects/muscaria-build/bin/
-ssh deck@steamdeck.local 'systemd-run --user --unit=sk-build --collect bash -lc "~/Projects/muscaria-build/bin/deck-build-apk.sh"'
+scp build/build-apk.sh build/ci-job.sh build/*.patch deck@steamdeck.local:Projects/muscaria-build/bin/
+ssh deck@steamdeck.local 'systemd-run --user --unit=sk-build --collect bash -lc "~/Projects/muscaria-build/bin/build-apk.sh"'
 ```
 
 The APK lands in `~/Projects/muscaria-build/out/` on the Deck. The first build takes
 about 45 minutes; after that only changed files are rebuilt. `--clean` starts the build tree
 again, and `--branch` picks another Krita branch (default `krita/6.0`).
+
+## On GitHub
+
+`.github/workflows/build-apk.yml` runs the same `build-apk.sh` (with docker) whenever
+something in `build/` changes on `main`, or by hand from the Actions tab ("Run workflow").
+The APK is attached to the run as the `muscaria-arm64-v8a` artifact for 30 days. The
+compiler cache is kept between runs, so later runs are quicker than the first.
+
+To sign with our key, the repository needs two secrets (Settings, Secrets and variables,
+Actions): `MUSCARIA_KEYSTORE_B64` (the key file in base64) and `MUSCARIA_KEYSTORE_PASS`.
+Without them the APK is signed with a throwaway debug key, and Android won't install it
+over a Muscaria signed with ours (uninstall that first).
 
 ## Our changes to Krita
 

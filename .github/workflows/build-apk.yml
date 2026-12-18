@@ -1,0 +1,97 @@
+name: Build APK
+
+# Builds Muscaria for Android (arm64-v8a) with build/build-apk.sh, the same
+# script the Steam Deck uses, inside KDE's Android CI image.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "build/**"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+    inputs:
+      clean:
+        description: "Start without the compiler cache"
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      ROOT: ${{ github.workspace }}/work
+      ENGINE: docker
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make room on the runner
+        # The image is 11 GB and the build tree about 15 GB.
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+                      /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          sudo docker image prune --all --force > /dev/null
+          df -h /
+
+      - name: Restore the compiler and download caches
+        if: ${{ !inputs.clean }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            work/ccache
+            work/cache
+          key: krita-android-arm64-${{ github.run_id }}
+          restore-keys: krita-android-arm64-
+
+      - name: Signing key
+        # Without these secrets the APK is signed with a throwaway debug key.
+        env:
+          KEYSTORE_B64: ${{ secrets.MUSCARIA_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.MUSCARIA_KEYSTORE_PASS }}
+        run: |
+          mkdir -p "$ROOT/keys"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$ROOT/keys/muscaria.jks"
+            printf '%s\n' "$KEYSTORE_PASS" > "$ROOT/keys/keystore-pass.txt"
+            chmod 600 "$ROOT/keys/"*
+            echo "Signing with the Muscaria key."
+          else
+            echo "::warning::No signing key secrets; the APK is signed with a debug key and cannot update a Muscaria built elsewhere."
+          fi
+
+      - name: Build
+        run: build/build-apk.sh
+
+      - name: Save the compiler and download caches
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            work/ccache
+            work/cache
+          key: krita-android-arm64-${{ github.run_id }}
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf "$ROOT/keys"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: muscaria-arm64-v8a
+          path: work/out/muscaria-*.apk
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: work/out/*.log
+          retention-days: 14

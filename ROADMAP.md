@@ -142,7 +142,7 @@ on the A15 and settle the layout before writing C++.
 **Done when:** one command (Deck) and one push (GitHub) each produce an APK that runs on the phone.
 
 **Progress (2026-12-18):** step 1 done, step 2 measured.
-- `build/deck-build-apk.sh` builds the krita/6.0 branch (Krita 6.0.5.1 is the newest stable; on
+- `build/build-apk.sh` builds the krita/6.0 branch (Krita 6.0.5.1 is the newest stable; on
   Android it builds the Qt5 edition, which calls itself 5.3.6) in KDE's
   `krita-android-sdk36-2204` image with podman, following KDE's own `android.yml` job. The
   dependencies come prebuilt from KDE. First build: about 40 min to compile and 4 min to package.
