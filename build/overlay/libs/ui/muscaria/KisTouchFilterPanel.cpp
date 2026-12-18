@@ -23,6 +23,7 @@
 #include <kis_node_manager.h>
 #include <kis_paint_device.h>
 
+#include "KisTouchGenerators.h"
 #include "KisTouchWidgets.h"
 
 using namespace MuscariaTouch;
@@ -37,6 +38,12 @@ struct FilterInfo {
 const QList<QPair<QString, QList<FilterInfo>>> &filterGroups()
 {
     static const QList<QPair<QString, QList<FilterInfo>>> groups = {
+        // Ours, drawn on a new layer by KisTouchGeneratorPanel.
+        {i18n("Comics"), {
+            {"muscaria:lines", i18n("Line extraction")},
+            {"muscaria:focus", i18n("Focus lines")},
+            {"muscaria:speed", i18n("Speed lines")},
+        }},
         {i18n("Adjust"), {
             {"hsvadjustment", i18n("Hue / Saturation")},
             {"brightnesscontrast", i18n("Brightness")},
@@ -215,7 +222,7 @@ KisTouchFilterPanel::KisTouchFilterPanel(KisViewManager *viewManager, QWidget *p
     for (const auto &group : filterGroups()) {
         bool first = true;
         for (const FilterInfo &f : group.second) {
-            if (!KisFilterRegistry::instance()->contains(f.id)) continue;
+            if (!f.id.startsWith("muscaria:") && !KisFilterRegistry::instance()->contains(f.id)) continue;
             FilterGrid::Item it;
             it.id = f.id;
             it.label = f.label;
@@ -232,6 +239,13 @@ KisTouchFilterPanel::KisTouchFilterPanel(KisViewManager *viewManager, QWidget *p
         for (FilterGrid::Item &it : d->grid->items) {
             if (it.done) continue;
             it.done = true;
+            if (it.id.startsWith("muscaria:")) {
+                const KisTouchGeneratorPanel::Kind kind = it.id == "muscaria:lines" ? KisTouchGeneratorPanel::LineExtraction
+                    : it.id == "muscaria:focus" ? KisTouchGeneratorPanel::FocusLines : KisTouchGeneratorPanel::SpeedLines;
+                it.preview = KisTouchGeneratorPanel::tilePreview(kind, d->grid->source);
+                d->grid->update();
+                return;
+            }
             KisFilterSP filter = KisFilterRegistry::instance()->value(it.id);
             const QImage src = d->grid->source;
             if (filter && !src.isNull()) {

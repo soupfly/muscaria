@@ -57,6 +57,8 @@ private:
     void newCanvas(int width = 0, int height = 0);
     void save();
     void saveAndClose();
+    void addRuler(const QString &assistantId);
+    void setRulerSnap(bool on);
 
     struct Private;
     Private *const d;

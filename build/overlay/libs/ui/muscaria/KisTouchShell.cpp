@@ -9,6 +9,7 @@
 
 #include <QAbstractButton>
 #include <QAction>
+#include <QCheckBox>
 #include <QDateTime>
 #include <QDir>
 #include <QDockWidget>
@@ -65,12 +66,16 @@
 #include <kis_image.h>
 #include <kis_selection.h>
 #include <kis_paintop_box.h>
+#include <kis_painting_assistant.h>
+#include <kis_painting_assistants_decoration.h>
+#include <canvas/kis_canvas2.h>
 #include <brushengine/kis_paintop_preset.h>
 #include <widgets/kis_preset_chooser.h>
 
 #include "KisTouchWidgets.h"
 #include "KisTouchColorPanel.h"
 #include "KisTouchFilterPanel.h"
+#include "KisTouchGenerators.h"
 #include "KisTouchGallery.h"
 #include "KisTouchLayerPanel.h"
 
@@ -100,6 +105,7 @@ const QList<ToolInfo> &tools()
         {"KisToolSelectRectangular", "select", "Select"},
         {"KisToolSelectOutline", "lasso", "Lasso"},
         {"KisToolSelectContiguous", "wand", "Magic wand"},
+        {"muscaria:frames", "frame", "Frames"},
     };
     return list;
 }
@@ -134,6 +140,8 @@ struct KisTouchShell::Private
     KisTouchColorPanel *colorPanel {nullptr};
     KisTouchLayerPanel *layerPanel {nullptr};
     KisTouchFilterPanel *filterPanel {nullptr};
+    QHash<int, KisTouchGeneratorPanel *> generators;
+    std::function<void(KisTouchGeneratorPanel::Kind, TouchButton *)> showGenerator;
     PaintedWidget *selBar {nullptr};
     bool selectionShown {false};
 
@@ -228,6 +236,39 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         menu.addAction(i18n("Magic wand tool"), []() { KoToolManager::instance()->switchToolRequested("KisToolSelectContiguous"); });
         menu.exec(b->mapToGlobal(QPoint(0, b->height() + 4)));
     });
+    addTop("ruler", i18n("Rulers"), [this](TouchButton *b) {
+        KisCanvas2 *canvas = d->vm()->canvasBase();
+        if (!canvas) return;
+        QMenu menu(d->mw);
+        menu.setStyleSheet(MENU_STYLE);
+        KAcceleratorManager::setNoAccel(&menu);
+        menu.addAction(i18n("Straight line"), [this]() { addRuler("infinite ruler"); });
+        menu.addAction(i18n("Parallel lines"), [this]() { addRuler("parallel ruler"); });
+        menu.addAction(i18n("Circle or ellipse"), [this]() { addRuler("ellipse"); });
+        menu.addAction(i18n("Circles round a centre"), [this]() { addRuler("concentric ellipse"); });
+        menu.addAction(i18n("Lines to a point (perspective)"), [this]() { addRuler("vanishing point"); });
+        menu.addSeparator();
+        for (const auto &m : {qMakePair(QString("hmirror_action"), i18n("Mirror left and right")),
+                              qMakePair(QString("vmirror_action"), i18n("Mirror top and bottom"))}) {
+            QAction *mirror = d->action(m.first);
+            if (!mirror) continue;
+            QAction *item = menu.addAction(m.second);
+            item->setCheckable(true);
+            item->setChecked(mirror->isChecked());
+            connect(item, &QAction::triggered, mirror, [mirror]() { mirror->trigger(); });
+        }
+        const bool hasRulers = canvas->paintingAssistantsDecoration() && !canvas->paintingAssistantsDecoration()->assistants().isEmpty();
+        if (hasRulers) {
+            menu.addSeparator();
+            menu.addAction(i18n("Move the ruler handles"), []() { KoToolManager::instance()->switchToolRequested("KisAssistantTool"); });
+            menu.addAction(i18n("Remove all rulers"), [this, canvas]() {
+                canvas->paintingAssistantsDecoration()->removeAll();
+                setRulerSnap(false);
+                canvas->updateCanvas();
+            });
+        }
+        menu.exec(b->mapToGlobal(QPoint(0, b->height() + 4)));
+    });
 
     // ---- sliders
     d->sizeSlider = new TouchSlider(host);
@@ -246,6 +287,22 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
     d->opacitySlider->fromT = [](qreal t) { return t * 100.0; };
     d->opacitySlider->step = [](qreal v, int dir) { return v + dir; };
     d->opacitySlider->format = [](qreal v) { return QString::number(qRound(v)); };
+
+    // ---- makers that draw a new layer (frames, focus and speed lines, line extraction)
+    d->showGenerator = [this](KisTouchGeneratorPanel::Kind kind, TouchButton *from) {
+        KisTouchGeneratorPanel *g = d->generators.value(kind);
+        if (!g) {
+            g = new KisTouchGeneratorPanel(d->vm(), kind);
+            g->closePanel = [this]() { hidePanel(); };
+            d->generators.insert(kind, g);
+        }
+        if (d->panel->isVisible() && d->panelContent == g) {
+            hidePanel();
+            return;
+        }
+        g->open();
+        showPanel(g, g->title(), from);
+    };
 
     // ---- bottom bar
     d->bar = new PaintedWidget(host);
@@ -282,6 +339,10 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                 tile->setMinimumSize(72, 76);
                 tile->setProperty("toolId", QString(t.id));
                 connect(tile, &QAbstractButton::clicked, this, [this, t]() {
+                    if (QString(t.id) == "muscaria:frames") {
+                        d->showGenerator(KisTouchGeneratorPanel::Frames, d->toolBtn);
+                        return;
+                    }
                     KoToolManager::instance()->switchToolRequested(t.id);
                     hidePanel();
                 });
@@ -364,6 +425,13 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                 if (!d->filterPanel) {
                     d->filterPanel = new KisTouchFilterPanel(d->vm());
                     d->filterPanel->chosen = [this](const QString &id) {
+                        if (id.startsWith("muscaria:")) {
+                            d->showGenerator(id == "muscaria:lines" ? KisTouchGeneratorPanel::LineExtraction
+                                             : id == "muscaria:focus" ? KisTouchGeneratorPanel::FocusLines
+                                                                      : KisTouchGeneratorPanel::SpeedLines,
+                                             d->layerBtn);
+                            return;
+                        }
                         hidePanel();
                         d->trigger("krita_filter_" + id);
                     };
@@ -508,6 +576,9 @@ KisTouchShell::~KisTouchShell()
     if (d->colorPanel && !d->colorPanel->parent()) delete d->colorPanel;
     if (d->layerPanel && !d->layerPanel->parent()) delete d->layerPanel;
     if (d->filterPanel && !d->filterPanel->parent()) delete d->filterPanel;
+    for (KisTouchGeneratorPanel *g : d->generators) {
+        if (!g->parent()) delete g;
+    }
     delete d;
 }
 
@@ -678,6 +749,58 @@ void KisTouchShell::updateToolIcons()
     d->toolBtn->setIconName(icon);
     const bool erasing = d->provider()->eraserMode() && active == "KritaShape/KisToolBrush";
     d->brushEraserBtn->setIconName(erasing ? "eraser" : "brush");
+}
+
+void KisTouchShell::addRuler(const QString &id)
+{
+    KisCanvas2 *canvas = d->vm()->canvasBase();
+    KisImageWSP image = d->vm()->image();
+    KisPaintingAssistantFactory *factory = KisPaintingAssistantFactoryRegistry::instance()->get(id);
+    if (!canvas || !image || !factory || !canvas->paintingAssistantsDecoration()) return;
+    KisPaintingAssistantSP ruler(factory->createPaintingAssistant());
+
+    // Placed round the middle of the canvas; "Move the ruler handles" adjusts it.
+    const QRectF bounds = image->bounds();
+    const QPointF c = bounds.center();
+    const qreal r = qMin(bounds.width(), bounds.height()) * 0.3;
+    QList<QPointF> points;
+    if (id == "ellipse" || id == "concentric ellipse") {
+        points << c - QPointF(r, 0) << c + QPointF(r, 0) << c - QPointF(0, r);
+    } else if (id == "vanishing point") {
+        points << c - QPointF(0, r);
+    } else {
+        points << c - QPointF(r, 0) << c + QPointF(r, 0);
+    }
+    for (const QPointF &p : points) {
+        ruler->addHandle(new KisPaintingAssistantHandle(image->pixelToDocument(p)), HandleType::NORMAL);
+    }
+    canvas->paintingAssistantsDecoration()->addAssistant(ruler);
+    canvas->paintingAssistantsDecoration()->setVisible(true);
+    ruler->uncache();
+    setRulerSnap(true);
+    if (KoToolManager::instance()->activeToolId() != "KritaShape/KisToolBrush") {
+        KoToolManager::instance()->switchToolRequested("KritaShape/KisToolBrush");
+    }
+    canvas->updateCanvas();
+}
+
+void KisTouchShell::setRulerSnap(bool on)
+{
+    // The brush tool keeps "Snap to Assistants" as a checkbox in its options; ticking that
+    // keeps Krita's own options in step.
+    KoToolBase *tool = KoToolManager::instance()->toolById(d->vm()->canvasBase(), "KritaShape/KisToolBrush");
+    if (!tool) return;
+    bool found = false;
+    for (const QPointer<QWidget> &w : tool->optionWidgets()) {
+        if (!w) continue;
+        for (QCheckBox *box : w->findChildren<QCheckBox *>()) {
+            if (box->text() == i18n("Snap to Assistants")) {
+                box->setChecked(on);
+                found = true;
+            }
+        }
+    }
+    if (!found) QMetaObject::invokeMethod(tool, "setAssistant", Q_ARG(bool, on));
 }
 
 void KisTouchShell::showPanel(QWidget *content, const QString &title, QAbstractButton *fromButton)
