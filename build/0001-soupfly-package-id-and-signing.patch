@@ -1,0 +1,55 @@
+diff --git a/packaging/android/apk/build.gradle b/packaging/android/apk/build.gradle
+index 56ed9ac..0d549da 100644
+--- a/packaging/android/apk/build.gradle
++++ b/packaging/android/apk/build.gradle
+@@ -160,6 +160,16 @@ android {
+         }
+     }
+ 
++    // Soupfly's Krita: our own signing key, given by the build script.
++    signingConfigs {
++        soupfly {
++            storeFile System.getenv("SK_KEYSTORE") ? file(System.getenv("SK_KEYSTORE")) : null
++            storePassword System.getenv("SK_KEYSTORE_PASS")
++            keyAlias "soupfly-krita"
++            keyPassword System.getenv("SK_KEYSTORE_PASS")
++        }
++    }
++
+     sourceSets {
+         main {
+             manifest.srcFile 'AndroidManifest.xml'
+@@ -192,7 +202,10 @@ android {
+         debug {
+             // Comment this out when testing in-app purchases. The package name
+             // must not have a suffix for those to work properly.
+-            applicationIdSuffix ".debug"
++            // Soupfly's Krita: no ".debug" suffix, so the id is com.soupfly.krita.
++            if (System.getenv("SK_KEYSTORE")) {
++                signingConfig signingConfigs.soupfly
++            }
+         }
+     }
+ 
+@@ -210,6 +223,8 @@ android {
+     def versionRelease  = project.ext.props['apkVersionTransitional'].toInteger()
+ 
+     defaultConfig {
++        // Soupfly's Krita: our own package id, so it installs beside the real Krita.
++        applicationId "com.soupfly.krita"
+         compileSdk androidCompileSdkVersion.toInteger()
+ 
+         // even though buildToolsVersion is deprecated,
+diff --git a/packaging/android/apk/flavors/debug/AndroidManifest.xml b/packaging/android/apk/flavors/debug/AndroidManifest.xml
+index 30cc95d..338b581 100644
+--- a/packaging/android/apk/flavors/debug/AndroidManifest.xml
++++ b/packaging/android/apk/flavors/debug/AndroidManifest.xml
+@@ -7,7 +7,7 @@
+         <activity
+             android:name="org.krita.android.MainActivity"
+             tools:replace="android:label"
+-            android:label="Krita Debug" />
++            android:label="Soupfly&apos;s Krita" />
+     </application>
+ 
+ </manifest>

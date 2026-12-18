@@ -156,7 +156,11 @@ on the A15 and settle the layout before writing C++.
 - The stock interface doesn't suit a phone: it picks a 320% scale, at which New Image is wider
   and taller than the screen and Create can't be reached; at 200% it just fits. It is the
   desktop layout (menu bar, tool box, docks). A "Support Krita" box shows on the second start.
-- Still to do: step 3 (own package id and key) and step 4 (GitHub Actions).
+- Step 3 done: `build/0001-soupfly-package-id-and-signing.patch` gives the package id
+  `com.soupfly.krita` and the name "Soupfly's Krita", and signs with our own key (see
+  `build/README.md`; the key is never in git). It installs and runs beside `org.krita.debug`
+  on the A15. A rebuild after a small change takes about 5 minutes.
+- Still to do: step 4 (GitHub Actions).
 
 ### Phase 2 — Fork and quick wins (no new UI yet)
 Rebrand (name, icon, about). Phone-friendly defaults: touch gestures, stabilizer, stylus-only
