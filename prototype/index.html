@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#2b2d31">
+<meta name="theme-color" content="#23262d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <title>Soupfly's Krita — prototype</title>
 <style>
-:root{--bar:#2b2d31;--bar2:#3a3c43;--fg:#ececee;--dim:#9a9ca3;--acc:#4da3ff;--sheet:#f5f5f7;--ink:#1d1e21;--line:#dcdde1}
+:root{--bar:#34363b;--pan:#5b5d63;--pan2:#46484d;--lt:#ececef;--ink:#1d1e21;--acc:#4da3ff;--dim:#a4a6ad}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--fg);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#23262d;color:#fff;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button[disabled]{opacity:.35;pointer-events:none}
 input,select{font:inherit}
@@ -18,184 +18,229 @@ input,select{font:inherit}
 .screen{position:fixed;inset:0;display:none}
 .screen.on{display:flex;flex-direction:column}
 
+/* ---------- start screen ---------- */
+#start{background:radial-gradient(circle at 50% 30%,#33415a,#1e232d 70%);align-items:center}
+.stop{align-self:stretch;display:flex;justify-content:flex-end;gap:14px;padding:12px 14px}
+.stop button{width:40px;height:40px;border-radius:20px;border:1.5px solid #c9ccd3;display:grid;place-items:center;color:#e8e9ec}
+.slogo{margin-top:9vh;text-align:center}
+.slogo img{width:96px;height:96px}
+.slogo h1{margin:10px 0 0;font-size:30px;font-weight:600;letter-spacing:.5px}
+.slogo small{color:var(--dim)}
+.sbtns{display:flex;gap:40px;margin-top:9vh}
+.sbtns button{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:15px}
+.circ{width:96px;height:96px;border-radius:48px;border:1.5px solid #c9ccd3;display:grid;place-items:center}
+.circ .ic{width:44px;height:44px;stroke-width:1.4}
+
 /* ---------- My Gallery ---------- */
-#home{background:#1f2024}
-.hbar{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--bar);font-size:17px}
-.tag{font-size:11px;color:var(--dim);border:1px solid #555;border-radius:9px;padding:1px 7px}
-#gview{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 14px 6px;touch-action:none}
-#gimg{max-width:100%;max-height:100%;min-height:0;flex:1;object-fit:contain;box-shadow:0 4px 18px rgba(0,0,0,.5);background:#fff}
-#ginfo{flex:none;text-align:center;padding-top:10px}
-#ginfo b{display:block;font-size:15px}
-#ginfo small{color:var(--dim)}
-.gempty{color:var(--dim);text-align:center;line-height:1.7}
-#gstrip{flex:none;height:86px;display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;padding:8px 12px;background:#26272c}
-#gstrip button{flex:none;height:70px;aspect-ratio:3/4;border-radius:6px;overflow:hidden;background:#3a3c42;border:2px solid transparent}
-#gstrip button.on{border-color:var(--acc)}
-#gstrip img{width:100%;height:100%;object-fit:cover;display:block}
-.gbar{flex:none;height:60px;background:var(--bar);display:flex;justify-content:space-around;align-items:center}
-.gbar button{flex:1;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;color:var(--dim)}
-.gbar button .ic{color:var(--fg)}
-.gbar .new .ic{color:var(--acc);width:30px;height:30px;stroke-width:2.2}
+#gallery{background:#f2f1ea;color:var(--ink)}
+.gtop{height:50px;flex:none;background:var(--bar);color:#fff;display:flex;align-items:center;padding:0 12px;position:relative;z-index:21}
+.gtop b{flex:1;text-align:center;font-weight:500;font-size:17px}
+.gtop button{color:#6fb4ff;font-size:16px;min-width:64px;text-align:left;display:flex;align-items:center;gap:2px}
+.gtop button:last-child{justify-content:flex-end}
+#gbody{flex:1;min-height:0;overflow:auto;touch-action:pan-y}
+.gempty{height:100%;display:grid;place-items:center;text-align:center;color:#777;line-height:1.7;padding:20px}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 10px;padding:12px}
+.gcell{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;min-width:0}
+.gcell img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);border:2px solid transparent}
+.gcell.on img{border-color:var(--acc)}
+.gcell.sel img{border-color:#e53935}
+.gcell span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbig{height:100%;display:flex;flex-direction:column;padding:16px 16px 10px;touch-action:none}
+.gbig .gimgw{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.gbig img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.gcap{display:flex;justify-content:space-between;padding:12px 8px 0;font-size:17px}
+.gcap small{display:block;color:#777;font-size:12px}
+.gbar{height:58px;flex:none;background:var(--bar);display:flex;align-items:center;position:relative;z-index:21}
+.gbar button{flex:1;height:56px;display:grid;place-items:center;color:#6fb4ff;font-size:17px}
+.gbar button .ic{width:28px;height:28px}
 
 /* ---------- canvas screen ---------- */
-#editor{display:none}
+#editor{display:none;background:#b9babe}
 #editor.on{display:block}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.bar{position:absolute;left:0;right:0;background:var(--bar);display:flex;align-items:center;z-index:5}
-.top{top:0;height:42px;padding:0 4px}
-.top .zoom{font-size:12px;color:var(--dim);border:1px solid #4a4c53;border-radius:12px;padding:3px 9px;margin-left:4px}
-.top .sp{flex:1}
-.top .tb{width:38px;height:40px;display:grid;place-items:center;border-radius:8px}
-.top .tb .ic{width:22px;height:22px}
-.bottom{bottom:0;height:52px;justify-content:space-between;padding:0 2px}
-.bb{flex:1;height:50px;display:grid;place-items:center;border-radius:8px;position:relative}
-.bb .ic{width:23px;height:23px}
-.tb:active,.bb:active{background:var(--bar2)}
-.bb .sw{width:24px;height:24px;border-radius:12px;border:2px solid #fff;box-shadow:0 0 0 1px #000}
-.bb .dotwrap{width:26px;height:26px;display:grid;place-items:center;border:1.5px solid #8e9097;border-radius:6px}
-.bb .dot{background:var(--fg);border-radius:50%}
-#toolBtn::after{content:"";position:absolute;right:calc(50% - 15px);bottom:9px;border:4px solid transparent;border-right-color:#9a9ca3;border-bottom-color:#9a9ca3}
-.bb .num{position:absolute;bottom:6px;right:calc(50% - 15px);background:var(--acc);color:#fff;font-size:9px;min-width:14px;height:14px;border-radius:7px;display:grid;place-items:center;padding:0 3px}
-.side{position:absolute;left:6px;top:54px;display:flex;flex-direction:column;gap:10px;z-index:4}
-.vs{width:34px;height:150px;border-radius:17px;background:rgba(43,45,49,.88);position:relative;overflow:hidden;touch-action:none}
-.vs .vfill{position:absolute;left:0;right:0;bottom:0;background:rgba(77,163,255,.55)}
-.vs .vval{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:11px;font-weight:600}
-.vs .vlab{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:9px;color:#cfd0d4}
-.round{width:34px;height:34px;border-radius:17px;background:rgba(43,45,49,.88);display:grid;place-items:center}
-.round .ic{width:20px;height:20px}
-.round.on{background:var(--acc)}
-#unzen{position:absolute;bottom:10px;right:10px;z-index:6;display:none}
-#editor.zen .bar,#editor.zen .side{display:none}
-#editor.zen #unzen{display:grid}
+.toprow{position:absolute;top:6px;left:4px;right:4px;display:flex;justify-content:space-between;z-index:21}
+.tb{width:min(46px,calc((100vw - 8px)/8 - 4px));aspect-ratio:1;border-radius:50%;background:rgba(120,122,128,.62);display:grid;place-items:center;color:#fff}
+.tb .ic{width:58%;height:58%}
+.tb.on{background:var(--acc)}
+.csl{position:absolute;left:4px;right:4px;bottom:58px;z-index:6}
+.bar{position:absolute;left:0;right:0;bottom:0;height:56px;background:var(--bar);display:flex;align-items:center;z-index:21}
+.bb{flex:1;height:54px;display:grid;place-items:center;position:relative}
+.bb .ic{width:27px;height:27px}
+.bb.open{background:#4b4d53}
+.bb:active,.tb:active{filter:brightness(1.25)}
+.szc{width:38px;height:38px;border-radius:19px;background:#111;border:2px solid #eee;display:grid;place-items:end center;font-size:12px;font-weight:600;padding-bottom:3px}
+.csq{width:32px;height:32px;border-radius:5px;border:2px solid #eee;box-shadow:0 0 0 1px #000}
+.lst{position:relative;display:grid;place-items:center}
+.lst i{position:absolute;font-style:normal;font-size:12px;font-weight:700;color:#fff;top:12px;left:11px;width:16px;text-align:center}
+.lst .ic{width:32px;height:32px}
+#editor.zen .bar,#editor.zen .tb{background:transparent}
+#editor.zen .bar .bb>*,#editor.zen .tb .ic{opacity:.45}
+#editor.zen #fsBtn>*{opacity:1}
+#editor.zen .csl{display:none}
 
-/* ---------- windows ---------- */
-.scrim{position:absolute;inset:0;background:rgba(0,0,0,.25);z-index:8;display:none}
-.scrim.on{display:block}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;background:var(--sheet);color:var(--ink);border-radius:14px 14px 0 0;z-index:9;transform:translateY(105%);transition:transform .18s ease-out;display:flex;flex-direction:column;box-shadow:0 -4px 20px rgba(0,0,0,.3)}
-.sheet.on{transform:none}
-.sheet.tall{height:78%}
-.shead{display:flex;align-items:center;gap:8px;padding:11px 14px 7px;font-size:15px;flex:none}
-.shead b{flex:1}
-.shead .x{width:32px;height:32px;display:grid;place-items:center;border-radius:16px;background:#e4e5e9}
-.sbody{overflow:auto;touch-action:pan-y;padding:0 14px 16px;min-height:0;flex:1}
-.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.tile{background:#fff;border:1px solid var(--line);border-radius:10px;height:58px;display:flex;align-items:center;gap:8px;padding:0 8px;font-size:12px;text-align:left;position:relative}
-.tile .ic{width:22px;height:22px}
-.tile.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset;color:#0b63c4}
-.tile.soon{color:#9a9ca3}
-.tile.soon::after{content:"soon";position:absolute;top:3px;right:5px;font-size:9px;color:#b0b2b8}
-.row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 8px;margin-bottom:6px;width:100%;text-align:left}
-.row.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
-.row canvas{flex:none}
-.row .rn{flex:1;font-size:14px}
-.row .rs{font-size:12px;color:#666}
-.row .star{width:32px;height:32px;display:grid;place-items:center;color:#c4c6cc}
-.row .star.on{color:#f5a623}
-.row .star.on .ic{fill:#f5a623}
-.field{display:flex;align-items:center;gap:10px;margin:10px 0 2px;font-size:13px;min-height:28px}
-.field>label{width:104px;color:#444;flex:none}
-.field input[type=range]{flex:1;min-width:0}
-.field output{width:42px;text-align:right;color:#444;flex:none}
-.field input[type=checkbox]{width:22px;height:22px}
-.note{font-size:12px;color:#666;margin:10px 0 0;line-height:1.5}
-.seg{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 12px;font-size:13px;color:#333}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.chips{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;padding:2px 0 8px;flex:none}
-.chips .chip{flex:none}
-.sub{font-size:12px;color:#666;margin:12px 0 4px;font-weight:600}
-.mi{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+/* sliders (ibis style: value, minus, track, plus) */
+.sl{margin:4px 0}
+.slh{display:flex;justify-content:space-between;font-size:14px;margin:2px 4px 2px}
+.slh b{font-weight:400}
+.slr{display:flex;align-items:center;gap:8px;height:40px}
+.slv{width:36px;text-align:right;font-weight:500;font-size:14px;color:#111;text-shadow:0 0 3px #fff}
+.pop .slv{color:#fff;text-shadow:none}
+.pm{width:30px;height:30px;border-radius:15px;background:#111;color:#fff;display:grid;place-items:center;flex:none}
+.pm .ic{width:18px;height:18px;stroke-width:2.6}
+.tr{flex:1;height:14px;border-radius:7px;background:#9c9ea4;position:relative;touch-action:none}
+.tr::before{content:"";position:absolute;inset:-14px 0}
+.tr .fill{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:#3d6fb3}
+.tr .knob{position:absolute;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:15px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.tr.nofill .fill{display:none}
+
+/* ---------- floating windows ---------- */
+#scrim{position:fixed;inset:0;z-index:20;display:none}
+#scrim.on{display:block}
+.pop{position:fixed;z-index:22;background:var(--pan);color:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.45);display:none;flex-direction:column;padding:10px;min-height:0}
+.pop.on{display:flex}
+.pop::after{content:"";position:absolute;left:var(--ax,50%);bottom:-9px;margin-left:-10px;border:10px solid transparent;border-bottom:0;border-top-color:var(--pan)}
+.pop.down::after{bottom:auto;top:-9px;border:10px solid transparent;border-top:0;border-bottom-color:var(--pan)}
+.ph{display:flex;align-items:center;gap:8px;padding:2px 4px 8px;font-size:17px;flex:none}
+.ph b{flex:1;font-weight:400}
+.hb{width:30px;height:30px;display:grid;place-items:center;border-radius:15px}
+.pc{flex:1;min-height:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column}
+.ins{background:var(--pan2);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.sub{font-size:15px;margin:6px 2px 6px}
+.note{font-size:12px;color:#d3d5da;margin:8px 2px 0;line-height:1.5}
+.field{display:flex;align-items:center;gap:10px;margin:4px 0;min-height:38px;font-size:14px}
+.field>label{flex:1}
+.sw{width:52px;height:30px;border-radius:15px;background:#9c9ea4;position:relative;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:13px;background:#fff;transition:left .15s}
+.sw.on{background:var(--acc)}
+.sw.on::after{left:24px}
+.seg{display:flex;flex:1;border:1px solid #d9dade;border-radius:8px;overflow:hidden}
+.seg button{flex:1;padding:8px 4px;font-size:14px;background:var(--pan2)}
+.seg button.on{background:#f4f4f6;color:var(--ink)}
+.btnw{display:block;width:100%;margin:2px 0 6px;padding:8px;border-radius:16px;background:#151618;color:#fff;font-size:14px;text-align:center}
+.menu{background:var(--lt);color:var(--ink);border-radius:8px;overflow:hidden}
+.mi{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-bottom:1px solid #cfd0d5;text-align:left;font-size:15px}
+.mi:last-child{border-bottom:0}
 .mi .ic{color:#333}
-.mi .val{margin-left:auto;font-size:13px;color:#0b63c4}
-.btnrow{display:flex;gap:6px;margin-top:8px}
-.btnrow button{flex:1;height:38px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:13px}
+.mi .val{margin-left:auto;font-size:12px;color:#777}
+.mi.soon::after{content:"soon";margin-left:auto;font-size:11px;color:#999}
 
-/* colour */
-.cnow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.cnow .two{display:flex;border-radius:8px;overflow:hidden;border:1px solid #0003}
-.cnow .two span{width:40px;height:34px;display:block}
-.cnow small{font-size:10px;color:#777;display:block;text-align:center}
-.cnow input{width:92px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;text-transform:uppercase;margin-left:auto}
-#ring{display:block;margin:4px auto 0;touch-action:none}
-.cs{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px}
-.cs b{width:16px;color:#444}
-.cs input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:16px;border-radius:8px;border:1px solid #0002}
-.cs input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:10px;background:#fff;border:2px solid #333}
-.cs output{width:30px;text-align:right;color:#444}
+/* tool popup */
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:2px 4px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:12px;border-radius:8px;position:relative}
+.tile .ic{width:30px;height:30px;stroke-width:1.7}
+.tile.on{background:rgba(77,163,255,.35)}
+.tile.soon{color:#c4c6cc}
+.tile.soon::after{content:"soon";position:absolute;top:2px;right:4px;font-size:9px;color:#d8d9dd}
+
+/* brush window */
+.bprev{position:relative;height:84px;border-radius:10px;flex:none;background:repeating-conic-gradient(#d6d6d8 0 25%,#f7f7f8 0 50%) 0 0/16px 16px;color:var(--ink)}
+.bprev canvas{position:absolute;inset:0;width:100%;height:100%}
+.bprev span{position:absolute;left:10px;bottom:6px;font-size:16px}
+.tabs{display:flex;gap:8px;align-items:center;margin:8px 0;flex:none}
+.tabs .seg{border-radius:10px}
+.srch{width:36px;height:36px;border-radius:18px;background:#151618;display:grid;place-items:center;flex:none}
+.bmain{flex:1;min-height:0;display:flex;border-radius:10px;overflow:hidden;background:var(--lt)}
+.rail{width:58px;flex:none;background:#151618;overflow:auto;touch-action:pan-y}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:9px 0;font-size:11px;color:#e3e4e7}
+.rail button.on{color:#6fb4ff}
+.blist{flex:1;overflow:auto;touch-action:pan-y;color:var(--ink)}
+.brow{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 8px;border-bottom:1px solid #d3d4d8;position:relative}
+.brow.on{background:#cfe3fb}
+.brow .bp{flex:1;min-width:0;position:relative;height:50px}
+.brow .bp canvas{position:absolute;inset:0;width:100%;height:100%}
+.brow .bp span{position:absolute;left:0;bottom:0;font-size:13px}
+.brow .bp b{position:absolute;right:4px;top:0;font-weight:400;font-size:13px}
+.rb{width:34px;height:34px;border-radius:17px;border:1.5px solid #bbb;background:#fff;display:grid;place-items:center;flex:none;color:#222}
+.rb .ic{width:18px;height:18px}
+.rb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.bfoot{flex:none;background:var(--pan2);border-radius:10px;padding:4px 10px;margin-top:8px}
+
+/* colour window */
+.two{display:flex;border-radius:8px;overflow:hidden;border:2px solid #222}
+.two span{width:46px;height:34px;display:block}
+#ring{display:block;margin:2px auto 0;touch-action:none}
+.hexr{display:flex;align-items:center;gap:8px;margin:4px 2px}
+.hexr input{width:96px;padding:5px 8px;border:0;border-radius:6px;background:var(--pan2);color:#fff;text-transform:uppercase}
+.ctabs{display:flex;flex:none;background:#151618;border-radius:10px;margin-top:8px}
+.ctabs button{flex:1;display:flex;flex-direction:column;align-items:center;padding:6px 0 5px;font-size:12px;gap:1px}
+.ctabs button.on{color:#6fb4ff}
 .swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
-.swatches button{aspect-ratio:1;border-radius:7px;border:1px solid #0002}
-.swatches .add{border:1.5px dashed #999;display:grid;place-items:center;color:#777}
+.swatches button{aspect-ratio:1;border-radius:6px;border:1px solid #0004}
+.swatches .add{border:1.5px dashed #ddd;display:grid;place-items:center;color:#eee}
 .hist{grid-template-columns:repeat(10,1fr);gap:4px}
 
-/* layers */
-.lcmd{display:flex;gap:3px;padding:0 10px 6px;flex:none}
-.lcmd button{flex:1;height:38px;border-radius:8px;background:#e8e9ed;display:grid;place-items:center;color:#222}
-.lcmd button .ic{width:20px;height:20px}
-.lrow{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 6px;margin-bottom:5px;position:relative}
-.lrow.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
-.lrow.clip{margin-left:20px}
-.lrow.clip::before{content:"";position:absolute;left:-13px;top:8px;width:9px;height:18px;border-left:2px solid #0b63c4;border-bottom:2px solid #0b63c4}
-.lrow.drag{z-index:3;box-shadow:0 6px 16px rgba(0,0,0,.25);opacity:.95}
-.lrow .eye{width:32px;height:34px;display:grid;place-items:center;color:#333}
-.lrow canvas{border-radius:4px;border:1px solid #0002;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/10px 10px;flex:none}
-.lrow .li{flex:1;min-width:0}
-.lrow .li div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
-.lrow .li small{color:#777;font-size:11px}
-.lrow .flags{display:flex;gap:2px;color:#0b63c4}
-.lrow .flags .ic{width:15px;height:15px}
-.lrow .handle{width:30px;height:38px;display:grid;place-items:center;color:#999;touch-action:none}
-.lprops{border-top:1px solid var(--line);padding:4px 12px 12px;flex:none}
-.lprops select{flex:1;padding:6px;border-radius:8px;border:1px solid var(--line);background:#fff;min-width:0}
-.tog{display:flex;gap:6px;margin-top:6px}
-.tog button{flex:1;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px}
-.tog button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.tog .ic{width:17px;height:17px}
-.bgrow{display:flex;gap:6px;margin-top:6px;align-items:center;font-size:12px;color:#444}
-.bgrow button{width:34px;height:28px;border-radius:6px;border:1px solid #0003}
-.bgrow button.on{box-shadow:0 0 0 2px var(--acc)}
+/* layer window */
+.lmain{flex:1;min-height:0;display:flex;gap:6px}
+.lleft{width:76px;flex:none;display:flex;flex-direction:column;gap:6px}
+.lleft canvas{width:76px;border-radius:6px;background:#fff;flex:none}
+.lbtns{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#151618;border-radius:8px;padding:4px}
+.lbtns button,.lrail button{height:38px;display:grid;place-items:center;border-radius:6px}
+.lbtns .ic{width:22px;height:22px}
+.lmid{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--lt);color:var(--ink);border-radius:8px;overflow:hidden}
+#llist{flex:1;overflow:auto;touch-action:pan-y}
+.lrow{display:flex;align-items:center;gap:4px;padding:4px;border-bottom:1px solid #d3d4d8;position:relative;background:var(--lt)}
+.lrow.on{background:#cfe3fb}
+.lrow.clip{padding-left:18px}
+.lrow.clip::before{content:"";position:absolute;left:6px;top:10px;width:7px;height:16px;border-left:2px solid #0b63c4;border-bottom:2px solid #0b63c4}
+.lrow.drag{z-index:3;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.lrow canvas{border:1.5px solid #888;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/10px 10px;flex:none}
+.lrow .li{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 4px;font-size:13px}
+.lrow .li .n{grid-column:1/3;font-weight:600}
+.lrow .eye{width:28px;height:28px;display:grid;place-items:center;color:#333}
+.lrow .eye .ic{width:22px;height:22px}
+.lrow .li small{font-size:12px;color:#444;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .handle{width:26px;height:40px;display:grid;place-items:center;color:#888;touch-action:none}
+.bgrow{display:flex;gap:6px;padding:6px;border-top:1px solid #c7c8cc;flex:none;align-items:center}
+.bgrow button{flex:1;height:26px;border:1.5px solid #888}
+.bgrow button.on{border:2.5px solid var(--acc)}
+.lrail{width:42px;flex:none;background:#151618;border-radius:8px;padding:2px;display:flex;flex-direction:column;overflow:auto;touch-action:pan-y}
+.lrail .ic{width:22px;height:22px}
+.lrail .fx{font-weight:700;font-size:15px}
+.lbot{flex:none;background:#151618;border-radius:10px;margin-top:6px;padding:4px 8px}
+.lbt{display:flex;align-items:center;gap:8px;height:42px}
+.lbt>button{width:46px;height:36px;display:grid;place-items:center;border-radius:8px}
+.lbt>button.on{background:var(--acc)}
+.lbt select{flex:1;min-width:0;padding:7px;border-radius:6px;border:0;background:#fff;color:var(--ink)}
 
-#toast{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);background:rgba(20,20,22,.9);color:#fff;padding:8px 14px;border-radius:18px;font-size:13px;z-index:20;pointer-events:none;opacity:0;transition:opacity .15s;display:flex;align-items:center;gap:8px;white-space:nowrap}
+/* new canvas list */
+.nrow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;border-bottom:1px solid #cfd0d5;text-align:left;font-size:15px;color:var(--ink);background:var(--lt)}
+.nrow .rs{margin-left:auto;font-size:14px;color:#333}
+.nrow .fr{width:26px;flex:none;display:grid;place-items:center}
+.nrow .fr i{display:block;border:2px dashed #333}
+.nhead{background:#6f7177;color:#fff;padding:5px 10px;font-size:14px}
+
+#toast{position:fixed;left:50%;bottom:160px;transform:translateX(-50%);background:rgba(20,20,22,.9);color:#fff;padding:8px 14px;border-radius:18px;font-size:13px;z-index:40;pointer-events:none;opacity:0;transition:opacity .15s;display:flex;align-items:center;gap:8px;white-space:nowrap}
 #toast.on{opacity:1}
 #toast i{width:16px;height:16px;border-radius:8px;border:1px solid #fff;display:inline-block}
-#photoIn{display:none}
-
-/* tablets: windows float on the right */
-@media (min-width:700px){
-  .sheet,.sheet.tall{left:auto;right:8px;bottom:60px;top:50px;width:390px;height:auto;max-height:none;border-radius:14px;transform:translateX(110%)}
-  .vs{width:40px;height:210px}
-  .tgrid{grid-template-columns:repeat(3,1fr)}
-}
+.hidden-in{display:none}
+@media (max-height:760px){.bprev{height:58px}.bprev span{font-size:14px}.bfoot .slr{height:34px}.bfoot .slh{margin:0 4px}}
 </style>
 </head>
 <body>
 
-<!-- ================= MY GALLERY ================= -->
-<section id="home" class="screen on">
-  <header class="hbar"><b>My Gallery</b><span class="tag">Soupfly's Krita · prototype</span></header>
-  <div id="gview"></div>
-  <div id="gstrip"></div>
-  <nav class="gbar">
-    <button class="new" id="gNew" data-ic="plus"><span>New</span></button>
-    <button id="gOpen" data-ic="pen"><span>Open</span></button>
-    <button id="gShare" data-ic="share"><span>Share</span></button>
-    <button id="gPng" data-ic="down"><span>PNG</span></button>
-    <button id="gDup" data-ic="copy"><span>Duplicate</span></button>
-    <button id="gDel" data-ic="trash"><span>Delete</span></button>
-  </nav>
-  <div class="scrim" id="hscrim"></div>
-  <div class="sheet" id="sh-new">
-    <div class="shead"><b>New canvas</b><button class="x" data-close data-ic="x"></button></div>
-    <div class="sbody" id="sizes"></div>
+<!-- ================= START ================= -->
+<section id="start" class="screen on">
+  <div class="stop"><button id="sHelp" aria-label="How to use" data-ic="help"></button><button id="sSet" aria-label="Settings" data-ic="gear"></button></div>
+  <div class="slogo"><img src="icon.svg" alt=""><h1>Soupfly's Krita</h1><small>interface prototype</small></div>
+  <div class="sbtns">
+    <button id="sGallery"><span class="circ" data-ic="pen"></span>My Gallery</button>
+    <button id="sOnline"><span class="circ" data-ic="globe"></span>Online Gallery</button>
   </div>
+</section>
+
+<!-- ================= MY GALLERY ================= -->
+<section id="gallery" class="screen">
+  <header class="gtop"><button id="gBack"><svg viewBox="0 0 24 24" class="ic" style="width:22px;height:22px"><path d="M15 5l-7 7 7 7"/></svg>Back</button><b id="gTitle">My Gallery</b><button id="gSelect">Select</button></header>
+  <div id="gbody"></div>
+  <nav class="gbar" id="gbar"></nav>
 </section>
 
 <!-- ================= CANVAS SCREEN ================= -->
 <section id="editor" class="screen">
   <canvas id="view"></canvas>
-
-  <div class="bar top">
-    <button id="zoomLbl" class="zoom">100%</button>
-    <span class="sp"></span>
+  <div class="toprow">
+    <button class="tb" id="undoBtn" aria-label="Undo" data-ic="undo"></button>
+    <button class="tb" id="redoBtn" aria-label="Redo" data-ic="redo"></button>
     <button class="tb" id="tView" aria-label="View menu" data-ic="view"></button>
     <button class="tb" id="tSel" aria-label="Selection area" data-ic="select"></button>
     <button class="tb" id="tStab" aria-label="Stabilizer" data-ic="stab"></button>
@@ -203,100 +248,109 @@ input,select{font:inherit}
     <button class="tb" id="tRuler" aria-label="Ruler" data-ic="ruler"></button>
     <button class="tb" id="tMat" aria-label="Material" data-ic="material"></button>
   </div>
-
-  <div class="side">
-    <div class="vs" id="sizeS"><div class="vfill"></div><div class="vval"></div><div class="vlab">size</div></div>
-    <div class="vs" id="opS"><div class="vfill"></div><div class="vval"></div><div class="vlab">opacity</div></div>
-    <button id="dropBtn" class="round" aria-label="Eyedropper" data-ic="drop"></button>
-  </div>
-
-  <nav class="bar bottom">
+  <div class="csl" id="csl"></div>
+  <nav class="bar">
     <button id="beBtn" class="bb" aria-label="Brush or eraser"></button>
     <button id="toolBtn" class="bb" aria-label="Tool selection"></button>
-    <button id="propBtn" class="bb" aria-label="Properties"><span class="dotwrap"><span id="bdot" class="dot"></span></span></button>
-    <button id="colorBtn" class="bb" aria-label="Colour"><span id="cswatch" class="sw"></span></button>
-    <button id="fsBtn" class="bb" aria-label="Full screen" data-ic="expand"></button>
-    <button id="undoBtn" class="bb" aria-label="Undo" data-ic="undo"></button>
-    <button id="redoBtn" class="bb" aria-label="Redo" data-ic="redo"></button>
-    <button id="layerBtn" class="bb" aria-label="Layer" data-ic="layers"><span id="lnum" class="num">1</span></button>
-    <button id="backBtn" class="bb" aria-label="Back" data-ic="exit"></button>
+    <button id="propBtn" class="bb" aria-label="Properties"></button>
+    <button id="colorBtn" class="bb" aria-label="Colour"></button>
+    <button id="fsBtn" class="bb" aria-label="Full screen"></button>
+    <button id="layerBtn" class="bb" aria-label="Layer"></button>
+    <button id="backBtn" class="bb" aria-label="Back"></button>
   </nav>
+  <input type="file" id="photoIn" accept="image/*" class="hidden-in">
+</section>
 
-  <button id="unzen" class="round" aria-label="Show toolbars" data-ic="expand"></button>
-  <div class="scrim" id="scrim"></div>
-
-  <div class="sheet" id="sh-tools"><div class="shead"><b>Tool selection</b><button class="x" data-close data-ic="x"></button></div><div class="sbody"><div class="tgrid" id="toolGrid"></div></div></div>
-  <div class="sheet tall" id="sh-props"><div class="shead"><b id="propsHead">Properties</b><button class="x" data-close data-ic="x"></button></div><div class="sbody" id="propsBody"></div></div>
-  <div class="sheet tall" id="sh-color"><div class="shead"><b>Colour</b><button class="x" data-close data-ic="x"></button></div><div class="sbody" id="colorBody"></div></div>
-  <div class="sheet tall" id="sh-layers">
-    <div class="shead"><b>Layer</b><span id="lcount" style="font-size:12px;color:#666"></span><button class="x" data-close data-ic="x"></button></div>
-    <div class="lcmd">
-      <button id="lClear" aria-label="Clear layer" data-ic="eraser"></button>
+<!-- ================= WINDOWS ================= -->
+<div id="scrim"></div>
+<div class="pop" id="p-tools" data-w="232"><div class="pc"><div class="tg" id="toolGrid"></div></div></div>
+<div class="pop big" id="p-props"><div class="ph"><b id="propsHead">Properties</b><button class="hb" id="propsMore" aria-label="More" data-ic="dots"></button></div><div class="pc" id="propsBody"></div></div>
+<div class="pop big" id="p-color">
+  <div class="ph"><b>Colour</b><div class="two"><span id="cPrev" title="Previous colour"></span><span id="cCur"></span></div></div>
+  <div class="pc" id="colorBody"></div>
+  <div class="ctabs"><button data-cv="pal" data-ic="material">Palette</button><button data-cv="rgb" data-ic="rgb">RGB</button><button data-cv="hsb" data-ic="hsbic">HSB</button></div>
+</div>
+<div class="pop big" id="p-layers">
+  <div class="ph"><b>Layer</b><small id="lcount" style="color:#d3d5da"></small></div>
+  <div class="lmain">
+    <div class="lleft"><canvas id="lprev"></canvas>
+      <div class="lbtns">
+        <button id="lAdd" aria-label="Add layer" data-ic="plus"></button>
+        <button id="lCFlipH" aria-label="Flip canvas horizontally" data-ic="fliph"></button>
+        <button id="lDup" aria-label="Duplicate layer" data-ic="copyplus"></button>
+        <button id="lCFlipV" aria-label="Flip canvas vertically" data-ic="flipv"></button>
+        <button id="lPhoto" aria-label="Import photo" data-ic="camera"></button>
+      </div>
+    </div>
+    <div class="lmid"><div id="llist"></div>
+      <div class="bgrow">
+        <button data-bg="white" style="background:#fff" aria-label="White background"></button>
+        <button data-bg="tl" style="background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/8px 8px" aria-label="Transparent, light"></button>
+        <button data-bg="td" style="background:repeating-conic-gradient(#444 0 25%,#666 0 50%) 0 0/8px 8px" aria-label="Transparent, dark"></button>
+        <button data-bg="color" id="bgColorBtn" aria-label="Colour background"></button>
+      </div>
+    </div>
+    <div class="lrail">
+      <button id="lClear" aria-label="Clear layer" data-ic="clear"></button>
       <button id="lInvert" aria-label="Invert layer colour" data-ic="invert"></button>
       <button id="lMove" aria-label="Move layer" data-ic="move"></button>
       <button id="lFlipH" aria-label="Flip layer horizontally" data-ic="fliph"></button>
       <button id="lFlipV" aria-label="Flip layer vertically" data-ic="flipv"></button>
-      <button id="lMerge" aria-label="Merge layer down" data-ic="merge"></button>
+      <button id="lMerge" aria-label="Merge down" data-ic="merge"></button>
       <button id="lDel" aria-label="Delete layer" data-ic="trash"></button>
-    </div>
-    <div class="sbody" id="llist"></div>
-    <div class="lcmd" style="padding-top:6px">
-      <button id="lAdd" aria-label="Add layer" data-ic="plus"></button>
-      <button id="lPhoto" aria-label="Import photo" data-ic="image"></button>
-      <button id="lCFlipH" aria-label="Flip canvas horizontally" data-ic="cfliph"></button>
-      <button id="lCFlipV" aria-label="Flip canvas vertically" data-ic="cflipv"></button>
+      <button id="lFx" class="fx" aria-label="Filter">FX</button>
       <button id="lMenu" aria-label="Layer menu" data-ic="dots"></button>
     </div>
-    <div class="lprops">
-      <div class="tog"><button id="lClip" data-ic="clip">Clipping</button><button id="lLock" data-ic="lock">Alpha lock</button></div>
-      <div class="field"><label style="width:60px">Opacity</label><input id="lOp" type="range" min="0" max="100"><output id="lOpO"></output></div>
-      <div class="field" style="margin-top:4px"><label style="width:60px">Blend</label><select id="lBlend"></select></div>
-      <div class="bgrow">Background
-        <button data-bg="white" style="background:#fff" aria-label="White"></button>
-        <button data-bg="color" id="bgColorBtn" aria-label="Colour"></button>
-        <button data-bg="tl" style="background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/10px 10px" aria-label="Transparent light"></button>
-        <button data-bg="td" style="background:repeating-conic-gradient(#444 0 25%,#555 0 50%) 0 0/10px 10px" aria-label="Transparent dark"></button>
-      </div>
-    </div>
   </div>
-  <div class="sheet" id="sh-lmenu"><div class="shead"><b>Layer menu</b><button class="x" data-close data-ic="x"></button></div><div class="sbody">
-    <button class="mi" id="mDup" data-ic="copy">Duplicate layer</button>
-    <button class="mi" id="mW2TG" data-ic="drop">White to transparent (grey)</button>
-    <button class="mi" id="mW2TC" data-ic="drop">White to transparent (colour)</button>
-    <button class="mi" id="mRenameL" data-ic="pen">Rename layer</button>
-    <button class="mi" id="mLayerPng" data-ic="down">Save layer as transparent PNG</button>
-    <button class="mi" id="mFillL" data-ic="fill">Fill layer with colour</button>
-  </div></div>
-  <div class="sheet" id="sh-stab"><div class="shead"><b>Stabilizer</b><button class="x" data-close data-ic="x"></button></div><div class="sbody" id="stabBody"></div></div>
-  <div class="sheet" id="sh-view"><div class="shead"><b>View</b><button class="x" data-close data-ic="x"></button></div><div class="sbody">
-    <button class="mi" id="vFit" data-ic="fit">Fit to screen</button>
-    <button class="mi" id="v100" data-ic="view">Actual pixels (100%)</button>
-    <button class="mi" id="vRot" data-ic="redo">Reset rotation</button>
-    <button class="mi" id="vFlip" data-ic="fliph">Flip view horizontally<span class="val" id="flipV">off</span></button>
-  </div></div>
-  <div class="sheet" id="sh-canvas"><div class="shead"><b>Canvas</b><button class="x" data-close data-ic="x"></button></div><div class="sbody" id="canvasBody"></div></div>
-  <div class="sheet" id="sh-back"><div class="shead"><b>Back</b><button class="x" data-close data-ic="x"></button></div><div class="sbody">
-    <button class="mi" id="bGallery" data-ic="back">Back to My Gallery</button>
-    <button class="mi" id="bSave" data-ic="save">Save</button>
-    <button class="mi" id="bShare" data-ic="share">Share PNG…</button>
-    <button class="mi" id="bPng" data-ic="down">Save PNG to Downloads</button>
-    <button class="mi" id="bTpng" data-ic="down">Save transparent PNG</button>
-    <button class="mi" id="bRename" data-ic="pen">Rename artwork</button>
-    <button class="mi" id="bSettings" data-ic="gear">Settings</button>
-    <p class="note" id="info"></p>
-  </div></div>
-  <div class="sheet" id="sh-settings"><div class="shead"><b>Settings</b><button class="x" data-close data-ic="x"></button></div><div class="sbody" id="setBody"></div></div>
-
-  <input type="file" id="photoIn" accept="image/*">
-  <div id="toast"></div>
-</section>
+  <div class="lbot">
+    <div class="lbt"><button id="lClip" aria-label="Clipping" data-ic="clip"></button><button id="lLock" aria-label="Alpha lock" data-ic="lock"></button><select id="lBlend" aria-label="Blend mode"></select></div>
+    <div id="lOpWrap"></div>
+  </div>
+</div>
+<div class="pop" id="p-lmenu" data-w="300"><div class="pc"><div class="menu">
+  <button class="mi" id="mW2TG" data-ic="drop">White to transparent (grey)</button>
+  <button class="mi" id="mW2TC" data-ic="drop">White to transparent (colour)</button>
+  <button class="mi" id="mRenameL" data-ic="pen">Rename layer</button>
+  <button class="mi" id="mLayerPng" data-ic="down">Save layer as transparent PNG</button>
+  <button class="mi" id="mFillL" data-ic="fill">Fill layer with colour</button>
+</div></div></div>
+<div class="pop" id="p-back" data-w="290"><div class="pc"><div class="menu">
+  <button class="mi" id="bHelp" data-ic="help">How to Use</button>
+  <button class="mi" id="bSettings" data-ic="gear">Settings</button>
+  <button class="mi" id="bSaveImg" data-ic="down">Save Image</button>
+  <button class="mi" id="bGallery" data-ic="back">Back to My Gallery</button>
+</div></div></div>
+<div class="pop" id="p-save" data-w="300"><div class="pc"><div class="menu">
+  <button class="mi" id="sPng" data-ic="down">Save PNG to Downloads</button>
+  <button class="mi" id="sTpng" data-ic="down">Save transparent PNG</button>
+  <button class="mi" id="sShare" data-ic="share">Share PNG…</button>
+</div></div></div>
+<div class="pop" id="p-help" data-w="330"><div class="ph"><b>How to use</b></div><div class="pc"><div class="ins" style="font-size:13px;line-height:1.7">
+  One finger draws with the current tool.<br>Two fingers pinch to zoom, turn to rotate, drag to move.<br>
+  Two-finger tap: undo · three-finger tap: redo.<br>Press and hold with the brush: pick a colour.<br>
+  A second finger while drawing cancels the stroke.<br>↓ in the bar: full screen.</div></div></div>
+<div class="pop big" id="p-settings"><div class="ph"><b>Settings</b></div><div class="pc" id="setBody"></div></div>
+<div class="pop" id="p-view" data-w="330"><div class="pc" id="viewBody"></div></div>
+<div class="pop" id="p-stab" data-w="340"><div class="pc" id="stabBody"></div></div>
+<div class="pop" id="p-mat" data-w="340"><div class="pc" id="matBody"></div></div>
+<div class="pop" id="p-canvas" data-w="300"><div class="ph"><b>Canvas</b></div><div class="pc" id="canvasBody"></div></div>
+<div class="pop big" id="p-new"><div class="ph"><b>New</b></div><div class="pc" id="newBody" style="border-radius:8px"></div></div>
+<div class="pop" id="p-ginfo" data-w="300"><div class="ph"><b>Artwork</b></div><div class="pc" id="ginfoBody"></div></div>
+<div class="pop" id="p-gmore" data-w="280"><div class="pc"><div class="menu">
+  <button class="mi" id="gmPng" data-ic="down">Save PNG to Downloads</button>
+  <button class="mi" id="gmDup" data-ic="copy">Duplicate</button>
+  <button class="mi" id="gmRename" data-ic="pen">Rename</button>
+  <button class="mi" id="gmDel" data-ic="trash">Delete</button>
+</div></div></div>
+<input type="file" id="newPhotoIn" accept="image/*" class="hidden-in">
+<div id="toast"></div>
 
 <script>
 'use strict';
 /* ============================================================
    Soupfly's Krita — interface prototype (roadmap phase 0).
-   Layout follows ibis Paint X's workflow (see LAYOUT.md); every icon,
-   brush and drawing here is our own.
+   The layout follows ibis Paint X 14.1.8 as seen on a phone (see LAYOUT.md).
+   Every icon, brush and drawing here is our own.
    ============================================================ */
 const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -304,24 +358,24 @@ const DPR = Math.min(window.devicePixelRatio || 1, 3);
 const INF = Infinity;
 
 const ICON = {
-  plus:'M12 5v14M5 12h14', x:'M6 6l12 12M18 6L6 18', back:'M15 5l-7 7 7 7',
-  exit:'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10',
+  plus:'M12 5v14M5 12h14', minus:'M5 12h14', x:'M6 6l12 12M18 6L6 18', back:'M15 5l-7 7 7 7', chev:'M6 9l6 6 6-6',
+  larrow:'M21 12H4M10 5l-7 7 7 7', down:'M12 4v15M6 13l6 6 6-6', up:'M12 20V5M6 11l6-6 6 6',
+  swap:'M3 13l6-6 2.5 2.5-6 6H3zM13 19.5l4-4 3 3-2 2h-2.5zM14 4h4.5A1.5 1.5 0 0120 5.5V10M18 8l2 2 2-2M10 20H5.5A1.5 1.5 0 014 18.5V18',
   brush:'M14.5 4.5l5 5L11 18l-5-5zM6 13c-2 0-3 1.5-3 3.5S2 20 2 20s4 .5 5.5-1 1.5-3 1.5-3',
   eraser:'M4 15l8-8 7 7-6 6H8zM9 21h11M8 11l7 7',
   fill:'M5 11l6-6 7 7-6 6a2 2 0 01-2.8 0L5 13.8a2 2 0 010-2.8zM5 12h13M19.5 15s1.8 2.2 1.8 3.4a1.8 1.8 0 01-3.6 0c0-1.2 1.8-3.4 1.8-3.4z',
   drop:'M14 4.5a2.1 2.1 0 013 0l2.5 2.5a2.1 2.1 0 010 3L17 12.5 11.5 7zM12.5 8l-7.5 7.5-1 4.5 4.5-1 7.5-7.5',
   move:'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3',
   undo:'M8 6L4 10l4 4M4 10h10a5 5 0 010 10h-3', redo:'M16 6l4 4-4 4M20 10H10a5 5 0 000 10h3',
-  layers:'M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5',
-  expand:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', copy:'M9 9h11v11H9zM5 15H4V4h11v1',
-  up:'M12 19V5M6 11l6-6 6 6', down:'M12 5v14M6 13l6 6 6-6', merge:'M12 4v11M7 10l5 5 5-5M5 20h14',
-  trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', eye:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',
-  eyeoff:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM4 4l16 16',
-  lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3', clip:'M15 7v8a3 3 0 01-6 0V5.5a2 2 0 014 0V15',
-  save:'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', share:'M12 3v12M7 8l5-5 5 5M5 13v7h14v-7',
-  fliph:'M12 3v18M9 7L4 12l5 5zM15 7l5 5-5 5z', flipv:'M3 12h18M7 9l5-5 5 5zM7 15l5 5 5-5z',
-  cfliph:'M4 4h16v16H4zM12 4v16M9 9l-3 3 3 3M15 9l3 3-3 3', cflipv:'M4 4h16v16H4zM4 12h16M9 9l3-3 3 3M9 15l3 3 3-3',
+  stack:'M8 8h12v12H8zM5 5h12M5 5v12',
+  copy:'M9 9h11v11H9zM5 15H4V4h11v1', copyplus:'M9 9h11v11H9zM5 15H4V4h11v1M14.5 12v5M12 14.5h5',
+  merge:'M12 4v11M7 10l5 5 5-5M5 20h14', trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  eye:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', eyeoff:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM4 4l16 16',
+  lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3', clip:'M18 4v10H7M11 10l-4 4 4 4',
+  share:'M12 3v12M7 8l5-5 5 5M5 13v7h14v-7', fliph:'M12 3v18M9 7L4 12l5 5zM15 7l5 5-5 5z', flipv:'M3 12h18M7 9l5-5 5 5zM7 15l5 5 5-5z',
+  clear:'M4 4h16v16H4zM4 12h16M12 4v16M4 4l8 8M12 12l8 8', camera:'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z',
   fit:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z', pen:'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  pencil:'M5 19l2-6 9-9 4 4-9 9zM7 13l4 4M14 6l4 4', spray:'M8 10h6v10H8zM9 10V7h4v3M17 6h.01M19 4h.01M19 8h.01M21 6h.01',
   wand:'M4 20L14 10M16 3v3M21 8h-3M19.5 4.5l-2 2M11 5l1 1M19 13l-1-1',
   lasso:'M12 4c5 0 8 2.5 8 5.5S16.4 15 12 15s-8-2.5-8-5.5S7 4 12 4zM6 13.5c-1.5 1.5-1 3.5 1 4s2 2.5 0 3.5',
   filter:'M4 5h16l-6 7v6l-4 2v-8z', smudge:'M9 21v-7a3 3 0 016 0v7M10 11V4M14 11V5',
@@ -331,10 +385,14 @@ const ICON = {
   view:'M10 4a6 6 0 100 12 6 6 0 000-12zM15 15l5 5', select:'M4 4h3M10 4h4M17 4h3v3M20 10v4M20 17v3h-3M14 20h-4M7 20H4v-3M4 14v-4M4 7V4',
   stab:'M3 17c4-10 7 4 10-3s5-6 8-6', shape:'M4 4h8v8H4zM17 13a4 4 0 100 8 4 4 0 000-8z',
   ruler:'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2', material:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
-  star:'M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.8z',
+  star:'M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.8z', all:'M5 20v-6M10 20V9M15 20v-9M20 20V4',
   gear:'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',
-  image:'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01', invert:'M12 4a8 8 0 100 16 8 8 0 000-16zM12 4v16M12 8h4M12 12h6M12 16h4',
-  dots:'M5 12h.01M12 12h.01M19 12h.01', handle:'M5 9h14M5 15h14'
+  invert:'M12 4a8 8 0 100 16 8 8 0 000-16zM12 4v16M12 8h4M12 12h6M12 16h4', dots:'M12 5h.01M12 12h.01M12 19h.01',
+  handle:'M5 9h14M5 15h14', globe:'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18',
+  help:'M12 3a9 9 0 100 18 9 9 0 000-18zM9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 16.5v.01', info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7.5v.01',
+  play:'M8 5l11 7-11 7z', rgb:'M9 4a5 5 0 100 10 5 5 0 000-10zM15 4a5 5 0 100 10 5 5 0 000-10zM12 10a5 5 0 100 10 5 5 0 000-10z',
+  hsbic:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7a5 5 0 100 10 5 5 0 000-10z', grid:'M4 4h16v16H4zM9.3 4v16M14.6 4v16M4 9.3h16M4 14.6h16',
+  search:'M10 4a6 6 0 100 12 6 6 0 000-12zM15 15l5 5'
 };
 const svg = n => `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="${ICON[n]}"${n === 'dots' ? ' stroke-width="3.2"' : ''}/></svg>`;
 document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', svg(el.dataset.ic)));
@@ -352,23 +410,23 @@ const BRUSH_DEFS = [
   {id:'dots',   cat:'Special',  name:'Dot scatter',  kind:'hard',  spacing:1.3, flow:1,   pSize:true,  minP:.4,  pOp:false, size:8,  scatter:1.6},
   {id:'spray',  cat:'Special',  name:'Spray',        kind:'hard',  spacing:.03, flow:.9,  pSize:false, minP:1,   pOp:true,  size:44, scatter:.5, dot:.05},
 ];
-const CATS = ['★', 'Pens', 'Pencils', 'Airbrush', 'Special'];
+const CATS = [['All', 'all'], ['Pens', 'pen'], ['Pencils', 'pencil'], ['Airbrush', 'spray'], ['Special', 'special']];
 const BRUSHES = BRUSH_DEFS.map(b => ({...b}));
 const BR = Object.fromEntries(BRUSHES.map(b => [b.id, b]));
 const TOOLS = [
   {id:'move',    name:'Transform',     ic:'move'},
-  {id:'wand',    name:'Magic wand',    ic:'wand',    soon:1},
+  {id:'wand',    name:'Magic Wand',    ic:'wand',    soon:1},
   {id:'lasso',   name:'Lasso',         ic:'lasso',   soon:1},
   {id:'filter',  name:'Filter',        ic:'filter',  soon:1},
   {id:'brush',   name:'Brush',         ic:'brush'},
   {id:'eraser',  name:'Eraser',        ic:'eraser'},
   {id:'smudge',  name:'Smudge',        ic:'smudge'},
   {id:'blur',    name:'Blur',          ic:'blur'},
-  {id:'special', name:'Special pen',   ic:'special', soon:1},
+  {id:'special', name:'Special Pen',   ic:'special', soon:1},
   {id:'fill',    name:'Bucket',        ic:'fill'},
   {id:'vector',  name:'Vector',        ic:'vector',  soon:1},
   {id:'text',    name:'Text',          ic:'text',    soon:1},
-  {id:'frame',   name:'Frame divider', ic:'frame',   soon:1},
+  {id:'frame',   name:'Frame Divider', ic:'frame',   soon:1},
   {id:'drop',    name:'Eyedropper',    ic:'drop'},
   {id:'canvas',  name:'Canvas',        ic:'canvas'},
 ];
@@ -384,24 +442,26 @@ const DEFAULT_PALETTE = ['#000000','#3b3b3b','#7a7a7a','#bdbdbd','#ffffff','#f2d
 /* ---------------- settings (kept between visits) ---------------- */
 const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || 'null') || {}); } catch (e){ return d; } };
 const SET = load('sk-set', {undo2: true, redo3: true, quickDrop: true, dropTime: .5, stylusOnly: false, undoMsg: true});
-const STAB = load('sk-stab', {method: 'rt', constant: 3, fast: 2, after: 5, fade: false, startLen: 40, endLen: 40, shape: 'smooth'});
+const STAB = load('sk-stab3', {method: 'rt', constant: 0, fast: 0, after: 0});      // ibis defaults: everything off
+const FADE = load('sk-fade', {on: false, start: 40, end: 40, shape: 'smooth'});
+const VIEWS = load('sk-view', {grid: false, gridSize: 100, pixelated: false});
 let palette = JSON.parse(localStorage.getItem('sk-pal') || 'null') || DEFAULT_PALETTE.slice();
 let colorHist = JSON.parse(localStorage.getItem('sk-hist') || '[]');
 let favs = new Set(JSON.parse(localStorage.getItem('sk-fav') || '["pen","ink","soft"]'));
-const saveSet = () => { localStorage.setItem('sk-set', JSON.stringify(SET)); localStorage.setItem('sk-stab', JSON.stringify(STAB)); };
+const saveSet = () => { for (const [k, v] of [['sk-set', SET], ['sk-stab3', STAB], ['sk-fade', FADE], ['sk-view', VIEWS]]) localStorage.setItem(k, JSON.stringify(v)); };
 
 /* ---------------- state ---------------- */
-let doc = null;            // {id,name,W,H,layers,active,dirty,bg}
+let doc = null;            // {id,name,W,H,layers,active,dirty,bg,time,t0}
 let layerSeq = 0;
 let comp, cctx, scratch, sctx, tmp, tctx, sbuf, bctx;
 const view = $('#view'), vctx = view.getContext('2d');
 const V = {s: 1, rot: 0, tx: 0, ty: 0, flip: false};
-let tool = 'brush', lastDraw = 'brush', dropReturn = null;
+let tool = 'brush', lastDraw = 'brush';
 const toolBrush = {brush: 'pen', eraser: 'soft'};
 const sizes = {}, ops = {};
-let color = '#1d1e21', prevColor = color;
+let color = '#1d1e21', prevColor = color, hue = 0;
 let fillTol = 24, fillRef = 'canvas', fillGrow = 2, dropRef = 'canvas';
-let brushCat = 'Pens', brushTab = 'Basic', colorView = 'hsb', colorMode = 'hsb';
+let brushCat = 'All', brushTab = 'Basic', brushView = 'list', setTab = 'Basic', colorView = 'hsb';
 let compDirty = true, rq = false, sizePreview = false;
 
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -415,6 +475,8 @@ const getSize = () => { const k = sizeKey(); return sizes[k] ?? defSize(k); };
 const getOp = () => { const k = sizeKey(); return ops[k] ?? defOp(k); };
 const curBrush = () => BR[toolBrush[tool === 'eraser' ? 'eraser' : 'brush']];
 const curStab = () => curBrush().stab || STAB;
+const curFade = () => curBrush().fade || FADE;
+const fmtNum = s => s < 10 ? (Math.round(s * 10) / 10).toFixed(1) : String(Math.round(s));
 
 /* ---------------- colour helpers ---------------- */
 function hex2rgb(h){ h = h.replace('#', ''); if (h.length === 3) h = h.replace(/./g, c => c + c); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
@@ -422,6 +484,9 @@ const rgb2hex = (r, g, b) => '#' + [r, g, b].map(v => clamp(Math.round(v), 0, 25
 function rgb2hsv(r, g, b){ r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
   if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return [h, mx ? d / mx : 0, mx]; }
 function hsv2rgb(h, s, v){ const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5) * 255, f(3) * 255, f(1) * 255]; }
+function hsl2rgb(h, s, l){ const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0) * 255, f(8) * 255, f(4) * 255]; }
+function rgb2hsl(r, g, b){ r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  return [rgb2hsv(r * 255, g * 255, b * 255)[0], d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; }
 const rgba = (hex, a) => { const [r, g, b] = hex2rgb(hex); return `rgba(${r},${g},${b},${a})`; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 
@@ -431,6 +496,29 @@ function toast(msg, ms = 1200, sw){
   clearTimeout(toastT); if (ms) toastT = setTimeout(() => t.classList.remove('on'), ms);
 }
 const soon = what => toast(what + ': on the roadmap, not in the prototype yet', 1800);
+
+/* ---------------- ibis-style slider: value · − · track · + ---------------- */
+function mkSlider(o){
+  const el = document.createElement('div'); el.className = 'sl';
+  el.innerHTML = (o.label ? `<div class="slh"><span>${o.label}</span><b></b></div>` : '') +
+    `<div class="slr">${o.label ? '' : '<b class="slv"></b>'}<button class="pm" data-d="-1" aria-label="Less">${svg('minus')}</button><div class="tr"><div class="fill"></div><div class="knob"></div></div><button class="pm" data-d="1" aria-label="More">${svg('plus')}</button></div>`;
+  const toT = o.toT || (v => (v - o.min) / (o.max - o.min)), fromT = o.fromT || (t => o.min + t * (o.max - o.min));
+  const q = v => { v = clamp(v, o.min, o.max); return o.q ? o.q(v) : Math.round(v / (o.step || 1)) * (o.step || 1); };
+  const tr = el.querySelector('.tr'), fill = tr.firstChild, knob = tr.lastChild, vb = el.querySelector('.slh b') || el.querySelector('.slv');
+  if (o.track){ tr.style.background = o.track; tr.classList.add('nofill'); }
+  const upd = () => { const t = clamp(toT(o.val()), 0, 1); fill.style.width = t * 100 + '%'; knob.style.left = t * 100 + '%'; vb.textContent = o.fmt ? o.fmt(o.val()) : o.val(); };
+  const fromX = x => { const r = tr.getBoundingClientRect(); return clamp((x - r.left) / r.width, 0, 1); };
+  tr.addEventListener('pointerdown', e => { e.stopPropagation(); tr.setPointerCapture(e.pointerId); o.start?.(); o.set(q(fromT(fromX(e.clientX)))); upd(); });
+  tr.addEventListener('pointermove', e => { if (!tr.hasPointerCapture(e.pointerId)) return; o.set(q(fromT(fromX(e.clientX)))); upd(); });
+  const end = () => o.end?.();
+  tr.addEventListener('pointerup', end); tr.addEventListener('pointercancel', end);
+  el.querySelectorAll('.pm').forEach(b => b.onclick = () => {
+    const d = +b.dataset.d, v = o.val(); o.start?.(); o.set(q(o.stepf ? o.stepf(v, d) : v + d * (o.step || 1))); upd(); end();
+  });
+  el.upd = upd; el.track = tr; upd(); return el;
+}
+const sizeStep = (v, d) => v + d * (v < 10 ? .5 : v < 50 ? 1 : 5);
+const sizeQ = v => v < 10 ? Math.round(v * 10) / 10 : Math.round(v);
 
 /* ============================================================
    Document and compositing
@@ -442,8 +530,10 @@ function setupWork(W, H){
   tmp = mk(W, H); tctx = tmp.getContext('2d'); sbuf = mk(W, H); bctx = sbuf.getContext('2d');
   stampCache.clear();
 }
+let untitled = +(localStorage.getItem('sk-untitled') || 0);
 function newDoc(W, H){
-  doc = {id: 'a' + Date.now().toString(36), name: 'Artwork ' + new Date().toLocaleDateString(), W, H, layers: [], active: 0, dirty: true, bg: {mode: 'white', color: '#ffffff'}};
+  localStorage.setItem('sk-untitled', ++untitled);
+  doc = {id: 'a' + Date.now().toString(36), name: 'Untitled ' + untitled, W, H, layers: [], active: 0, dirty: true, bg: {mode: 'white', color: '#ffffff'}, time: 0, created: Date.now()};
   setupWork(W, H); doc.layers.push(makeLayer('Layer 1'));
   resetHistory(); openEditor();
 }
@@ -491,8 +581,8 @@ function toDoc(x, y){ const p = M().inverse().transformPoint(new DOMPoint(x, y))
 function resizeView(){ view.width = Math.round(innerWidth * DPR); view.height = Math.round(innerHeight * DPR); reqRender(); }
 function centerOn(dx, dy, sx, sy){ const p = baseM().transformPoint(new DOMPoint(dx, dy)); V.tx = sx - p.x; V.ty = sy - p.y; }
 function fitView(){
-  const top = 42, bot = 52, pad = 14, side = innerWidth >= 700 ? 56 : 0;
-  V.rot = 0; V.s = Math.min((innerWidth - pad * 2 - side * 2) / doc.W, (innerHeight - top - bot - pad * 2) / doc.H);
+  const top = 4, bot = 56, pad = 6;
+  V.rot = 0; V.s = Math.min((innerWidth - pad * 2) / doc.W, (innerHeight - top - bot - pad * 2) / doc.H);
   centerOn(doc.W / 2, doc.H / 2, innerWidth / 2, top + (innerHeight - top - bot) / 2); reqRender();
 }
 let checkerL = null, checkerD = null;
@@ -502,31 +592,40 @@ function checker(dark){
   return vctx.createPattern(c, 'repeat');
 }
 function reqRender(){ if (!rq){ rq = true; requestAnimationFrame(draw); } }
+let zoomToastT = 0;
 function draw(){
   rq = false; if (!doc) return;
   if (compDirty){ updateStrokeTmp(); compositeInto(cctx, true); compDirty = false; }
   vctx.setTransform(1, 0, 0, 1, 0, 0); vctx.globalAlpha = 1;
-  vctx.fillStyle = '#45474d'; vctx.fillRect(0, 0, view.width, view.height);
+  vctx.fillStyle = '#b9babe'; vctx.fillRect(0, 0, view.width, view.height);
   const m = new DOMMatrix().scale(DPR, DPR).multiply(M());
   vctx.setTransform(m);
-  vctx.shadowColor = 'rgba(0,0,0,.35)'; vctx.shadowBlur = 10;
+  vctx.shadowColor = 'rgba(0,0,0,.3)'; vctx.shadowBlur = 8;
   if (bgOpaque()){ vctx.fillStyle = '#fff'; vctx.fillRect(0, 0, doc.W, doc.H); }
   else {
     if (!checkerL){ checkerL = checker(false); checkerD = checker(true); }
     vctx.setTransform(m.scale(1 / V.s)); vctx.fillStyle = doc.bg.mode === 'td' ? checkerD : checkerL; vctx.fillRect(0, 0, doc.W * V.s, doc.H * V.s);
   }
   vctx.setTransform(m); vctx.shadowBlur = 0; vctx.shadowColor = 'transparent';
-  vctx.imageSmoothingEnabled = V.s < 2; vctx.imageSmoothingQuality = 'medium';
+  vctx.imageSmoothingEnabled = !(VIEWS.pixelated && V.s > 1); vctx.imageSmoothingQuality = 'medium';
   vctx.drawImage(comp, 0, 0);
+  if (VIEWS.grid){
+    const g = VIEWS.gridSize; vctx.lineWidth = 1 / V.s; vctx.strokeStyle = 'rgba(40,120,220,.45)'; vctx.beginPath();
+    for (let x = g; x < doc.W; x += g){ vctx.moveTo(x, 0); vctx.lineTo(x, doc.H); }
+    for (let y = g; y < doc.H; y += g){ vctx.moveTo(0, y); vctx.lineTo(doc.W, y); }
+    vctx.stroke();
+  }
   if (sizePreview){
     vctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const r = Math.max(1, getSize() / 2 * V.s), cx = innerWidth / 2, cy = innerHeight / 2;
+    const r = Math.max(1, getSize() / 2 * V.s), cx = innerWidth / 2, cy = innerHeight / 2 - 60;
     if (tool !== 'eraser'){ vctx.globalAlpha = getOp(); vctx.fillStyle = color; vctx.beginPath(); vctx.arc(cx, cy, r, 0, 7); vctx.fill(); vctx.globalAlpha = 1; }
     vctx.lineWidth = 2; vctx.strokeStyle = '#000'; vctx.beginPath(); vctx.arc(cx, cy, r, 0, 7); vctx.stroke();
     vctx.lineWidth = 1; vctx.strokeStyle = '#fff'; vctx.beginPath(); vctx.arc(cx, cy, r + 1.5, 0, 7); vctx.stroke();
   }
+}
+function showZoom(){
   const deg = Math.round(((V.rot * 180 / Math.PI) % 360 + 360) % 360);
-  $('#zoomLbl').textContent = Math.round(V.s * 100) + '%' + (deg ? ' · ' + deg + '°' : '') + (V.flip ? ' · flipped' : '');
+  toast(Math.round(V.s * 100) + '%' + (deg ? ' · ' + deg + '°' : ''), 700);
 }
 
 /* ============================================================
@@ -556,7 +655,7 @@ const stepOf = r => Math.max(.35, r * 2 * S.b.spacing);
 
 function beginStroke(p, pr){
   const lay = L(), b = curBrush();
-  S = {layer: lay, b, st: curStab(), size: getSize(), op: getOp(), sm: {...p, pr}, raw: {...p, pr}, last: {...p, pr}, rem: 0, travel: 0, total: null,
+  S = {layer: lay, b, st: curStab(), fd: curFade(), size: getSize(), op: getOp(), sm: {...p, pr}, raw: {...p, pr}, last: {...p, pr}, rem: 0, travel: 0, total: null,
        pts: [{...p, pr}], bb: [INF, INF, -INF, -INF], mode: tool === 'eraser' ? 'destination-out' : (lay.lock ? 'source-atop' : 'source-over'), erase: tool === 'eraser'};
   S.stamp = makeStamp(b, S.erase ? '#000000' : color);
   tctx.globalCompositeOperation = 'copy'; tctx.globalAlpha = 1; tctx.drawImage(lay.canvas, 0, 0); tctx.globalCompositeOperation = 'source-over';
@@ -564,11 +663,12 @@ function beginStroke(p, pr){
   compDirty = true; reqRender();
 }
 function fadeF(t){
-  const st = S.st; if (!st.fade) return 1;
-  const e = u => u >= 1 ? 1 : u <= 0 ? 0 : (st.shape === 'smooth' ? Math.sqrt(u) : u);
+  const fd = S.fd; if (!fd.on) return 1;
+  const e = u => u >= 1 ? 1 : u <= 0 ? 0 : (fd.shape === 'smooth' ? Math.sqrt(u) : u);
+  const len = pct => pct / 100 * 10 * S.size;          // 100% = ten brush widths
   let f = 1;
-  if (st.startLen > 0) f = Math.min(f, e(t / st.startLen));
-  if (st.endLen > 0 && S.total != null) f = Math.min(f, e((S.total - t) / st.endLen));
+  if (fd.start > 0) f = Math.min(f, e(t / len(fd.start)));
+  if (fd.end > 0 && S.total != null) f = Math.min(f, e((S.total - t) / len(fd.end)));
   return Math.max(.06, f);
 }
 function stampAt(x, y, pr, trav){
@@ -594,7 +694,7 @@ function drawSeg(to){
 function strokeTo(p, pr){
   S.raw = {...p, pr};
   const st = S.st; let k = 1;
-  if (st.method === 'rt'){
+  if (st.method === 'rt' && (st.constant || st.fast)){
     const sp = Math.min(1, Math.hypot(p.x - S.sm.x, p.y - S.sm.y) * V.s / 40);
     k = 1 / (1 + st.constant * .9 + st.fast * 1.2 * sp);
   }
@@ -624,11 +724,11 @@ function rerenderStroke(){
 }
 function finishStroke(){
   if (!S) return;
-  const st = S.st;
+  const st = S.st, fd = S.fd;
   if (st.method === 'rt' && (st.constant || st.fast)) for (let i = 0; i < 6; i++){
     S.sm.x += (S.raw.x - S.sm.x) * .5; S.sm.y += (S.raw.y - S.sm.y) * .5; S.pts.push({...S.sm}); drawSeg(S.sm);
   }
-  if (S.pts.length > 1 && (st.method === 'after' || (st.fade && st.endLen > 0))) rerenderStroke();
+  if (S.pts.length > 1 && ((st.method === 'after' && st.after > 0) || (fd.on && fd.end > 0))) rerenderStroke();
   const [x0, y0, x1, y1] = bbClamp(S.bb), lay = S.layer;
   if (x1 > x0 && y1 > y0){
     const w = x1 - x0, h = y1 - y0;
@@ -780,7 +880,7 @@ function pixelOp(layers, fn){       // full-layer pixel change on one or more la
 }
 function afterChange(){
   compDirty = true; reqRender(); updHist(); updBar();
-  if ($('#sh-layers').classList.contains('on')) renderLayers();
+  if (cur && cur.id === '#p-layers') renderLayers();
 }
 
 /* ============================================================
@@ -828,7 +928,7 @@ function endAct(){
   if (a.kind === 'stroke') finishStroke();
   else if (a.kind === 'direct') finishDirect();
   else if (a.kind === 'fill'){ if (a.small) doFill(a.p); }
-  else if (a.kind === 'drop'){ toast('Colour picked', 800, color); if (dropReturn){ setTool(dropReturn); dropReturn = null; } }
+  else if (a.kind === 'drop'){ toast('Colour picked', 800, color); }
   else if (a.kind === 'move'){ if (a.dx || a.dy){ pushUndo({k: 'px', layer: a.layer, x: 0, y: 0, before: a.before, after: a.layer.ctx.getImageData(0, 0, doc.W, doc.H)}); afterChange(); } }
 }
 function cancelAct(){
@@ -849,7 +949,7 @@ function updateGesture(){
   let r = gest.r0 + Math.atan2(b.y - a.y, b.x - a.x) - gest.a0;
   const n = ((r % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
   if (Math.abs(n) < .07) r -= n;                       // snap to upright
-  V.rot = r; centerOn(gest.docC.x, gest.docC.y, c.x, c.y); reqRender();
+  V.rot = r; centerOn(gest.docC.x, gest.docC.y, c.x, c.y); reqRender(); showZoom();
 }
 let penSeen = false;
 view.addEventListener('pointerdown', e => {
@@ -872,7 +972,7 @@ view.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button === 1){ act = {id: e.pointerId, kind: 'pan', lx: e.clientX, ly: e.clientY, sx: e.clientX, sy: e.clientY, small: true}; return; }
     if (e.pointerType === 'mouse' && e.button === 2){ const p = toDoc(e.clientX, e.clientY); pickColor(p.x, p.y, true); return; }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.pointerType === 'pen' && !SET.stylusOnly && !penSeen){ penSeen = true; toast('Stylus found: turn on palm rejection in Back › Settings', 2600); }
+    if (e.pointerType === 'pen' && !SET.stylusOnly && !penSeen){ penSeen = true; toast('Stylus found: palm rejection is in ← › Settings', 2600); }
     beginAct(e, false);
   }
 });
@@ -903,124 +1003,136 @@ view.addEventListener('pointerup', pointerUp);
 view.addEventListener('pointercancel', pointerUp);
 view.addEventListener('wheel', e => {               // desktop testing: wheel zooms around the cursor
   if (!doc) return; e.preventDefault();
-  const d = toDoc(e.clientX, e.clientY); V.s = clamp(V.s * Math.exp(-e.deltaY * .0015), .02, 32); centerOn(d.x, d.y, e.clientX, e.clientY); reqRender();
+  const d = toDoc(e.clientX, e.clientY); V.s = clamp(V.s * Math.exp(-e.deltaY * .0015), .02, 32); centerOn(d.x, d.y, e.clientX, e.clientY); reqRender(); showZoom();
 }, {passive: false});
 addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ closePanel(); return; }
   if (!doc || !$('#editor').classList.contains('on') || e.target.tagName === 'INPUT') return;
   const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && k === 'z'){ e.shiftKey ? redo() : undo(); e.preventDefault(); }
   else if ((e.ctrlKey || e.metaKey) && k === 'y'){ redo(); e.preventDefault(); }
-  else if (k === '[' || k === ']'){ sizes[sizeKey()] = clamp(Math.round(getSize() * (k === ']' ? 1.15 : 1 / 1.15) * 10) / 10, 1, 300); updBar(); }
+  else if (k === '[' || k === ']'){ sizes[sizeKey()] = sizeQ(clamp(sizeStep(getSize(), k === ']' ? 1 : -1), 1, 300)); updBar(); }
   else if (k === 'b') setTool('brush'); else if (k === 'e') setTool('eraser'); else if (k === 'g') setTool('fill'); else if (k === 'i') setTool('drop');
 });
 
 /* ============================================================
-   Toolbars and side sliders
+   Windows: dark panels floating next to the button that opened them
    ============================================================ */
+let cur = null;                 // {id, btn}
+const RENDER = {};
+function place(p, btn){
+  const r = btn.getBoundingClientRect(), W = innerWidth, H = innerHeight, big = p.classList.contains('big'), wide = W >= 700;
+  const fromTop = r.top + r.height / 2 < H / 2;
+  const w = big ? (wide ? 420 : W - 12) : Math.min(+(p.dataset.w || 300), W - 12);
+  const left = clamp(r.left + r.width / 2 - w / 2, 6, W - w - 6);
+  p.style.cssText = `width:${w}px;left:${left}px`;
+  p.style.setProperty('--ax', clamp(r.left + r.width / 2 - left, 18, w - 18) + 'px');
+  p.classList.toggle('down', fromTop);
+  if (fromTop){ p.style.top = (r.bottom + 10) + 'px'; if (big) p.style.bottom = '66px'; else p.style.maxHeight = (H - r.bottom - 80) + 'px'; }
+  else { p.style.bottom = (H - r.top + 10) + 'px'; if (big) p.style.top = '60px'; else p.style.maxHeight = (r.top - 20) + 'px'; }
+}
+function openPanel(id, btn){
+  btn = btn || cur?.btn; if (!btn) return;
+  cancelAct();
+  document.querySelectorAll('.pop.on').forEach(p => p.classList.remove('on'));
+  const p = $(id); cur = {id, btn};
+  if (id === '#p-color') prevColor = color;
+  place(p, btn); p.classList.add('on'); $('#scrim').classList.add('on');
+  RENDER[id]?.(); updBar();
+}
+function closePanel(){
+  document.querySelectorAll('.pop.on').forEach(p => p.classList.remove('on')); $('#scrim').classList.remove('on');
+  cur = null; brushView = 'list'; if (doc) updBar();
+}
+function togglePanel(id, btn){ if (cur && cur.btn === btn) closePanel(); else openPanel(id, btn); }
+$('#scrim').addEventListener('pointerdown', closePanel);
+addEventListener('resize', () => { if (doc) resizeView(); if (cur) place($(cur.id), cur.btn); });
+
+/* ---------------- bottom bar and canvas sliders ---------------- */
+const sizeSl = mkSlider({min: 1, max: 300, val: getSizeSafe, set: v => { sizes[sizeKey()] = v; updBar(); reqRender(); },
+  toT: v => Math.log(v) / Math.log(300), fromT: t => Math.pow(300, t), q: sizeQ, stepf: sizeStep, fmt: fmtNum,
+  start: () => { sizePreview = true; reqRender(); }, end: () => { sizePreview = false; reqRender(); }});
+const opSl = mkSlider({min: 1, max: 100, val: () => doc ? Math.round(getOp() * 100) : 100, set: v => { ops[sizeKey()] = v / 100; updBar(); reqRender(); },
+  track: 'linear-gradient(90deg,transparent,#000),repeating-conic-gradient(#bbb 0 25%,#eee 0 50%) 0 0/10px 10px',
+  start: () => { sizePreview = true; reqRender(); }, end: () => { sizePreview = false; reqRender(); }});
+function getSizeSafe(){ return doc ? getSize() : 6; }
+$('#csl').append(sizeSl, opSl);
+
 function setTool(t){
-  if (t === 'canvas'){ openSheet('#sh-canvas'); return; }
+  if (t === 'canvas'){ openPanel('#p-canvas', $('#toolBtn')); return; }
   tool = t; if (usesBrush(t)) lastDraw = t;
-  $('#dropBtn').classList.toggle('on', t === 'drop');
   updBar();
 }
 function updBar(){
   if (!doc) return;
-  const T = TOOLS.find(x => x.id === tool);
-  $('#toolBtn').innerHTML = svg(T.ic);
-  $('#beBtn').innerHTML = svg(tool === 'eraser' ? 'eraser' : 'brush');
+  const open = cur?.btn, ch = svg('chev'), T = TOOLS.find(x => x.id === tool);
+  const set = (b, html) => { b.innerHTML = open === b ? ch : html; b.classList.toggle('open', open === b); };
+  set($('#beBtn'), svg('swap'));
   $('#beBtn').style.color = usesBrush(tool) ? '' : '#9a9ca3';
-  const px = clamp(Math.round(3 + Math.log(getSize()) * 2.6), 3, 20);
-  $('#bdot').style.cssText = `width:${px}px;height:${px}px;opacity:${.25 + .75 * getOp()}`;
-  $('#cswatch').style.background = color;
-  $('#lnum').textContent = doc.active + 1;
-  updSize(); updOp();
+  set($('#toolBtn'), svg(T.ic));
+  set($('#propBtn'), `<span class="szc">${fmtNum(getSize())}</span>`);
+  set($('#colorBtn'), `<span class="csq" style="background:${color}"></span>`);
+  set($('#fsBtn'), svg($('#editor').classList.contains('zen') ? 'up' : 'down'));
+  set($('#layerBtn'), `<span class="lst">${svg('stack')}<i>${doc.active + 1}</i></span>`);
+  set($('#backBtn'), svg('larrow'));
+  ['#tView', '#tStab', '#tMat'].forEach(s => $(s).classList.toggle('on', open === $(s)));
+  sizeSl.upd(); opSl.upd();
 }
-function vslider(el, get, set, fmt){
-  const fill = el.querySelector('.vfill'), val = el.querySelector('.vval');
-  let y0 = 0, t0 = 0, h = 1;
-  const upd = () => { fill.style.height = (get() * 100) + '%'; val.textContent = fmt(); };
-  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); y0 = e.clientY; t0 = get(); h = el.getBoundingClientRect().height; sizePreview = true; reqRender(); });
-  el.addEventListener('pointermove', e => { if (!el.hasPointerCapture(e.pointerId)) return; set(clamp(t0 + (y0 - e.clientY) / h, 0, 1)); updBar(); reqRender(); });
-  const end = () => { sizePreview = false; reqRender(); };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-  return upd;
-}
-const SMAX = 300;
-const sizeT = () => Math.log(getSize()) / Math.log(SMAX);
-const setSizeT = t => { sizes[sizeKey()] = Math.max(1, Math.round(Math.pow(SMAX, t) * 10) / 10); };
-const fmtSize = () => { const s = getSize(); return s < 10 ? s.toFixed(1) : Math.round(s); };
-const updSize = vslider($('#sizeS'), sizeT, setSizeT, fmtSize);
-const updOp = vslider($('#opS'), getOp, t => { ops[sizeKey()] = Math.max(.01, t); }, () => Math.round(getOp() * 100));
-
-/* ---------------- windows ---------------- */
-const RENDER = {'#sh-tools': renderTools, '#sh-props': renderProps, '#sh-color': renderColor, '#sh-layers': renderLayers,
-  '#sh-stab': renderStab, '#sh-back': renderBack, '#sh-settings': renderSettings, '#sh-canvas': renderCanvasWin, '#sh-view': renderView};
-function openSheet(id){
-  closeSheets(); cancelAct();
-  if (id === '#sh-color') prevColor = color;
-  $(id).classList.add('on'); $('#scrim').classList.add('on'); RENDER[id]?.();
-}
-function closeSheets(){ document.querySelectorAll('#editor .sheet.on').forEach(s => s.classList.remove('on')); $('#scrim').classList.remove('on'); updBar(); }
-$('#scrim').addEventListener('pointerdown', closeSheets);
-document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { closeSheets(); closeHomeSheet(); }));
-$('#beBtn').onclick = () => { dropReturn = null; setTool(tool === 'brush' ? 'eraser' : tool === 'eraser' ? 'brush' : lastDraw); toast(tool === 'eraser' ? 'Eraser' : 'Brush', 600); };
-$('#toolBtn').onclick = () => openSheet('#sh-tools');
-$('#propBtn').onclick = () => openSheet('#sh-props');
-$('#colorBtn').onclick = () => openSheet('#sh-color');
-$('#fsBtn').onclick = () => $('#editor').classList.add('zen');
-$('#unzen').onclick = () => $('#editor').classList.remove('zen');
+$('#beBtn').onclick = () => { closePanel(); setTool(tool === 'brush' ? 'eraser' : tool === 'eraser' ? 'brush' : lastDraw); toast(tool === 'eraser' ? 'Eraser' : 'Brush', 600); };
+$('#toolBtn').onclick = e => togglePanel('#p-tools', e.currentTarget);
+$('#propBtn').onclick = e => togglePanel('#p-props', e.currentTarget);
+$('#colorBtn').onclick = e => togglePanel('#p-color', e.currentTarget);
+$('#fsBtn').onclick = () => { closePanel(); $('#editor').classList.toggle('zen'); updBar(); };
+$('#layerBtn').onclick = e => togglePanel('#p-layers', e.currentTarget);
+$('#backBtn').onclick = e => togglePanel('#p-back', e.currentTarget);
 $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
-$('#layerBtn').onclick = () => openSheet('#sh-layers');
-$('#backBtn').onclick = () => openSheet('#sh-back');
-$('#zoomLbl').onclick = fitView;
-$('#tView').onclick = () => openSheet('#sh-view');
-$('#tStab').onclick = () => openSheet('#sh-stab');
+$('#tView').onclick = e => togglePanel('#p-view', e.currentTarget);
+$('#tStab').onclick = e => togglePanel('#p-stab', e.currentTarget);
+$('#tMat').onclick = e => togglePanel('#p-mat', e.currentTarget);
 $('#tSel').onclick = () => soon('Selection area');
 $('#tShape').onclick = () => soon('Shape tool');
 $('#tRuler').onclick = () => soon('Rulers');
-$('#tMat').onclick = () => soon('Materials');
-$('#dropBtn').onclick = () => { if (tool === 'drop'){ setTool(dropReturn || 'brush'); dropReturn = null; } else { dropReturn = tool; setTool('drop'); toast('Touch the canvas to pick a colour', 1400); } };
 
-/* small form builders */
+/* small form builders (dark panels) */
 function fRange(label, min, max, step, val, oninput, fmt = v => v){
-  const d = document.createElement('div'); d.className = 'field';
-  d.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><output>${fmt(val)}</output>`;
-  const i = d.querySelector('input'), o = d.querySelector('output');
-  i.oninput = () => { oninput(+i.value); o.textContent = fmt(+i.value); };
-  return d;
+  let v = val;
+  return mkSlider({label, min, max, step, val: () => v, set: x => { v = x; oninput(x); }, fmt});
 }
 function fToggle(label, val, onchange){
   const d = document.createElement('div'); d.className = 'field';
-  d.innerHTML = `<label style="flex:1;width:auto">${label}</label><input type="checkbox"${val ? ' checked' : ''}>`;
-  d.querySelector('input').onchange = e => onchange(e.target.checked);
+  d.innerHTML = `<label>${label}</label><button class="sw${val ? ' on' : ''}" role="switch" aria-checked="${!!val}"></button>`;
+  const b = d.querySelector('.sw'); b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); onchange(on); };
   return d;
 }
 function fSeg(label, opts, val, onpick){
-  const d = document.createElement('div'); d.className = 'field';
-  d.innerHTML = (label ? `<label>${label}</label>` : '') + '<div class="seg">' + opts.map(([v, n]) => `<button class="chip${v === val ? ' on' : ''}" data-v="${v}">${n}</button>`).join('') + '</div>';
-  d.querySelectorAll('.chip').forEach(b => b.onclick = () => { d.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); onpick(b.dataset.v); });
+  const d = document.createElement('div'); d.className = 'field'; d.style.flexWrap = 'wrap';
+  d.innerHTML = (label ? `<label style="flex-basis:100%">${label}</label>` : '') + '<div class="seg">' + opts.map(([v, n]) => `<button class="${v === val ? 'on' : ''}" data-v="${v}">${n}</button>`).join('') + '</div>';
+  d.querySelectorAll('.seg button').forEach(b => b.onclick = () => { d.querySelectorAll('.seg button').forEach(c => c.classList.toggle('on', c === b)); onpick(b.dataset.v); });
   return d;
 }
 const fNote = t => { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; return p; };
 const fSub = t => { const p = document.createElement('div'); p.className = 'sub'; p.textContent = t; return p; };
+const fIns = (...kids) => { const d = document.createElement('div'); d.className = 'ins'; d.append(...kids); return d; };
+const fBtn = (t, fn) => { const b = document.createElement('button'); b.className = 'btnw'; b.textContent = t; b.onclick = fn; return b; };
+const offNum = v => v ? v : 'OFF';
 
 /* tool selection */
-function renderTools(){
+RENDER['#p-tools'] = () => {
   $('#toolGrid').innerHTML = TOOLS.map(t => `<button class="tile${t.id === tool ? ' on' : ''}${t.soon ? ' soon' : ''}" data-t="${t.id}">${svg(t.ic)}<span>${t.name}</span></button>`).join('');
   $('#toolGrid').querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
     const t = TOOLS.find(x => x.id === b.dataset.t);
     if (t.soon){ soon(t.name); return; }
-    dropReturn = null; closeSheets(); setTool(t.id);
+    closePanel(); setTool(t.id);
   });
-}
+};
 
 /* properties of the current tool */
-function previewStroke(cv, b){
-  const x = cv.getContext('2d'), w = cv.width, h = cv.height; x.clearRect(0, 0, w, h);
-  const st = makeStamp(b, '#222222'), sz = Math.min(b.size, 18) * DPR * (b.kind === 'soft' ? 1.2 : 1);
+function previewStroke(cv, b, w, h){
+  const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height);
+  const st = makeStamp(b, '#111111'), sz = Math.min(b.size, h / 3) * DPR * (b.kind === 'soft' ? 1.3 : 1), W = cv.width, H = cv.height;
   let last = null, rem = 0;
-  for (let i = 0; i <= 140; i++){
-    const t = i / 140, px = 10 * DPR + t * (w - 20 * DPR), py = h / 2 + Math.sin(t * Math.PI * 2) * h * .25, pr = Math.sin(t * Math.PI);
+  for (let i = 0; i <= 160; i++){
+    const t = i / 160, px = 14 * DPR + t * (W - 28 * DPR), py = H * .42 + Math.sin(t * Math.PI * 2) * H * .22, pr = Math.sin(t * Math.PI);
     if (last) rem -= Math.hypot(px - last.x, py - last.y);
     if (!last || rem <= 0){
       const r = Math.max(.5, sz / 2 * (b.pSize ? b.minP + (1 - b.minP) * pr : 1) * Math.min(1, Math.sqrt(Math.min(t, 1 - t) * 8)));
@@ -1032,191 +1144,268 @@ function previewStroke(cv, b){
     last = {x: px, y: py};
   }
 }
-function renderProps(){
+function previewCanvas(parent, b){
+  const w = parent.clientWidth || 260, h = parent.clientHeight || 50, cv = mk(Math.round(w * DPR), Math.round(h * DPR));
+  parent.prepend(cv); previewStroke(cv, b, w, h);
+}
+RENDER['#p-props'] = () => {
   const body = $('#propsBody'); body.innerHTML = '';
   const T = TOOLS.find(x => x.id === tool);
-  $('#propsHead').textContent = T.name + ' properties';
-  if (usesBrush(tool)) return renderBrushWin(body);
+  $('#propsMore').style.visibility = usesBrush(tool) ? '' : 'hidden';
+  if (usesBrush(tool)) return brushView === 'settings' ? renderBrushSettings(body) : renderBrushWin(body);
+  $('#propsHead').textContent = T.name;
   if (tool === 'fill'){
-    body.append(fRange('Tolerance', 0, 120, 1, fillTol, v => fillTol = v),
+    body.append(fIns(fRange('Tolerance', 0, 120, 1, fillTol, v => fillTol = v),
       fSeg('Reference', [['canvas', 'Canvas'], ['layer', 'Current layer']], fillRef, v => fillRef = v),
-      fRange('Expand', 0, 4, 1, fillGrow, v => fillGrow = v, v => v + ' px'),
+      fRange('Expand', 0, 4, 1, fillGrow, v => fillGrow = v, v => v + ' px')),
       fNote('The bucket uses the brush opacity. Expand tucks the fill under the edges of your lines.'));
   } else if (tool === 'smudge' || tool === 'blur'){
-    body.append(fRange('Size', 2, 300, 1, Math.round(getSize()), v => { sizes[tool] = v; updBar(); }, v => v + ' px'),
-      fRange('Strength', 1, 100, 1, Math.round(getOp() * 100), v => { ops[tool] = v / 100; updBar(); }, v => v + '%'));
+    body.append(fIns(fRange('Thickness', 2, 300, 1, Math.round(getSize()), v => { sizes[tool] = v; updBar(); }, v => v + ' px'),
+      fRange('Strength', 1, 100, 1, Math.round(getOp() * 100), v => { ops[tool] = v / 100; updBar(); }, v => v + '%')));
   } else if (tool === 'drop'){
-    body.append(fSeg('Reference', [['canvas', 'Canvas'], ['layer', 'Current layer']], dropRef, v => dropRef = v),
+    body.append(fIns(fSeg('Reference', [['canvas', 'Canvas'], ['layer', 'Current layer']], dropRef, v => dropRef = v)),
       fNote('Tip: with the brush, press and hold on the canvas to pick a colour without changing tools.'));
   } else if (tool === 'move'){
     body.append(fNote('Drag on the canvas to move the current layer. Rotate, scale and distort are on the roadmap.'));
   }
-}
+};
+$('#propsMore').onclick = () => {
+  const b = curBrush(); if (!confirm(`Reset “${b.name}” to its starting settings?`)) return;
+  const d = BRUSH_DEFS.find(x => x.id === b.id); for (const k of Object.keys(b)) if (!(k in d)) delete b[k]; Object.assign(b, d);
+  delete sizes[sizeKey()]; delete ops[sizeKey()]; stampCache.clear(); updBar(); RENDER['#p-props'](); toast('Brush reset');
+};
 function renderBrushWin(body){
-  const which = tool === 'eraser' ? 'eraser' : 'brush';
-  const chips = document.createElement('div'); chips.className = 'chips';
-  chips.innerHTML = CATS.map(c => `<button class="chip${c === brushCat ? ' on' : ''}" data-c="${c}">${c === '★' ? '★ Favourites' : c}</button>`).join('');
-  chips.querySelectorAll('.chip').forEach(b => b.onclick = () => { brushCat = b.dataset.c; renderProps(); });
-  body.append(chips);
-  const list = BRUSHES.filter(b => brushCat === '★' ? favs.has(b.id) : b.cat === brushCat);
-  if (!list.length) body.append(fNote('No favourites yet: tap the star on any brush.'));
-  for (const b of list){
-    const row = document.createElement('div'); row.className = 'row' + (toolBrush[which] === b.id ? ' on' : '');
-    const cv = mk(130 * DPR, 30 * DPR); cv.style.cssText = 'width:130px;height:30px';
-    const k = which + ':' + b.id, sz = sizes[k] ?? defSize(k);
-    row.append(cv); row.insertAdjacentHTML('beforeend', `<span class="rn">${b.name}</span><span class="rs">${Math.round(sz)}px</span><button class="star${favs.has(b.id) ? ' on' : ''}" aria-label="Favourite">${svg('star')}</button>`);
-    row.onclick = () => { toolBrush[which] = b.id; updBar(); renderProps(); };
-    row.querySelector('.star').onclick = ev => { ev.stopPropagation(); favs.has(b.id) ? favs.delete(b.id) : favs.add(b.id); localStorage.setItem('sk-fav', JSON.stringify([...favs])); renderProps(); };
-    body.append(row); previewStroke(cv, b);
-  }
-  const b = curBrush(), st = curStab();
-  const tabs = document.createElement('div'); tabs.className = 'chips'; tabs.style.marginTop = '8px';
-  tabs.innerHTML = ['Basic', 'Fade', 'Shape', 'Dynamic'].map(t => `<button class="chip${t === brushTab ? ' on' : ''}" data-t="${t}">${t}</button>`).join('');
-  tabs.querySelectorAll('.chip').forEach(x => x.onclick = () => { brushTab = x.dataset.t; renderProps(); });
-  body.append(fSub(b.name + (which === 'eraser' ? ' (eraser)' : '') + ' settings'), tabs);
+  const which = tool === 'eraser' ? 'eraser' : 'brush', b = curBrush();
+  $('#propsHead').textContent = (which === 'eraser' ? 'Eraser' : 'Brush') + ` (${BRUSHES.length})`;
+  const pv = document.createElement('div'); pv.className = 'bprev'; pv.innerHTML = `<span>${esc(b.name)}</span>`;
+  const tabs = document.createElement('div'); tabs.className = 'tabs';
+  tabs.innerHTML = '<div class="seg">' + [['Basic', 'Basic'], ['Custom', 'Custom'], ['Online', 'Online']].map(([v, n]) => `<button class="${v === brushTab ? 'on' : ''}" data-v="${v}">${n}</button>`).join('') + `</div><button class="srch" aria-label="Search brushes">${svg('search')}</button>`;
+  tabs.querySelectorAll('.seg button').forEach(x => x.onclick = () => { if (x.dataset.v === 'Online'){ soon('Online brushes'); return; } brushTab = x.dataset.v; RENDER['#p-props'](); });
+  tabs.querySelector('.srch').onclick = () => soon('Brush search');
+  const main = document.createElement('div'); main.className = 'bmain';
   if (brushTab === 'Basic'){
-    body.append(fRange('Thickness', 0, 1000, 1, Math.round(sizeT() * 1000), v => { setSizeT(v / 1000); updBar(); }, () => fmtSize() + ' px'),
-      fRange('Opacity', 1, 100, 1, Math.round(getOp() * 100), v => { ops[sizeKey()] = v / 100; updBar(); }, v => v + '%'));
-  } else if (brushTab === 'Fade'){
-    body.append(fToggle('Force fade (taper the ends)', st.fade, v => { st.fade = v; saveSet(); }),
-      fRange('Start length', 0, 300, 1, st.startLen, v => { st.startLen = v; saveSet(); }, v => v + ' px'),
-      fRange('End length', 0, 300, 1, st.endLen, v => { st.endLen = v; saveSet(); }, v => v + ' px'),
-      fSeg('Shape', [['smooth', 'Smooth'], ['linear', 'Linear']], st.shape, v => { st.shape = v; saveSet(); }),
-      fNote(b.stab ? 'These are this brush’s own settings.' : 'Shared by all brushes; turn on “Set for current brush” in the Stabilizer to give this brush its own.'));
-  } else if (brushTab === 'Shape'){
-    body.append(fSeg('Tip', [['hard', 'Hard'], ['soft', 'Soft'], ['grain', 'Grainy']], b.kind, v => { b.kind = v; stampCache.clear(); renderProps(); }),
-      fRange('Spacing', 1, 200, 1, Math.round(b.spacing * 100), v => { b.spacing = v / 100; }, v => v + '%'),
-      fRange('Scatter', 0, 300, 1, Math.round((b.scatter || 0) * 100), v => { b.scatter = v / 100; }, v => v + '%'),
-      fRange('Dot size', 2, 100, 1, Math.round((b.dot || 1) * 100), v => { b.dot = v / 100; }, v => v + '%'));
-  } else {
-    body.append(fToggle('Pressure changes thickness', b.pSize, v => { b.pSize = v; }),
-      fRange('Min. thickness', 0, 100, 1, Math.round(b.minP * 100), v => { b.minP = v / 100; }, v => v + '%'),
-      fToggle('Pressure changes opacity', b.pOp, v => { b.pOp = v; }),
-      fRange('Flow', 1, 100, 1, Math.round(b.flow * 100), v => { b.flow = v / 100; }, v => v + '%'),
-      fNote('Finger touches have no pressure; these matter with a stylus.'));
+    const rail = document.createElement('div'); rail.className = 'rail';
+    rail.innerHTML = CATS.map(([c, ic]) => `<button class="${c === brushCat ? 'on' : ''}" data-c="${c}">${svg(ic)}${c}</button>`).join('');
+    rail.querySelectorAll('button').forEach(x => x.onclick = () => { brushCat = x.dataset.c; RENDER['#p-props'](); });
+    main.append(rail);
   }
-  const reset = document.createElement('div'); reset.className = 'btnrow';
-  reset.innerHTML = '<button>Reset this brush</button>';
-  reset.firstChild.onclick = () => { const d = BRUSH_DEFS.find(x => x.id === b.id); for (const k of Object.keys(b)) if (!(k in d)) delete b[k]; Object.assign(b, d); delete sizes[sizeKey()]; delete ops[sizeKey()]; stampCache.clear(); updBar(); renderProps(); toast('Brush reset'); };
-  body.append(reset);
+  const list = document.createElement('div'); list.className = 'blist'; main.append(list);
+  const items = brushTab === 'Custom' ? BRUSHES.filter(x => favs.has(x.id)) : BRUSHES.filter(x => brushCat === 'All' || x.cat === brushCat);
+  if (!items.length) list.innerHTML = '<p style="padding:14px;color:#555;font-size:13px">Nothing here yet. In Basic, tap + on a brush to add it to Custom.</p>';
+  const rows = [];
+  for (const br of items){
+    const k = which + ':' + br.id, sz = sizes[k] ?? defSize(k), inFav = favs.has(br.id);
+    const row = document.createElement('div'); row.className = 'brow' + (toolBrush[which] === br.id ? ' on' : '');
+    row.innerHTML = `<div class="bp"><span>${esc(br.name)}</span><b>${fmtNum(sz)}</b></div><button class="rb${inFav ? ' on' : ''}" aria-label="${inFav ? 'Remove from Custom' : 'Add to Custom'}">${svg(inFav && brushTab === 'Custom' ? 'minus' : 'plus')}</button><button class="rb" aria-label="Brush settings">${svg('back').replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</button>`;
+    row.onclick = () => { toolBrush[which] = br.id; updBar(); RENDER['#p-props'](); };
+    const [plus, more] = row.querySelectorAll('.rb');
+    plus.onclick = ev => { ev.stopPropagation(); inFav ? favs.delete(br.id) : favs.add(br.id); localStorage.setItem('sk-fav', JSON.stringify([...favs])); toast(inFav ? 'Removed from Custom' : 'Added to Custom', 900); RENDER['#p-props'](); };
+    more.onclick = ev => { ev.stopPropagation(); toolBrush[which] = br.id; brushView = 'settings'; updBar(); RENDER['#p-props'](); };
+    list.append(row); rows.push([row.querySelector('.bp'), br]);
+  }
+  const foot = document.createElement('div'); foot.className = 'bfoot';
+  foot.append(mkSlider({label: 'Thickness', min: 1, max: 300, val: getSize, set: v => { sizes[sizeKey()] = v; updBar(); },
+      toT: v => Math.log(v) / Math.log(300), fromT: t => Math.pow(300, t), q: sizeQ, stepf: sizeStep, fmt: v => fmtNum(v) + 'px'}),
+    mkSlider({label: 'Opacity', min: 1, max: 100, val: () => Math.round(getOp() * 100), set: v => { ops[sizeKey()] = v / 100; updBar(); }, fmt: v => v + '%'}));
+  body.append(pv, tabs, main, foot);
+  previewCanvas(pv, b); rows.forEach(([el, br]) => previewCanvas(el, br));
+}
+function renderBrushSettings(body){
+  const b = curBrush(), fd = curFade();
+  $('#propsHead').textContent = b.name;
+  const back = fBtn('‹ Back to the brush list', () => { brushView = 'list'; RENDER['#p-props'](); });
+  const pv = document.createElement('div'); pv.className = 'bprev'; pv.innerHTML = `<span>${esc(b.name)}</span>`;
+  const tabs = document.createElement('div'); tabs.className = 'tabs';
+  tabs.innerHTML = '<div class="seg">' + ['Basic', 'Fade', 'Shape', 'Dynamic'].map(t => `<button class="${t === setTab ? 'on' : ''}">${t}</button>`).join('') + '</div>';
+  tabs.querySelectorAll('button').forEach(x => x.onclick = () => { setTab = x.textContent; RENDER['#p-props'](); });
+  const box = fIns();
+  const repv = () => { pv.querySelector('canvas')?.remove(); previewCanvas(pv, b); };
+  if (setTab === 'Basic'){
+    box.append(mkSlider({label: 'Thickness', min: 1, max: 300, val: getSize, set: v => { sizes[sizeKey()] = v; updBar(); }, toT: v => Math.log(v) / Math.log(300), fromT: t => Math.pow(300, t), q: sizeQ, stepf: sizeStep, fmt: v => fmtNum(v) + 'px'}),
+      mkSlider({label: 'Opacity', min: 1, max: 100, val: () => Math.round(getOp() * 100), set: v => { ops[sizeKey()] = v / 100; updBar(); }, fmt: v => v + '%'}));
+  } else if (setTab === 'Fade'){
+    box.append(fToggle('Force Fade', fd.on, v => { fd.on = v; saveSet(); }),
+      fRange('Start Length', 0, 100, 1, fd.start, v => { fd.start = v; saveSet(); }, v => v + '%'),
+      fRange('End Length', 0, 100, 1, fd.end, v => { fd.end = v; saveSet(); }, v => v + '%'),
+      fSeg('Shape', [['smooth', 'Smooth'], ['linear', 'Linear']], fd.shape, v => { fd.shape = v; saveSet(); }));
+  } else if (setTab === 'Shape'){
+    box.append(fSeg('Tip', [['hard', 'Hard'], ['soft', 'Soft'], ['grain', 'Grainy']], b.kind, v => { b.kind = v; stampCache.clear(); repv(); }),
+      fRange('Spacing', 1, 200, 1, Math.round(b.spacing * 100), v => { b.spacing = v / 100; repv(); }, v => v + '%'),
+      fRange('Scatter', 0, 300, 1, Math.round((b.scatter || 0) * 100), v => { b.scatter = v / 100; repv(); }, v => v + '%'),
+      fRange('Dot size', 2, 100, 1, Math.round((b.dot || 1) * 100), v => { b.dot = v / 100; repv(); }, v => v + '%'));
+  } else {
+    box.append(fToggle('Pressure changes thickness', b.pSize, v => { b.pSize = v; repv(); }),
+      fRange('Min. thickness', 0, 100, 1, Math.round(b.minP * 100), v => { b.minP = v / 100; repv(); }, v => v + '%'),
+      fToggle('Pressure changes opacity', b.pOp, v => { b.pOp = v; repv(); }),
+      fRange('Flow', 1, 100, 1, Math.round(b.flow * 100), v => { b.flow = v / 100; repv(); }, v => v + '%'));
+  }
+  body.append(back, pv, tabs, box);
+  if (setTab === 'Fade') body.append(fNote(b.fade ? 'These fade settings belong to this brush.' : 'Shared by all brushes. In the Stabilizer window, turn on “Set for Current Brush” under Fade to give this brush its own.'));
+  if (setTab === 'Dynamic') body.append(fNote('Finger touches have no pressure; these matter with a stylus.'));
+  previewCanvas(pv, b);
 }
 
 /* stabilizer */
-function renderStab(){
+RENDER['#p-stab'] = () => {
   const body = $('#stabBody'); body.innerHTML = '';
-  const b = curBrush(), st = curStab();
-  body.append(fToggle(`Set for current brush (${b.name})`, !!b.stab, v => { if (v) b.stab = {...STAB}; else delete b.stab; renderStab(); }));
-  body.append(fSeg('Method', [['rt', 'Real time'], ['after', 'After']], st.method, v => { st.method = v; saveSet(); renderStab(); }));
-  if (st.method === 'rt'){
-    body.append(fRange('Constant', 0, 10, 1, st.constant, v => { st.constant = v; saveSet(); }),
-      fRange('Fast strokes', 0, 10, 1, st.fast, v => { st.fast = v; saveSet(); }),
-      fNote('Constant smooths every line; Fast strokes adds more smoothing when you draw quickly.'));
-  } else {
-    body.append(fRange('Stabilizer', 0, 10, 1, st.after, v => { st.after = v; saveSet(); }),
-      fNote('The line is drawn as you go, then smoothed when you lift your finger or pen.'));
-  }
-  body.append(fSub('Force fade'),
-    fToggle('Force fade', st.fade, v => { st.fade = v; saveSet(); }),
-    fRange('Start length', 0, 300, 1, st.startLen, v => { st.startLen = v; saveSet(); }, v => v + ' px'),
-    fRange('End length', 0, 300, 1, st.endLen, v => { st.endLen = v; saveSet(); }, v => v + ' px'),
-    fSeg('Fade shape', [['smooth', 'Smooth'], ['linear', 'Linear']], st.shape, v => { st.shape = v; saveSet(); }));
-}
+  const b = curBrush(), st = curStab(), fd = curFade();
+  const s1 = fIns(fToggle('Set for Current Brush', !!b.stab, v => { if (v) b.stab = {...STAB}; else delete b.stab; RENDER['#p-stab'](); }),
+    fSeg('Method', [['rt', 'Real Time'], ['after', 'After']], st.method, v => { st.method = v; saveSet(); RENDER['#p-stab'](); }));
+  if (st.method === 'rt') s1.append(fRange('Constant', 0, 10, 1, st.constant, v => { st.constant = v; saveSet(); }, offNum),
+    fRange('Fast Strokes', 0, 10, 1, st.fast, v => { st.fast = v; saveSet(); }, offNum));
+  else s1.append(fRange('Stabilizer', 0, 10, 1, st.after, v => { st.after = v; saveSet(); }, offNum));
+  const s2 = fIns(fToggle('Set for Current Brush', !!b.fade, v => { if (v) b.fade = {...FADE}; else delete b.fade; RENDER['#p-stab'](); }),
+    fToggle('Force Fade', fd.on, v => { fd.on = v; saveSet(); }),
+    fRange('Start Length', 0, 100, 1, fd.start, v => { fd.start = v; saveSet(); }, v => v + '%'),
+    fRange('End Length', 0, 100, 1, fd.end, v => { fd.end = v; saveSet(); }, v => v + '%'));
+  body.append(fSub('Stabilizer'), s1, fSub('Fade'), s2, fNote(`Brush: ${b.name}. Stabilizer and fade start off, as in ibis Paint.`));
+};
+
+/* view menu */
+RENDER['#p-view'] = () => {
+  const body = $('#viewBody'); body.innerHTML = '';
+  body.append(fIns(
+    fToggle('Reference Window', false, () => { soon('Reference window'); RENDER['#p-view'](); }),
+    fToggle('Grid', VIEWS.grid, v => { VIEWS.grid = v; saveSet(); reqRender(); }),
+    fRange('Grid size', 10, 500, 10, VIEWS.gridSize, v => { VIEWS.gridSize = v; saveSet(); reqRender(); }, v => v + ' px'),
+    fToggle('Manga Manuscript', false, () => { soon('Manga manuscript guides'); RENDER['#p-view'](); }),
+    fSeg('Display When Zoomed', [['smooth', 'Smooth'], ['pix', 'Pixelated']], VIEWS.pixelated ? 'pix' : 'smooth', v => { VIEWS.pixelated = v === 'pix'; saveSet(); reqRender(); })));
+  const m = document.createElement('div'); m.className = 'menu';
+  m.innerHTML = `<button class="mi" data-a="fit">${svg('fit')}Fit to screen</button><button class="mi" data-a="rot">${svg('redo')}Reset rotation</button><button class="mi" data-a="flip">${svg('fliph')}Flip view<span class="val">${V.flip ? 'on' : 'off'}</span></button>`;
+  m.querySelector('[data-a=fit]').onclick = () => { closePanel(); fitView(); };
+  m.querySelector('[data-a=rot]').onclick = () => { closePanel(); const c = toDoc(innerWidth / 2, innerHeight / 2); V.rot = 0; centerOn(c.x, c.y, innerWidth / 2, innerHeight / 2); reqRender(); };
+  m.querySelector('[data-a=flip]').onclick = () => { const c = toDoc(innerWidth / 2, innerHeight / 2); V.flip = !V.flip; centerOn(c.x, c.y, innerWidth / 2, innerHeight / 2); reqRender(); RENDER['#p-view'](); };
+  body.append(m);
+};
+
+/* material (stub) */
+RENDER['#p-mat'] = () => {
+  const body = $('#matBody'); body.innerHTML = '';
+  const tabs = document.createElement('div'); tabs.className = 'tabs';
+  tabs.innerHTML = `<div class="seg"><button class="on">All</button><button>Favourites</button><button>History</button></div><button class="srch" aria-label="Search">${svg('search')}</button>`;
+  tabs.querySelectorAll('button').forEach(b => b.onclick = () => soon('Materials'));
+  const m = document.createElement('div'); m.className = 'menu';
+  m.innerHTML = ['Patterns', 'Paper textures', 'Screen tones', 'Tracing guides', 'Backgrounds'].map(n => `<button class="mi soon">${svg('material')}${n}</button>`).join('');
+  m.querySelectorAll('button').forEach(b => b.onclick = () => soon('Materials'));
+  body.append(fSub('Materials'), tabs, m, fNote('Our own material library is planned for roadmap phase 4.'));
+};
+
+/* canvas tool */
+RENDER['#p-canvas'] = () => {
+  const body = $('#canvasBody'); body.innerHTML = '';
+  const mb = Math.round(doc.W * doc.H * 4 * (doc.layers.length + 4) / 1e6);
+  const m = document.createElement('div'); m.className = 'menu';
+  m.innerHTML = `<button class="mi">${svg('fliph')}Flip canvas horizontally</button><button class="mi">${svg('flipv')}Flip canvas vertically</button><button class="mi soon">${svg('canvas')}Canvas size</button><button class="mi soon">${svg('fit')}Trim</button>`;
+  const [h, v, s, t] = m.querySelectorAll('button');
+  h.onclick = () => $('#lCFlipH').click(); v.onclick = () => $('#lCFlipV').click(); s.onclick = () => soon('Canvas size'); t.onclick = () => soon('Trim');
+  body.append(fNote(`${doc.W} × ${doc.H} px · ${doc.layers.length} layers · about ${mb} MB of memory`), m);
+  body.firstChild.style.margin = '0 2px 8px';
+};
 
 /* colour window */
 let hsv = [0, 0, 0];
-function setColor(hex, keepHsv){
-  color = hex.toLowerCase(); if (!keepHsv) hsv = rgb2hsv(...hex2rgb(color));
-  updBar(); if ($('#sh-color').classList.contains('on')) updColorWin();
+function setColor(hex, keepHue){
+  color = hex.toLowerCase(); hsv = rgb2hsv(...hex2rgb(color));
+  if (keepHue || hsv[1] === 0) hsv[0] = hue; else hue = hsv[0];
+  updBar(); if (cur && cur.id === '#p-color') updColorWin();
 }
 function addHistory(c){ colorHist = [c, ...colorHist.filter(x => x !== c)].slice(0, 100); localStorage.setItem('sk-hist', JSON.stringify(colorHist)); }
-function renderColor(){
-  hsv = rgb2hsv(...hex2rgb(color));
-  const body = $('#colorBody'); body.innerHTML = '';
-  const top = document.createElement('div'); top.className = 'cnow';
-  top.innerHTML = `<div><div class="two"><span id="cPrev" title="Previous"></span><span id="cCur"></span></div><small>previous · current</small></div><input id="hexI" maxlength="7" spellcheck="false">`;
-  body.append(top);
-  top.querySelector('#cPrev').onclick = () => { setColor(prevColor); };
-  top.querySelector('#hexI').onchange = e => { let v = e.target.value.trim(); if (!v.startsWith('#')) v = '#' + v;
-    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) setColor(rgb2hex(...hex2rgb(v))); else toast('Use a colour like #ff8800'); };
-  body.append(fSeg('', [['hsb', 'Colour circle'], ['pal', 'Palette']], colorView, v => { colorView = v; renderColor(); }));
-  if (colorView === 'hsb'){
-    const D = Math.min(250, innerWidth - 40), cv = mk(D * DPR, D * DPR); cv.id = 'ring'; cv.style.cssText = `width:${D}px;height:${D}px`;
-    body.append(cv); ringEvents(cv, D);
-    body.append(fSeg('', [['hsb', 'HSB'], ['rgb', 'RGB']], colorMode, v => { colorMode = v; renderColor(); }));
-    const sl = document.createElement('div'); sl.id = 'cSliders'; body.append(sl);
-    const names = colorMode === 'hsb' ? [['H', 360], ['S', 100], ['B', 100]] : [['R', 255], ['G', 255], ['B', 255]];
-    sl.innerHTML = names.map(([n, m], i) => `<div class="cs"><b>${n}</b><input type="range" min="0" max="${m}" data-i="${i}"><output></output></div>`).join('')
-      + `<div class="cs"><b>α</b><input type="range" min="1" max="100" data-a="1"><output></output></div>`;
-    sl.querySelectorAll('input').forEach(inp => inp.oninput = () => {
-      if (inp.dataset.a){ ops[sizeKey()] = inp.value / 100; updBar(); updColorWin(); return; }
-      const vals = [...sl.querySelectorAll('input[data-i]')].map(x => +x.value);
-      if (colorMode === 'hsb'){ hsv = [Math.min(vals[0], 359.9), vals[1] / 100, vals[2] / 100]; setColor(rgb2hex(...hsv2rgb(...hsv)), true); }
-      else setColor(rgb2hex(...vals));
-    });
-    sl.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => addHistory(color)));
-  } else {
+document.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { colorView = b.dataset.cv; RENDER['#p-color'](); });
+$('#cPrev').onclick = () => setColor(prevColor);
+let cSliders = [];
+RENDER['#p-color'] = () => {
+  const body = $('#colorBody'); body.innerHTML = ''; cSliders = [];
+  document.querySelectorAll('[data-cv]').forEach(b => b.classList.toggle('on', b.dataset.cv === colorView));
+  if (colorView === 'pal'){
     body.append(fSub('Palette'));
     const pg = document.createElement('div'); pg.className = 'swatches';
     pg.innerHTML = palette.map((c, i) => `<button style="background:${c}" data-c="${c}" data-i="${i}"></button>`).join('') + `<button class="add" aria-label="Add current colour">${svg('plus')}</button>`;
     pg.querySelectorAll('[data-c]').forEach(b => {
       b.onclick = () => setColor(b.dataset.c);
-      let t; b.onpointerdown = () => { t = setTimeout(() => { if (confirm('Remove this colour from the palette?')){ palette.splice(+b.dataset.i, 1); localStorage.setItem('sk-pal', JSON.stringify(palette)); renderColor(); } }, 600); };
+      let t; b.onpointerdown = () => { t = setTimeout(() => { if (confirm('Remove this colour from the palette?')){ palette.splice(+b.dataset.i, 1); localStorage.setItem('sk-pal', JSON.stringify(palette)); RENDER['#p-color'](); } }, 600); };
       b.onpointerup = b.onpointerleave = () => clearTimeout(t);
     });
-    pg.querySelector('.add').onclick = () => { palette.push(color); localStorage.setItem('sk-pal', JSON.stringify(palette)); renderColor(); };
-    body.append(pg, fNote('Tap + to add the current colour. Press and hold a colour to remove it.'));
-    body.append(fSub(`History (${colorHist.length})`));
+    pg.querySelector('.add').onclick = () => { palette.push(color); localStorage.setItem('sk-pal', JSON.stringify(palette)); RENDER['#p-color'](); };
+    body.append(pg, fNote('Tap + to add the current colour. Press and hold a colour to remove it.'), fSub(`History (${colorHist.length})`));
     const hg = document.createElement('div'); hg.className = 'swatches hist';
     hg.innerHTML = colorHist.map(c => `<button style="background:${c}" data-c="${c}"></button>`).join('');
     hg.querySelectorAll('[data-c]').forEach(b => b.onclick = () => setColor(b.dataset.c));
     body.append(hg);
     if (!colorHist.length) body.append(fNote('Colours you draw or fill with show up here.'));
+    updColorWin(); return;
   }
+  const D = Math.min(250, body.clientWidth - 10, innerHeight * .32), cv = mk(Math.round(D * DPR), Math.round(D * DPR));
+  cv.id = 'ring'; cv.style.cssText = `width:${D}px;height:${D}px`; body.append(cv); ringEvents(cv, D);
+  const hx = document.createElement('div'); hx.className = 'hexr';
+  hx.innerHTML = '<span>#</span><input id="hexI" maxlength="7" spellcheck="false" aria-label="Hex colour">';
+  hx.querySelector('input').onchange = e => { let v = e.target.value.trim(); if (!v.startsWith('#')) v = '#' + v;
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)){ setColor(rgb2hex(...hex2rgb(v))); addHistory(color); } else toast('Use a colour like #ff8800'); };
+  body.append(hx);
+  const box = fIns();
+  const mkC = (min, max, get, set) => { const s = mkSlider({min, max, val: get, set, end: () => addHistory(color)}); cSliders.push(s); box.append(s); };
+  if (colorView === 'rgb'){
+    [0, 1, 2].forEach(i => mkC(0, 255, () => hex2rgb(color)[i], v => { const c = hex2rgb(color); c[i] = v; setColor(rgb2hex(...c)); }));
+  } else {
+    mkC(0, 359, () => Math.round(hsv[0]), v => { hue = v; setColor(rgb2hex(...hsv2rgb(v, hsv[1], hsv[2])), true); });
+    mkC(0, 100, () => Math.round(hsv[1] * 100), v => setColor(rgb2hex(...hsv2rgb(hue, v / 100, hsv[2])), true));
+    mkC(0, 100, () => Math.round(hsv[2] * 100), v => setColor(rgb2hex(...hsv2rgb(hue, hsv[1], v / 100)), true));
+  }
+  const a = mkSlider({min: 1, max: 100, val: () => Math.round(getOp() * 100), set: v => { ops[sizeKey()] = v / 100; updBar(); }}); cSliders.push(a); box.append(a);
+  body.append(box);
   updColorWin();
-}
+};
 function updColorWin(){
-  const cur = $('#cCur'); if (!cur) return;
-  cur.style.background = color; $('#cPrev').style.background = prevColor;
-  if (document.activeElement !== $('#hexI')) $('#hexI').value = color;
-  const ring = $('#ring'); if (ring) drawRing(ring);
-  const sl = $('#cSliders');
-  if (sl){
-    const ins = [...sl.querySelectorAll('input[data-i]')], outs = [...sl.querySelectorAll('output')];
-    const [r, g, b] = hex2rgb(color);
-    const vals = colorMode === 'hsb' ? [Math.round(hsv[0]), Math.round(hsv[1] * 100), Math.round(hsv[2] * 100)] : [r, g, b];
-    const grads = colorMode === 'hsb'
-      ? [`linear-gradient(90deg,${[0, 60, 120, 180, 240, 300, 360].map(h => rgb2hex(...hsv2rgb(h % 360, 1, 1))).join(',')})`,
-         `linear-gradient(90deg,${rgb2hex(...hsv2rgb(hsv[0], 0, hsv[2]))},${rgb2hex(...hsv2rgb(hsv[0], 1, hsv[2]))})`,
-         `linear-gradient(90deg,#000,${rgb2hex(...hsv2rgb(hsv[0], hsv[1], 1))})`]
-      : [`linear-gradient(90deg,${rgb2hex(0, g, b)},${rgb2hex(255, g, b)})`, `linear-gradient(90deg,${rgb2hex(r, 0, b)},${rgb2hex(r, 255, b)})`, `linear-gradient(90deg,${rgb2hex(r, g, 0)},${rgb2hex(r, g, 255)})`];
-    ins.forEach((inp, i) => { if (document.activeElement !== inp) inp.value = vals[i]; inp.style.background = grads[i]; outs[i].textContent = vals[i]; });
-    const a = sl.querySelector('[data-a]'); a.value = Math.round(getOp() * 100); outs[3].textContent = a.value + '%';
-    a.style.background = `linear-gradient(90deg,transparent,${color}),repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/12px 12px`;
-  }
+  $('#cCur').style.background = color; $('#cPrev').style.background = prevColor;
+  const hi = $('#hexI'); if (hi && document.activeElement !== hi) hi.value = color.slice(1);
+  const ring = $('#ring'); if (ring && $('#p-color').contains(ring)) drawRing(ring);
+  if (!cSliders.length) return;
+  const [r, g, b] = hex2rgb(color);
+  const grads = colorView === 'rgb'
+    ? [[rgb2hex(0, g, b), rgb2hex(255, g, b)], [rgb2hex(r, 0, b), rgb2hex(r, 255, b)], [rgb2hex(r, g, 0), rgb2hex(r, g, 255)]].map(([x, y]) => `linear-gradient(90deg,${x},${y})`)
+    : [`linear-gradient(90deg,${[0, 60, 120, 180, 240, 300, 360].map(h => rgb2hex(...hsv2rgb(h % 360, 1, 1))).join(',')})`,
+       `linear-gradient(90deg,${rgb2hex(...hsv2rgb(hue, 0, hsv[2]))},${rgb2hex(...hsv2rgb(hue, 1, hsv[2]))})`,
+       `linear-gradient(90deg,#000,${rgb2hex(...hsv2rgb(hue, hsv[1], 1))})`];
+  grads.push(`linear-gradient(90deg,transparent,${color}),repeating-conic-gradient(#bbb 0 25%,#eee 0 50%) 0 0/10px 10px`);
+  cSliders.forEach((s, i) => { s.track.style.background = grads[i]; s.track.classList.add('nofill'); s.upd(); });
 }
-function ringGeom(D){ const R = D / 2 - 2, ri = R - 22; return {c: D / 2, R, ri, half: ri * Math.SQRT1_2 - 4}; }
+/* hue ring with a lightness/saturation diamond inside (top white, bottom black, right full colour, left grey) */
+function ringGeom(D){ const R = D / 2 - 2, ri = R - 24; return {c: D / 2, R, ri, half: ri - 8}; }
+let diamondCache = {key: '', img: null};
 function drawRing(cv){
   const D = cv.width / DPR, x = cv.getContext('2d'), {c, R, ri, half} = ringGeom(D);
   x.setTransform(DPR, 0, 0, DPR, 0, 0); x.clearRect(0, 0, D, D);
   const cg = x.createConicGradient(-Math.PI / 2, c, c);
   for (let i = 0; i <= 12; i++) cg.addColorStop(i / 12, rgb2hex(...hsv2rgb(i * 30 % 360, 1, 1)));
   x.fillStyle = cg; x.beginPath(); x.arc(c, c, R, 0, 2 * Math.PI); x.moveTo(c + ri, c); x.arc(c, c, ri, 0, 2 * Math.PI, true); x.fill('evenodd');
-  const s0 = c - half, sz = half * 2;
-  x.fillStyle = rgb2hex(...hsv2rgb(hsv[0], 1, 1)); x.fillRect(s0, s0, sz, sz);
-  let g = x.createLinearGradient(s0, 0, s0 + sz, 0); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(s0, s0, sz, sz);
-  g = x.createLinearGradient(0, s0, 0, s0 + sz); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(s0, s0, sz, sz);
-  const a = hsv[0] / 360 * 2 * Math.PI - Math.PI / 2, rm = (R + ri) / 2;
-  x.lineWidth = 3; x.strokeStyle = '#fff'; x.beginPath(); x.arc(c + Math.cos(a) * rm, c + Math.sin(a) * rm, 9, 0, 7); x.stroke();
-  x.lineWidth = 2; x.strokeStyle = hsv[2] > .55 && hsv[1] < .5 ? '#000' : '#fff'; x.beginPath(); x.arc(s0 + hsv[1] * sz, s0 + (1 - hsv[2]) * sz, 7, 0, 7); x.stroke();
+  const key = Math.round(hue) + ':' + cv.width;
+  if (diamondCache.key !== key){
+    const hp = Math.ceil(half * DPR), n = hp * 2 + 1, img = new ImageData(n, n), d = img.data;
+    for (let py = 0; py < n; py++) for (let px = 0; px < n; px++){
+      const u = (px - hp) / hp, v = (hp - py) / hp; if (Math.abs(u) + Math.abs(v) > 1) continue;
+      const l = (v + 1) / 2, mw = 1 - Math.abs(v), s = mw < 1e-4 ? 0 : (u + mw) / (2 * mw), [rr, gg, bb] = hsl2rgb(hue, s, l), j = (py * n + px) * 4;
+      d[j] = rr; d[j + 1] = gg; d[j + 2] = bb; d[j + 3] = 255;
+    }
+    diamondCache = {key, img, hp};
+  }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.putImageData(diamondCache.img, Math.round(c * DPR - diamondCache.hp), Math.round(c * DPR - diamondCache.hp));
+  x.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const a = hue / 360 * 2 * Math.PI - Math.PI / 2, rm = (R + ri) / 2;
+  x.lineWidth = 3; x.strokeStyle = '#fff'; x.beginPath(); x.arc(c + Math.cos(a) * rm, c + Math.sin(a) * rm, 10, 0, 7); x.stroke();
+  const [, s, l] = rgb2hsl(...hex2rgb(color)), v = 2 * l - 1, mw = 1 - Math.abs(v), u = s * 2 * mw - mw;
+  x.lineWidth = 2.5; x.strokeStyle = l > .6 ? '#000' : '#fff'; x.beginPath(); x.arc(c + u * half, c - v * half, 8, 0, 7); x.stroke();
 }
 function ringEvents(cv, D){
   let mode = null;
   const pick = e => {
     const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, {c, ri, half} = ringGeom(D);
-    if (!mode) mode = Math.hypot(px - c, py - c) > ri - 2 ? 'ring' : 'sq';
-    if (mode === 'ring') hsv[0] = ((Math.atan2(py - c, px - c) + Math.PI / 2) / (2 * Math.PI) * 360 + 360) % 360;
-    else { hsv[1] = clamp((px - (c - half)) / (half * 2), 0, 1); hsv[2] = clamp(1 - (py - (c - half)) / (half * 2), 0, 1); }
-    setColor(rgb2hex(...hsv2rgb(...hsv)), true);
+    if (!mode) mode = Math.hypot(px - c, py - c) > ri - 2 ? 'ring' : 'dia';
+    if (mode === 'ring'){
+      hue = ((Math.atan2(py - c, px - c) + Math.PI / 2) / (2 * Math.PI) * 360 + 360) % 360;
+      const [, s, l] = rgb2hsl(...hex2rgb(color)); setColor(rgb2hex(...hsl2rgb(hue, s || 1, s ? l : .5)), true);
+    } else {
+      const v = clamp((c - py) / half, -1, 1), mw = 1 - Math.abs(v), u = clamp((px - c) / half, -mw, mw);
+      setColor(rgb2hex(...hsl2rgb(hue, mw < 1e-4 ? 0 : (u + mw) / (2 * mw), (v + 1) / 2)), true);
+    }
   };
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); mode = null; pick(e); });
   cv.addEventListener('pointermove', e => { if (cv.hasPointerCapture(e.pointerId)) pick(e); });
@@ -1225,35 +1414,46 @@ function ringEvents(cv, D){
 
 /* layer window */
 $('#lBlend').innerHTML = BLENDS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+let opSnap = null;
+const lOpSl = mkSlider({min: 0, max: 100, val: () => doc ? Math.round(L().opacity * 100) : 100, fmt: v => v + '%',
+  start: () => { if (!opSnap) opSnap = snapStruct(); },
+  set: v => { L().opacity = v / 100; compDirty = true; reqRender(); },
+  end: () => { if (opSnap){ pushUndo({k: 'st', before: opSnap, after: snapStruct()}); opSnap = null; afterChange(); } }});
+lOpSl.querySelector('.slv').style.width = '44px';
+$('#lOpWrap').append(lOpSl);
 function renderLayers(){
   const list = $('#llist'); list.innerHTML = '';
   $('#lcount').textContent = `${doc.layers.length} / ${maxLayers()}`;
   for (let i = doc.layers.length - 1; i >= 0; i--){
     const l = doc.layers[i], row = document.createElement('div');
     row.className = 'lrow' + (i === doc.active ? ' on' : '') + (l.clip && i > 0 ? ' clip' : '');
-    const tw = doc.W >= doc.H ? 42 : Math.round(42 * doc.W / doc.H), th = doc.W >= doc.H ? Math.round(42 * doc.H / doc.W) : 42;
+    const tw = doc.W >= doc.H ? 48 : Math.round(48 * doc.W / doc.H), th = doc.W >= doc.H ? Math.round(48 * doc.H / doc.W) : 48;
     const cv = mk(tw * DPR, th * DPR); cv.style.cssText = `width:${tw}px;height:${th}px`;
     cv.getContext('2d').drawImage(l.canvas, 0, 0, cv.width, cv.height);
-    const eye = document.createElement('button'); eye.className = 'eye'; eye.innerHTML = svg(l.visible ? 'eye' : 'eyeoff');
-    eye.onclick = ev => { ev.stopPropagation(); structOp(() => { l.visible = !l.visible; }); };
-    row.append(eye, cv);
-    row.insertAdjacentHTML('beforeend', `<div class="li"><div>${i + 1}. ${esc(l.name)}</div><small>${BLEND_NAME[l.blend]} · ${Math.round(l.opacity * 100)}%</small></div><div class="flags">${l.clip ? svg('clip') : ''}${l.lock ? svg('lock') : ''}</div><div class="handle">${svg('handle')}</div>`);
+    row.append(cv);
+    row.insertAdjacentHTML('beforeend', `<div class="li"><span class="n">${i + 1}${l.clip ? ' ↳' : ''}${l.lock ? ' α' : ''}</span><button class="eye" aria-label="${l.visible ? 'Hide' : 'Show'} layer">${svg(l.visible ? 'eye' : 'eyeoff')}</button><small>${Math.round(l.opacity * 100)}%<br>${BLEND_NAME[l.blend]}</small></div><div class="handle">${svg('handle')}</div>`);
+    row.querySelector('.eye').onclick = ev => { ev.stopPropagation(); structOp(() => { l.visible = !l.visible; }); };
     row.onclick = () => { doc.active = i; afterChange(); };
+    row.title = l.name;
     dragHandle(row.querySelector('.handle'), row, i);
     list.append(row);
   }
   const l = L();
-  $('#lOp').value = Math.round(l.opacity * 100); $('#lOpO').textContent = Math.round(l.opacity * 100) + '%';
-  $('#lBlend').value = l.blend;
+  lOpSl.upd(); $('#lBlend').value = l.blend;
   $('#lClip').classList.toggle('on', l.clip); $('#lLock').classList.toggle('on', l.lock);
   $('#lDel').disabled = doc.layers.length < 2; $('#lMerge').disabled = doc.active === 0;
-  $('#lAdd').disabled = $('#lPhoto').disabled = doc.layers.length >= maxLayers();
+  $('#lAdd').disabled = $('#lPhoto').disabled = $('#lDup').disabled = doc.layers.length >= maxLayers();
   document.querySelectorAll('[data-bg]').forEach(b => b.classList.toggle('on', b.dataset.bg === doc.bg.mode));
   $('#bgColorBtn').style.background = doc.bg.mode === 'color' ? doc.bg.color : color;
+  const pc = $('#lprev'), s = 76 / Math.max(doc.W, doc.H) * Math.max(1, doc.H / doc.W > 1.6 ? 1.6 * doc.W / doc.H : 1);
+  pc.width = Math.round(doc.W * s * DPR); pc.height = Math.round(doc.H * s * DPR); pc.style.height = (doc.H * s) + 'px'; pc.style.width = (doc.W * s) + 'px';
+  if (compDirty){ updateStrokeTmp(); compositeInto(cctx, true); compDirty = false; }
+  pc.getContext('2d').drawImage(comp, 0, 0, pc.width, pc.height);
 }
+RENDER['#p-layers'] = renderLayers;
 function dragHandle(h, row, idx){
   let y0 = 0, rowH = 50, moved = false;
-  h.addEventListener('pointerdown', e => { e.stopPropagation(); h.setPointerCapture(e.pointerId); y0 = e.clientY; rowH = row.getBoundingClientRect().height + 5; row.classList.add('drag'); moved = false; });
+  h.addEventListener('pointerdown', e => { e.stopPropagation(); h.setPointerCapture(e.pointerId); y0 = e.clientY; rowH = row.getBoundingClientRect().height; row.classList.add('drag'); moved = false; });
   h.addEventListener('pointermove', e => { if (!h.hasPointerCapture(e.pointerId)) return; const dy = e.clientY - y0; if (Math.abs(dy) > 4) moved = true; row.style.transform = `translateY(${dy}px)`; });
   h.addEventListener('pointerup', e => {
     row.classList.remove('drag'); row.style.transform = '';
@@ -1265,12 +1465,15 @@ function dragHandle(h, row, idx){
   h.addEventListener('click', e => e.stopPropagation());
 }
 function addLayerAbove(l){ doc.layers.splice(doc.active + 1, 0, l); doc.active++; }
-$('#lAdd').onclick = () => structOp(() => { if (doc.layers.length >= maxLayers()){ toast('Layer limit for this canvas size'); return false; } addLayerAbove(makeLayer('Layer ' + (layerSeq + 1))); });
+const layerRoom = () => { if (doc.layers.length >= maxLayers()){ toast('Layer limit for this canvas size'); return false; } return true; };
+$('#lAdd').onclick = () => structOp(() => { if (!layerRoom()) return false; addLayerAbove(makeLayer('Layer ' + (layerSeq + 1))); });
+$('#lDup').onclick = () => structOp(() => { if (!layerRoom()) return false;
+  const s = L(), n = makeLayer(s.name + ' copy'); Object.assign(n, {opacity: s.opacity, blend: s.blend, clip: s.clip, lock: s.lock}); n.ctx.drawImage(s.canvas, 0, 0); addLayerAbove(n); });
 $('#lDel').onclick = () => structOp(() => { if (doc.layers.length < 2) return false; doc.layers.splice(doc.active, 1); doc.active = Math.max(0, doc.active - 1); });
 $('#lClear').onclick = () => { if (editable()) pixelOp([L()], l => l.ctx.clearRect(0, 0, doc.W, doc.H)); };
 $('#lInvert').onclick = () => { if (!editable()) return; pixelOp([L()], l => { const d = l.ctx.getImageData(0, 0, doc.W, doc.H), a = d.data;
   for (let i = 0; i < a.length; i += 4){ a[i] = 255 - a[i]; a[i + 1] = 255 - a[i + 1]; a[i + 2] = 255 - a[i + 2]; } l.ctx.putImageData(d, 0, 0); }); };
-$('#lMove').onclick = () => { closeSheets(); setTool('move'); toast('Drag to move the layer', 1200); };
+$('#lMove').onclick = () => { closePanel(); setTool('move'); toast('Drag to move the layer', 1200); };
 function flipLayer(l, hz){ tctx.globalCompositeOperation = 'copy'; tctx.drawImage(l.canvas, 0, 0); tctx.globalCompositeOperation = 'source-over';
   l.ctx.save(); l.ctx.setTransform(hz ? -1 : 1, 0, 0, hz ? 1 : -1, hz ? doc.W : 0, hz ? 0 : doc.H); l.ctx.globalCompositeOperation = 'copy'; l.ctx.drawImage(tmp, 0, 0); l.ctx.restore(); }
 $('#lFlipH').onclick = () => { if (editable()) pixelOp([L()], l => flipLayer(l, true)); };
@@ -1286,9 +1489,7 @@ $('#lMerge').onclick = () => {
   pushUndo({k: 'grp', items: [{k: 'px', layer: lo, x: 0, y: 0, before: pb, after: pa}, {k: 'st', before, after: snapStruct()}]});
   afterChange();
 };
-let opSnap = null;
-$('#lOp').oninput = e => { if (!opSnap) opSnap = snapStruct(); L().opacity = e.target.value / 100; $('#lOpO').textContent = e.target.value + '%'; compDirty = true; reqRender(); };
-$('#lOp').onchange = () => { if (opSnap){ pushUndo({k: 'st', before: opSnap, after: snapStruct()}); opSnap = null; afterChange(); } };
+$('#lFx').onclick = () => soon('Filters');
 $('#lBlend').onchange = e => structOp(() => { L().blend = e.target.value; });
 $('#lClip').onclick = () => structOp(() => { if (doc.active === 0){ toast('The bottom layer has nothing to clip to'); return false; } L().clip = !L().clip; });
 $('#lLock').onclick = () => structOp(() => { L().lock = !L().lock; });
@@ -1298,15 +1499,13 @@ $('#photoIn').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const bmp = await createImageBitmap(f), s = Math.min(1, doc.W / bmp.width, doc.H / bmp.height), w = bmp.width * s, h = bmp.height * s;
-    structOp(() => { if (doc.layers.length >= maxLayers()) return false; const l = makeLayer('Photo'); l.ctx.drawImage(bmp, (doc.W - w) / 2, (doc.H - h) / 2, w, h); addLayerAbove(l); });
+    structOp(() => { if (!layerRoom()) return false; const l = makeLayer('Photo'); l.ctx.drawImage(bmp, (doc.W - w) / 2, (doc.H - h) / 2, w, h); addLayerAbove(l); });
     bmp.close?.(); toast('Photo added as a new layer');
   } catch (err){ toast('Could not open that picture'); }
 };
-$('#lMenu').onclick = () => { $('#sh-layers').classList.remove('on'); $('#sh-lmenu').classList.add('on'); };
-$('#mDup').onclick = () => { closeSheets(); structOp(() => { if (doc.layers.length >= maxLayers()){ toast('Layer limit for this canvas size'); return false; }
-  const s = L(), n = makeLayer(s.name + ' copy'); Object.assign(n, {opacity: s.opacity, blend: s.blend, clip: s.clip, lock: s.lock}); n.ctx.drawImage(s.canvas, 0, 0); addLayerAbove(n); }); };
+$('#lMenu').onclick = () => openPanel('#p-lmenu');
 function whiteToTransparent(keepColour){
-  closeSheets(); if (!editable()) return;
+  closePanel(); if (!editable()) return;
   pixelOp([L()], l => { const d = l.ctx.getImageData(0, 0, doc.W, doc.H), p = d.data;
     for (let i = 0; i < p.length; i += 4){
       if (!p[i + 3]) continue;
@@ -1320,49 +1519,33 @@ function whiteToTransparent(keepColour){
 }
 $('#mW2TG').onclick = () => whiteToTransparent(false);
 $('#mW2TC').onclick = () => whiteToTransparent(true);
-$('#mRenameL').onclick = () => { closeSheets(); const l = L(), n = prompt('Layer name', l.name); if (n) structOp(() => { l.name = n.slice(0, 40); }); };
-$('#mLayerPng').onclick = async () => { closeSheets(); downloadBlob(await toBlob(L().canvas), safeName(doc.name + '_' + L().name) + '.png'); };
-$('#mFillL').onclick = () => { closeSheets(); if (editable()) pixelOp([L()], l => { l.ctx.save(); l.ctx.globalCompositeOperation = l.lock ? 'source-atop' : 'source-over'; l.ctx.fillStyle = color; l.ctx.fillRect(0, 0, doc.W, doc.H); l.ctx.restore(); }); };
+$('#mRenameL').onclick = () => { closePanel(); const l = L(), n = prompt('Layer name', l.name); if (n) structOp(() => { l.name = n.slice(0, 40); }); };
+$('#mLayerPng').onclick = async () => { closePanel(); downloadBlob(await toBlob(L().canvas), safeName(doc.name + '_' + L().name) + '.png'); };
+$('#mFillL').onclick = () => { closePanel(); if (editable()) pixelOp([L()], l => { l.ctx.save(); l.ctx.globalCompositeOperation = l.lock ? 'source-atop' : 'source-over'; l.ctx.fillStyle = color; l.ctx.fillRect(0, 0, doc.W, doc.H); l.ctx.restore(); }); };
 
-/* view, canvas, back, settings windows */
-function renderView(){ $('#flipV').textContent = V.flip ? 'on' : 'off'; }
-$('#vFit').onclick = () => { closeSheets(); fitView(); };
-$('#v100').onclick = () => { closeSheets(); const c = toDoc(innerWidth / 2, innerHeight / 2); V.s = 1; centerOn(c.x, c.y, innerWidth / 2, innerHeight / 2); reqRender(); };
-$('#vRot').onclick = () => { closeSheets(); const c = toDoc(innerWidth / 2, innerHeight / 2); V.rot = 0; centerOn(c.x, c.y, innerWidth / 2, innerHeight / 2); reqRender(); };
-$('#vFlip').onclick = () => { const c = toDoc(innerWidth / 2, innerHeight / 2); V.flip = !V.flip; centerOn(c.x, c.y, innerWidth / 2, innerHeight / 2); reqRender(); renderView(); };
-function renderCanvasWin(){
-  const body = $('#canvasBody'); body.innerHTML = '';
-  const mb = Math.round(doc.W * doc.H * 4 * (doc.layers.length + 4) / 1e6);
-  body.append(fNote(`${doc.W} × ${doc.H} pixels · ${doc.layers.length} layers · about ${mb} MB of memory`));
-  const r = document.createElement('div'); r.className = 'btnrow';
-  r.innerHTML = '<button id="cfh">Flip canvas ↔</button><button id="cfv">Flip canvas ↕</button>';
-  body.append(r);
-  r.querySelector('#cfh').onclick = () => $('#lCFlipH').click(); r.querySelector('#cfv').onclick = () => $('#lCFlipV').click();
-  body.append(fNote('Resize, crop and rotate the canvas are on the roadmap. The background colour is in the Layer window.'));
-}
-function renderBack(){ $('#info').textContent = `${doc.W} × ${doc.H} px · ${doc.layers.length} layers · undo uses ${Math.round(undoBytes / 1e6)} MB`; }
+/* back menu */
+$('#bHelp').onclick = () => openPanel('#p-help');
+$('#bSettings').onclick = () => openPanel('#p-settings');
+$('#bSaveImg').onclick = () => openPanel('#p-save');
+$('#sPng').onclick = () => { closePanel(); exportPNG(false, false); };
+$('#sTpng').onclick = () => { closePanel(); exportPNG(true, false); };
+$('#sShare').onclick = () => { closePanel(); exportPNG(false, true); };
 $('#bGallery').onclick = async () => {
-  closeSheets(); cancelAct();
+  closePanel(); cancelAct();
   if (doc.dirty){ try { await saveDoc(); } catch (e){ if (!confirm('Saving failed. Leave without saving?')) return; } }
-  $('#editor').classList.remove('on'); $('#home').classList.add('on');
-  const id = doc.id; doc = null; comp = scratch = tmp = sbuf = null; resetHistory(); renderGallery(id);
+  $('#editor').classList.remove('on', 'zen'); $('#gallery').classList.add('on');
+  const id = doc.id; doc = null; comp = scratch = tmp = sbuf = null; resetHistory(); gmode = 'big'; renderGallery(id);
 };
-$('#bSave').onclick = async () => { closeSheets(); await saveDoc(); };
-$('#bPng').onclick = () => { closeSheets(); exportPNG(false, false); };
-$('#bTpng').onclick = () => { closeSheets(); exportPNG(true, false); };
-$('#bShare').onclick = () => { closeSheets(); exportPNG(false, true); };
-$('#bRename').onclick = () => { const n = prompt('Artwork name', doc.name); if (n){ doc.name = n.slice(0, 60); doc.dirty = true; } };
-$('#bSettings').onclick = () => openSheet('#sh-settings');
-function renderSettings(){
+RENDER['#p-settings'] = () => {
   const body = $('#setBody'); body.innerHTML = '';
   const t = (label, k) => fToggle(label, SET[k], v => { SET[k] = v; saveSet(); });
-  body.append(fSub('Gestures'), t('Two-finger tap to undo', 'undo2'), t('Three-finger tap to redo', 'redo3'),
+  body.append(fSub('Gestures'), fIns(t('Two-finger tap to undo', 'undo2'), t('Three-finger tap to redo', 'redo3'),
     t('Quick eyedropper (press and hold with the brush)', 'quickDrop'),
-    fRange('Hold time', 2, 15, 1, Math.round(SET.dropTime * 10), v => { SET.dropTime = v / 10; saveSet(); }, v => (v / 10).toFixed(1) + ' s'),
-    fSub('Stylus'), t('Palm rejection: only the stylus draws, fingers move the canvas', 'stylusOnly'),
-    fSub('Interface'), t('Show undo and redo messages', 'undoMsg'),
+    fRange('Hold time', 2, 15, 1, Math.round(SET.dropTime * 10), v => { SET.dropTime = v / 10; saveSet(); }, v => (v / 10).toFixed(1) + ' s')),
+    fSub('Stylus'), fIns(t('Palm rejection: only the stylus draws, fingers move the canvas', 'stylusOnly')),
+    fSub('Interface'), fIns(t('Show undo and redo messages', 'undoMsg')),
     fNote('Settings are kept on this device.'));
-}
+};
 
 /* ============================================================
    Saving: IndexedDB gallery, PNG export
@@ -1393,6 +1576,7 @@ async function shareOrDownload(blob, name, title){
 async function saveDoc(){
   toast('Saving…', 0);
   try {
+    const now = performance.now(); doc.time += (now - doc.t0) / 1000; doc.t0 = now;
     const layers = [];
     for (const l of doc.layers) layers.push({blob: await toBlob(l.canvas), p: propsOf(l)});
     compositeInto(cctx, true); compDirty = true;
@@ -1402,14 +1586,14 @@ async function saveDoc(){
     tx.drawImage(comp, 0, 0, t.width, t.height);
     const thumb = t.toDataURL('image/jpeg', .82);
     await idb('data', 'readwrite', st => st.put({id: doc.id, layers, active: doc.active, bg: doc.bg, flat}));
-    await idb('meta', 'readwrite', st => st.put({id: doc.id, name: doc.name, W: doc.W, H: doc.H, n: doc.layers.length, updated: Date.now(), thumb}));
+    await idb('meta', 'readwrite', st => st.put({id: doc.id, name: doc.name, W: doc.W, H: doc.H, n: doc.layers.length, updated: Date.now(), created: doc.created, time: doc.time, thumb}));
     doc.dirty = false; toast('Saved', 900);
   } catch (err){ toast('Could not save: ' + err.message, 3000); throw err; }
 }
 async function openDoc(id){
   const meta = await idb('meta', 'readonly', s => s.get(id)), data = await idb('data', 'readonly', s => s.get(id));
   if (!meta || !data){ toast('Could not open that artwork'); return; }
-  doc = {id, name: meta.name, W: meta.W, H: meta.H, layers: [], active: 0, dirty: false, bg: data.bg || {mode: 'white', color: '#ffffff'}};
+  doc = {id, name: meta.name, W: meta.W, H: meta.H, layers: [], active: 0, dirty: false, bg: data.bg || {mode: 'white', color: '#ffffff'}, time: meta.time || 0, created: meta.created || meta.updated};
   setupWork(doc.W, doc.H);
   for (const o of data.layers){ const l = makeLayer(o.p.name); Object.assign(l, o.p); const bmp = await createImageBitmap(o.blob); l.ctx.drawImage(bmp, 0, 0); bmp.close?.(); doc.layers.push(l); }
   doc.active = clamp(data.active, 0, doc.layers.length - 1);
@@ -1422,83 +1606,135 @@ async function exportPNG(transparent, share){
 }
 
 /* ============================================================
-   My Gallery
+   Start screen and My Gallery
    ============================================================ */
-let metas = [], gsel = 0;
+$('#sGallery').onclick = () => { $('#start').classList.remove('on'); $('#gallery').classList.add('on'); renderGallery(); };
+$('#sOnline').onclick = () => soon('Online gallery');
+$('#sHelp').onclick = e => openPanel('#p-help', e.currentTarget);
+$('#sSet').onclick = e => openPanel('#p-settings', e.currentTarget);
+$('#gBack').onclick = () => { closePanel(); if (selecting){ selecting = false; renderGallery(); return; } if (gmode === 'big' && metas.length){ gmode = 'list'; renderGallery(); return; } $('#gallery').classList.remove('on'); $('#start').classList.add('on'); };
+$('#gSelect').onclick = () => { selecting = !selecting; picked.clear(); gmode = 'list'; renderGallery(); };
+
+let metas = [], gsel = 0, gmode = 'list', selecting = false;
+const picked = new Set();
+const fmtTime = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0'); };
 async function renderGallery(selectId){
   try { metas = (await idb('meta', 'readonly', s => s.getAll())) || []; } catch (e){ metas = []; }
   metas.sort((a, b) => b.updated - a.updated);
   if (selectId) gsel = Math.max(0, metas.findIndex(m => m.id === selectId));
   gsel = clamp(gsel, 0, Math.max(0, metas.length - 1));
-  const strip = $('#gstrip'); strip.innerHTML = '';
-  metas.forEach((m, i) => { const b = document.createElement('button'); b.className = i === gsel ? 'on' : ''; b.innerHTML = `<img alt="" src="${m.thumb}">`;
-    b.onclick = () => { gsel = i; renderGallery(); }; strip.append(b); });
-  ['#gOpen', '#gShare', '#gPng', '#gDup', '#gDel'].forEach(s => $(s).disabled = !metas.length);
-  const v = $('#gview');
-  if (!metas.length){ v.innerHTML = '<div class="gempty">No artwork yet.<br>Tap <b>New</b> to create a canvas.</div>'; return; }
-  const m = metas[gsel];
-  v.innerHTML = `<img id="gimg" alt="" src="${m.thumb}"><div id="ginfo"><b>${esc(m.name)}</b><small>${m.W} × ${m.H} · ${m.n} layer${m.n > 1 ? 's' : ''} · ${new Date(m.updated).toLocaleString()}</small></div>`;
-  $('#gimg').onclick = () => openDoc(m.id);
-  strip.children[gsel]?.scrollIntoView({inline: 'center', block: 'nearest'});
+  $('#gTitle').textContent = selecting ? `${picked.size} selected` : `My Gallery (${metas.length})`;
+  $('#gSelect').textContent = selecting ? 'Done' : 'Select';
+  $('#gSelect').style.visibility = metas.length ? '' : 'hidden';
+  const body = $('#gbody'); body.innerHTML = '';
+  if (!metas.length){ body.innerHTML = '<div class="gempty">There is no artwork yet.<br>Press + to create a new artwork.</div>'; }
+  else if (gmode === 'big' && !selecting){
+    const m = metas[gsel];
+    body.innerHTML = `<div class="gbig"><div class="gimgw"><img alt="" src="${m.thumb}"></div><div class="gcap"><span>Title: ${esc(m.name)}<small>${m.W} × ${m.H} · ${m.n} layer${m.n > 1 ? 's' : ''}</small></span><span>Time: ${fmtTime(m.time)}</span></div></div>`;
+    bigSwipe(body.firstChild, m);
+  } else {
+    const g = document.createElement('div'); g.className = 'glist';
+    metas.forEach((m, i) => {
+      const c = document.createElement('button'); c.className = 'gcell' + (selecting ? (picked.has(m.id) ? ' sel' : '') : (i === gsel ? ' on' : ''));
+      c.innerHTML = `<img alt="" src="${m.thumb}"><span>${esc(m.name)}</span>`;
+      c.onclick = () => { if (selecting){ picked.has(m.id) ? picked.delete(m.id) : picked.add(m.id); renderGallery(); } else { gsel = i; gmode = 'big'; renderGallery(); } };
+      g.append(c);
+    });
+    body.append(g);
+  }
+  renderGbar();
 }
-(function swipe(){            // swipe the big preview left or right to change artwork
-  let x0 = null;
-  $('#gview').addEventListener('pointerdown', e => { x0 = e.clientX; });
-  $('#gview').addEventListener('pointerup', e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null;
-    if (Math.abs(dx) > 50 && metas.length){ gsel = clamp(gsel + (dx < 0 ? 1 : -1), 0, metas.length - 1); renderGallery(); } });
-})();
-const selMeta = () => metas[gsel];
-$('#gOpen').onclick = () => selMeta() && openDoc(selMeta().id);
+function bigSwipe(el, m){
+  let p0 = null;
+  el.addEventListener('pointerdown', e => { p0 = {x: e.clientX, y: e.clientY, t: performance.now()}; });
+  el.addEventListener('pointerup', e => {
+    if (!p0) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y; p0 = null;
+    if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)){ gmode = 'list'; renderGallery(); }               // flick up or down: list view
+    else if (Math.abs(dx) > 50){ gsel = clamp(gsel + (dx < 0 ? 1 : -1), 0, metas.length - 1); renderGallery(); }
+    else if (Math.abs(dx) < 8 && Math.abs(dy) < 8) openDoc(m.id);
+  });
+}
+function renderGbar(){
+  const bar = $('#gbar'), has = metas.length > 0;
+  if (selecting){
+    bar.innerHTML = `<button id="gbDup" ${picked.size ? '' : 'disabled'}>${svg('copy')}</button><button id="gbDel" ${picked.size ? '' : 'disabled'}>${svg('trash')}</button>`;
+    $('#gbDup').onclick = async () => { for (const id of [...picked]) await duplicateArt(metas.find(m => m.id === id)); selecting = false; picked.clear(); renderGallery(); toast('Duplicated'); };
+    $('#gbDel').onclick = async () => { if (!confirm(`Delete ${picked.size} artwork${picked.size > 1 ? 's' : ''}? This cannot be undone.`)) return;
+      for (const id of picked){ await idb('meta', 'readwrite', s => s.delete(id)); await idb('data', 'readwrite', s => s.delete(id)); } selecting = false; picked.clear(); renderGallery(); };
+    return;
+  }
+  bar.innerHTML = `<button id="gbNew" aria-label="New">${svg('plus')}</button><button id="gbInfo" aria-label="Artwork info" ${has ? '' : 'disabled'}>${svg('info')}</button><button id="gbPlay" aria-label="Time-lapse" ${has ? '' : 'disabled'}>${svg('play')}</button><button id="gbShare" aria-label="Share" ${has ? '' : 'disabled'}>${svg('share')}</button><button id="gbMore" aria-label="More">${svg('dots')}</button><button id="gbEdit" ${has ? '' : 'disabled'}>Edit</button>`;
+  $('#gbNew').onclick = e => togglePanel('#p-new', e.currentTarget);
+  $('#gbInfo').onclick = e => togglePanel('#p-ginfo', e.currentTarget);
+  $('#gbPlay').onclick = () => soon('Time-lapse');
+  $('#gbShare').onclick = async () => { const m = metas[gsel], b = await flatOf(m); if (b) shareOrDownload(b, safeName(m.name) + '.png', m.name); else toast('Open and save this artwork first'); };
+  $('#gbMore').onclick = e => { if (!metas.length){ toast('No artwork yet'); return; } togglePanel('#p-gmore', e.currentTarget); };
+  $('#gbEdit').onclick = () => metas[gsel] && openDoc(metas[gsel].id);
+}
 async function flatOf(m){ const d = await idb('data', 'readonly', s => s.get(m.id)); return d && d.flat; }
-$('#gShare').onclick = async () => { const m = selMeta(), b = m && await flatOf(m); if (b) shareOrDownload(b, safeName(m.name) + '.png', m.name); else toast('Open and save this artwork first'); };
-$('#gPng').onclick = async () => { const m = selMeta(), b = m && await flatOf(m); if (b) downloadBlob(b, safeName(m.name) + '.png'); else toast('Open and save this artwork first'); };
-$('#gDup').onclick = async () => {
-  const m = selMeta(); if (!m) return;
-  const d = await idb('data', 'readonly', s => s.get(m.id)), id = 'a' + Date.now().toString(36);
+async function duplicateArt(m){
+  const d = await idb('data', 'readonly', s => s.get(m.id)), id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   await idb('data', 'readwrite', s => s.put({...d, id}));
   await idb('meta', 'readwrite', s => s.put({...m, id, name: m.name + ' copy', updated: Date.now()}));
-  renderGallery(id); toast('Duplicated');
+  return id;
+}
+RENDER['#p-ginfo'] = () => {
+  const m = metas[gsel], body = $('#ginfoBody'); body.innerHTML = '';
+  body.append(fIns(Object.assign(document.createElement('div'), {innerHTML:
+    `<div style="font-size:16px;margin-bottom:6px">${esc(m.name)}</div><div style="font-size:13px;line-height:1.7;color:#e3e4e7">${m.W} × ${m.H} pixels<br>${m.n} layer${m.n > 1 ? 's' : ''}<br>Drawing time ${fmtTime(m.time)}<br>Created ${new Date(m.created || m.updated).toLocaleString()}<br>Changed ${new Date(m.updated).toLocaleString()}</div>`})),
+    fBtn('Rename', () => $('#gmRename').click()));
 };
-$('#gDel').onclick = async () => {
-  const m = selMeta(); if (!m || !confirm(`Delete “${m.name}”? This cannot be undone.`)) return;
-  await idb('meta', 'readwrite', s => s.delete(m.id)); await idb('data', 'readwrite', s => s.delete(m.id)); renderGallery();
-};
+$('#gmPng').onclick = async () => { closePanel(); const m = metas[gsel], b = await flatOf(m); if (b) downloadBlob(b, safeName(m.name) + '.png'); else toast('Open and save this artwork first'); };
+$('#gmDup').onclick = async () => { closePanel(); const id = await duplicateArt(metas[gsel]); renderGallery(id); toast('Duplicated'); };
+$('#gmRename').onclick = async () => { closePanel(); const m = metas[gsel], n = prompt('Artwork name', m.name); if (!n) return; await idb('meta', 'readwrite', s => s.put({...m, name: n.slice(0, 60)})); renderGallery(m.id); };
+$('#gmDel').onclick = async () => { closePanel(); const m = metas[gsel]; if (!confirm(`Delete “${m.name}”? This cannot be undone.`)) return;
+  await idb('meta', 'readwrite', s => s.delete(m.id)); await idb('data', 'readwrite', s => s.delete(m.id)); renderGallery(); };
+
+/* new canvas */
 function sizePresets(){
   const r = window.devicePixelRatio || 1, sw = Math.round(screen.width * r), sh = Math.round(screen.height * r);
-  return [['This screen', sw, sh], ['SD portrait', 768, 1024], ['HD portrait', 1536, 2048], ['Square', 1600, 1600],
-          ['Comic page', 1500, 2100], ['A4 at 150 dpi', 1240, 1754], ['Wide 16:9', 1920, 1080]];
+  return [['Custom', 2000, 2000, 1], ['This screen', sw, sh], ['Square', 2048, 2048], ['3 : 4', 1536, 2048], ['9 : 16', 1080, 1920],
+          ['Wide 16 : 9', 1920, 1080], ['Comic page', 1500, 2100], ['A4 at 150 dpi', 1240, 1754]];
 }
-function openHomeSheet(){
-  $('#sizes').innerHTML = sizePresets().map(([n, w, h]) => `<button class="row" data-w="${w}" data-h="${h}"><span class="rn">${n}</span><span class="rs">${w} × ${h}</span></button>`).join('')
-    + '<button class="row" id="customSize"><span class="rn">Any size…</span><span class="rs">up to 4096</span></button>'
-    + '<p class="note">Bigger canvases leave room for fewer layers on a phone.</p>';
-  $('#sizes').querySelectorAll('[data-w]').forEach(b => b.onclick = () => { closeHomeSheet(); newDoc(+b.dataset.w, +b.dataset.h); });
-  $('#customSize').onclick = () => {
-    const v = prompt('Width × height in pixels', '2000 x 2000'); if (!v) return;
-    const m = v.match(/(\d+)\D+(\d+)/); if (!m){ alert('Write it like 2000 x 1500'); return; }
-    const w = clamp(+m[1], 64, 4096), h = clamp(+m[2], 64, 4096);
-    if (w * h > 12e6){ alert('That is too big for this prototype (12 megapixels at most).'); return; }
-    closeHomeSheet(); newDoc(w, h);
-  };
-  $('#sh-new').classList.add('on'); $('#hscrim').classList.add('on');
-}
-function closeHomeSheet(){ $('#sh-new').classList.remove('on'); $('#hscrim').classList.remove('on'); }
-$('#gNew').onclick = openHomeSheet;
-$('#hscrim').onclick = closeHomeSheet;
+RENDER['#p-new'] = () => {
+  const body = $('#newBody'); body.innerHTML = '';
+  const row = (html, fn) => { const b = document.createElement('button'); b.className = 'nrow'; b.innerHTML = html; b.onclick = fn; body.append(b); };
+  row(`<span class="fr">${svg('camera').replace('class="ic"', 'class="ic" style="color:#222"')}</span>Import Picture`, () => $('#newPhotoIn').click());
+  body.insertAdjacentHTML('beforeend', '<div class="nhead">Illustration</div>');
+  for (const [n, w, h, custom] of sizePresets()){
+    const fw = Math.round(20 * Math.min(1, w / h)), fh = Math.round(20 * Math.min(1, h / w));
+    row(`<span class="fr"><i style="width:${fw}px;height:${fh}px"></i></span>${n}<span class="rs">${w} × ${h}${custom ? ' ✎' : ''}</span>`, () => {
+      if (!custom){ closePanel(); newDoc(w, h); return; }
+      const v = prompt('Width × height in pixels', '2000 x 2000'); if (!v) return;
+      const m = v.match(/(\d+)\D+(\d+)/); if (!m){ alert('Write it like 2000 x 1500'); return; }
+      const W = clamp(+m[1], 64, 4096), H = clamp(+m[2], 64, 4096);
+      if (W * H > 12e6){ alert('That is too big for this prototype (12 megapixels at most).'); return; }
+      closePanel(); newDoc(W, H);
+    });
+  }
+  body.insertAdjacentHTML('beforeend', '<p class="note" style="background:var(--pan);margin:0;padding:8px 10px">Bigger canvases leave room for fewer layers on a phone.</p>');
+};
+$('#newPhotoIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const bmp = await createImageBitmap(f); let w = bmp.width, h = bmp.height;
+    const s = Math.min(1, 4096 / Math.max(w, h), Math.sqrt(12e6 / (w * h))); w = Math.round(w * s); h = Math.round(h * s);
+    closePanel(); newDoc(w, h); doc.layers[0].name = 'Photo'; doc.layers[0].ctx.drawImage(bmp, 0, 0, w, h); bmp.close?.(); compDirty = true; reqRender();
+  } catch (err){ toast('Could not open that picture'); }
+};
 
 function openEditor(){
-  $('#home').classList.remove('on'); $('#editor').classList.add('on'); closeSheets();
-  resizeView(); fitView(); setTool(usesBrush(tool) || ['smudge', 'blur', 'fill', 'move'].includes(tool) ? tool : 'brush'); compDirty = true; reqRender();
-  if (!localStorage.getItem('sk-hint2')){ localStorage.setItem('sk-hint2', '1'); setTimeout(() => toast('Two-finger tap: undo · three-finger tap: redo', 3200), 400); }
+  closePanel();
+  ['#start', '#gallery'].forEach(s => $(s).classList.remove('on')); $('#editor').classList.add('on');
+  doc.t0 = performance.now();
+  resizeView(); fitView(); setTool(usesBrush(tool) || ['smudge', 'blur', 'fill', 'move', 'drop'].includes(tool) ? tool : 'brush'); compDirty = true; reqRender();
+  if (!localStorage.getItem('sk-hint3')){ localStorage.setItem('sk-hint3', '1'); setTimeout(() => toast('Two-finger tap: undo · three-finger tap: redo', 3200), 400); }
 }
-addEventListener('resize', () => { if (doc) resizeView(); });
 addEventListener('pagehide', () => { if (doc && doc.dirty) saveDoc(); });
 
 /* test hook for automated checks */
-window.__sk = {get doc(){ return doc; }, get V(){ return V; }, setTool, setColor, undo, redo, newDoc, saveDoc, openSheet, STAB, SET,
-  get undoCount(){ return undoS.length; }, get tool(){ return tool; }};
-
-renderGallery();
+window.__sk = {get doc(){ return doc; }, get V(){ return V; }, setTool, setColor, undo, redo, newDoc, saveDoc, openPanel, closePanel, STAB, FADE, SET,
+  get undoCount(){ return undoS.length; }, get tool(){ return tool; }, get color(){ return color; }};
 </script>
 </body>
 </html>

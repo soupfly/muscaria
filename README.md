@@ -15,10 +15,11 @@ prototype/serve.sh 192.168.0.37:41567   # adb serial of the phone; leave it runn
 This serves the prototype on port 8777, forwards that port to the phone over adb, and opens it
 in Chrome. In Chrome's menu, choose **Add to Home screen** to run it full screen without the address bar.
 
-The layout follows ibis Paint X's workflow (see [LAYOUT.md](LAYOUT.md)): a bottom toolbar
-(Brush/Eraser, Tool selection, Properties, Colour, Full screen, Undo, Redo, Layer, Back), a top-right
-group (View, Selection, Stabilizer, Shape, Ruler, Material), size and opacity sliders on the left, and
-My Gallery with a big preview.
+The layout follows ibis Paint X 14.1.8 as checked on a phone (see [LAYOUT.md](LAYOUT.md)): a start
+screen, My Gallery with a big view and a list view, round buttons along the top (Undo, Redo, View,
+Selection, Stabilizer, Shape, Ruler, Material), size and opacity sliders above a 7-button bottom bar
+(Brush/Eraser, Tool, Properties, Colour, Full screen, Layer, Back), and dark windows that float next
+to the button that opened them.
 
 What works: 10 brushes in categories with favourites and Basic/Fade/Shape/Dynamic settings; eraser;
 smudge; blur; bucket (tolerance, reference layer, expand); eyedropper (button, tool, long press);

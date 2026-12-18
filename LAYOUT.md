@@ -57,6 +57,10 @@ right, daily ranking below. My Gallery is one tap in.
 bottom bar + (new) · info · play (time-lapse) · share · ⋮ · Edit. **+** opens a "New" list:
 Folder, Import Picture, then sizes (Custom, HD = screen size, 1:1, 3:4, 9:16, header, stamp,
 vertical) and print sizes.
+  With artworks, My Gallery opens on a **big view** of one artwork with "Title: …" and
+  "Time: …" (drawing time) under it; swipe sideways for the next one, flick up or down for the
+  **list view** (a grid of thumbnails with titles). ⋮ opens Recently Deleted and save-folder
+  options. Select picks several artworks.
 
 **Canvas screen:**
 - Top row of round grey buttons floating over the canvas, left to right:
