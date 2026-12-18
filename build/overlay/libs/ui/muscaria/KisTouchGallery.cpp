@@ -5,8 +5,11 @@
  */
 #include "KisTouchGallery.h"
 
+#include <functional>
+
 #include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -272,8 +275,13 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
         QMenu menu(this);
         menu.setStyleSheet(MENU_STYLE);
         KAcceleratorManager::setNoAccel(&menu);
-        menu.addAction(i18n("Open"), [this, a]() { if (openFile) openFile(a.path); });
-        menu.addAction(i18n("Duplicate"), [this, a]() {
+        // The actions run only after the menu closes on a real choice (see below).
+        QList<QPair<QAction *, std::function<void()>>> jobs;
+        auto add = [&menu, &jobs](const QString &text, std::function<void()> job) {
+            jobs.append(qMakePair(menu.addAction(text), job));
+        };
+        add(i18n("Open"), [this, a]() { if (openFile) openFile(a.path); });
+        add(i18n("Duplicate"), [this, a]() {
             QString target;
             for (int n = 2; n < 1000; ++n) {
                 target = QFileInfo(a.path).absolutePath() + "/" + a.name + QString(" (%1).kra").arg(n);
@@ -282,7 +290,7 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
             QFile::copy(a.path, target);
             reload();
         });
-        menu.addAction(i18n("Rename"), [this, a]() {
+        add(i18n("Rename"), [this, a]() {
             bool ok = false;
             const QString name = QInputDialog::getText(this, i18n("Rename"), i18n("Name:"), QLineEdit::Normal, a.name, &ok).trimmed();
             if (!ok || name.isEmpty() || name.contains('/')) return;
@@ -295,14 +303,26 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
             reload();
         });
         menu.addSeparator();
-        menu.addAction(i18n("Delete"), [this, a]() {
+        add(i18n("Delete"), [this, a]() {
             if (QMessageBox::question(this, i18n("Delete"), i18n("Delete \"%1\"? This can't be undone.", a.name),
                                       QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) == QMessageBox::Yes) {
                 QFile::remove(a.path);
                 reload();
             }
         });
-        menu.exec(at);
+        // On Android the lifting finger can reach the menu as soon as it opens and
+        // pick the item under it, so a choice in the first moments doesn't count.
+        QAction *chosen = nullptr;
+        QElapsedTimer shown;
+        for (int tries = 0; tries < 3; ++tries) {
+            shown.start();
+            chosen = menu.exec(at);
+            if (!chosen || shown.elapsed() > 350) break;
+            chosen = nullptr;
+        }
+        for (const auto &job : jobs) {
+            if (job.first == chosen) job.second();
+        }
     };
     layout->addWidget(d->grid, 1);
 
