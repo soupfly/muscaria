@@ -1385,9 +1385,10 @@ function drawRing(cv){
       const l = (v + 1) / 2, mw = 1 - Math.abs(v), s = mw < 1e-4 ? 0 : (u + mw) / (2 * mw), [rr, gg, bb] = hsl2rgb(hue, s, l), j = (py * n + px) * 4;
       d[j] = rr; d[j + 1] = gg; d[j + 2] = bb; d[j + 3] = 255;
     }
-    diamondCache = {key, img, hp};
+    const dc = mk(n, n); dc.getContext('2d').putImageData(img, 0, 0);
+    diamondCache = {key, img: dc, hp};
   }
-  x.setTransform(1, 0, 0, 1, 0, 0); x.putImageData(diamondCache.img, Math.round(c * DPR - diamondCache.hp), Math.round(c * DPR - diamondCache.hp));
+  x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(diamondCache.img, Math.round(c * DPR - diamondCache.hp), Math.round(c * DPR - diamondCache.hp));
   x.setTransform(DPR, 0, 0, DPR, 0, 0);
   const a = hue / 360 * 2 * Math.PI - Math.PI / 2, rm = (R + ri) / 2;
   x.lineWidth = 3; x.strokeStyle = '#fff'; x.beginPath(); x.arc(c + Math.cos(a) * rm, c + Math.sin(a) * rm, 10, 0, 7); x.stroke();
