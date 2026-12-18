@@ -44,3 +44,50 @@ stroke.
 ## My Gallery *(memory)*
 Large preview of the selected artwork with its details, a strip of thumbnails, and a bottom bar
 (new canvas, open, share, export, duplicate, delete).
+
+## Checked on the real app (ibis Paint X 14.1.8, Galaxy A15, 2026-12-18)
+
+Screenshots are in `reference/` (kept out of git; they are ibis's screens). Where this differs
+from the sections above, this section wins.
+
+**Start screen:** logo, My Gallery and Online Gallery buttons, Premium/help/settings at the top
+right, daily ranking below. My Gallery is one tap in.
+
+**My Gallery:** top bar Back · "My Gallery (n)" · Select; Cloud Sync switch; grid of artworks;
+bottom bar + (new) · info · play (time-lapse) · share · ⋮ · Edit. **+** opens a "New" list:
+Folder, Import Picture, then sizes (Custom, HD = screen size, 1:1, 3:4, 9:16, header, stamp,
+vertical) and print sizes.
+
+**Canvas screen:**
+- Top row of round grey buttons floating over the canvas, left to right:
+  **Undo · Redo** · View · Selection · Stabilizer (hand icon) · Shape · Ruler · Material.
+- **Two horizontal sliders** above the bottom bar: size (value on the left, − slider +) and
+  opacity (same, checkered track). Not vertical, not on the left side.
+- **Bottom bar, 7 buttons:** Brush/Eraser swap · current tool · size circle (Properties, shows
+  the size) · colour square · ↓ Full screen · Layer (shows the layer number) · ← Back.
+- Undo and redo are **not** in the bottom bar.
+- Full screen hides the sliders and fades both bars to outlines; ↓ becomes ↑ to come back.
+- The phone's Back key opens the Back menu.
+
+**Windows:** all are dark grey panels with rounded corners floating over the canvas, anchored
+to their button (a small pointer), not light bottom sheets. The opening button turns into a ⌄.
+- **Tool selection:** narrow popup, 2 columns, icon above label, same 15 tools.
+- **Brush:** left half of the screen. Big stroke preview with the brush name; tabs Basic ·
+  Custom · Online + search; a **vertical category rail on the left** (All, Simple, Sketch,
+  Comic, Ink, Vector, …); rows with stroke preview, size, **+** and **›**; Thickness and
+  Opacity sliders with −/+ at the bottom.
+- **Colour:** previous|current swatch top right; hue ring with a **diamond** (rotated square)
+  inside; hex; R G B sliders with −/+; alpha slider; bottom tabs Palette · RGB · HSB.
+- **Layer:** left column (canvas preview, + add, copy, flip H, flip V, camera import); middle
+  list (a "Selection Layer" row first, each layer: thumbnail, number, eye, opacity %, blend,
+  ≡ handle; background row: white, light checker, dark checker, none); **right rail** clear
+  (checker), invert, move, flip H, flip V, merge down, delete, FX, ⋮; bottom clipping, alpha
+  lock, blend dropdown, then opacity −/slider/+.
+- **Back:** small popup above the ← button: Get Premium, How to Use, Settings, Save Image,
+  Back to My Gallery.
+- **View:** Reference Window, Grid (+ Grid Settings), Manga Manuscript (+ settings), Display
+  When Zoomed: Smooth | Pixelated.
+- **Stabilizer:** Set for Current Brush; Method Real Time | After; Constant and Fast Strokes
+  (both **OFF** by default); Use Legacy Stabilization; Fade section with its own Set for
+  Current Brush, Force Fade (**off** by default), Start/End Length in **%** (40%).
+- **Material:** All · Favorites · History tabs + search; category list with thumbnails and counts.
