@@ -32,6 +32,16 @@ The script applies them, in name order, to a clean checkout of Krita before each
   beside the real Krita, signing with our own key, and the name "Muscaria" on the
   phone. It is still a debug build: you can debug it, and `adb shell run-as com.soupfly.muscaria`
   can read its files.
+- `0002-muscaria-branding.patch`: our splash picture with a navy caption, no artist line,
+  and "Muscaria" as the app's display name (the component name stays `krita`, so settings
+  keep their usual place).
+- `0003-muscaria-no-donation-popups.patch`: hides Krita's Google Play support offers,
+  which can't work under our package name.
+- `0004-muscaria-phone-interface-scale.patch`: first-start interface size for phones.
+
+After the patches, `overlay/` is copied over the checkout: launcher icons and the splash
+picture. Remake them with `python3 art/make_android_assets.py`. Copy it to the Deck with
+the rest: `scp -r build/overlay deck@steamdeck.local:Projects/muscaria-build/bin/`.
 
 ## Signing key
 

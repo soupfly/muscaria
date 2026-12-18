@@ -1,0 +1,49 @@
+diff --git a/libs/ui/KisWelcomePageWidget.cpp b/libs/ui/KisWelcomePageWidget.cpp
+index b98d1e9..a58d2fe 100644
+--- a/libs/ui/KisWelcomePageWidget.cpp
++++ b/libs/ui/KisWelcomePageWidget.cpp
+@@ -962,6 +962,15 @@ void KisWelcomePageWidget::initDonations()
+ 
+ void KisWelcomePageWidget::slotUpdateDonationState()
+ {
++    // Muscaria: hide the in-app support banner; it buys through Google Play
++    // for Krita's own app, which can't work under our package name.
++    stkSupport->hide();
++    wdgAndroidSupportBanner->hide();
++    supporterBadge->setVisible(false);
++    if (true) {
++        return;
++    }
++
+     bool badgeVisible = false;
+     QWidget *pageVisible = pgSupportMessage;
+ 
+diff --git a/packaging/android/apk/src/org/krita/android/DonationDialog.java b/packaging/android/apk/src/org/krita/android/DonationDialog.java
+index 9851be8..342a3fb 100644
+--- a/packaging/android/apk/src/org/krita/android/DonationDialog.java
++++ b/packaging/android/apk/src/org/krita/android/DonationDialog.java
+@@ -161,6 +161,12 @@ public class DonationDialog {
+     }
+ 
+     private boolean checkAutoShowProducts() {
++        // Muscaria: never pop up Krita's support offers. They use Google Play
++        // billing for Krita's own app, which can't work under our package name.
++        // (Krita can be supported at https://krita.org/en/donations/.)
++        if (true) {
++            return false;
++        }
+         if (mPage != PAGE_SPLASH) {
+             Log.d(TAG, "checkAutoShowProducts: not on splash screen");
+             return false;
+@@ -270,8 +276,9 @@ public class DonationDialog {
+         // the splash screen, it may show or hide some elements
+         // depending on if the application is still starting up or not.
+         Button headerButton = getHeaderButton();
+-        boolean showHeaderButton = mPage == PAGE_SPLASH && mProductDetails != null
+-                && !mAnyProductsOwned && !mFirstStartup;
++        // Muscaria: no supporter button on the splash (it buys through Google
++        // Play for Krita's own app, which can't work under our package name).
++        boolean showHeaderButton = false;
+         headerButton.setEnabled(showHeaderButton);
+         setViewGone(headerButton, !showHeaderButton);
+ 

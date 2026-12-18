@@ -1,0 +1,32 @@
+diff --git a/libs/ui/KisAndroidScaling.cpp b/libs/ui/KisAndroidScaling.cpp
+index b861ae7..a05ffd2 100644
+--- a/libs/ui/KisAndroidScaling.cpp
++++ b/libs/ui/KisAndroidScaling.cpp
+@@ -2,6 +2,7 @@
+  * SPDX-License-Identifier: GPL-3.0-or-later
+  */
+ #include "KisAndroidScaling.h"
++#include <QtMath>
+ 
+ #include <KisAndroidDonations.h>
+ #include <KisAndroidUtils.h>
+@@ -35,6 +36,19 @@ KisAndroidScaling::KisAndroidScaling(KisConfig &cfg, KisApplication *app)
+     qreal scale = getValidInitialScale(cfg);
+     if (scale >= 1.0) {
+         setPrimaryScreenScale(scale);
++    } else if (m_initialPrimaryScreen && m_initialPrimaryScreenDevicePixelRatio > 0.0) {
++        // Muscaria: no valid setting yet (first start, or the screen changed).
++        // Instead of the screen's full density, which makes Krita's windows
++        // bigger than a phone screen, pick a scale that leaves the short side
++        // of the screen at least 540 pixels wide, and don't ask about it.
++        QSize logical = m_initialPrimaryScreen->size();
++        qreal shortSide = qMin(logical.width(), logical.height()) * m_initialPrimaryScreenDevicePixelRatio;
++        qreal phoneScale = qBound(1.0, shortSide / 540.0, m_initialPrimaryScreenDevicePixelRatio);
++        phoneScale = qFloor(phoneScale * 4.0) / 4.0;
++        cfg.setAndroidScalingLastInitialScale(m_initialPrimaryScreenDevicePixelRatio);
++        cfg.setAndroidScalingTargetScale(phoneScale);
++        cfg.setAndroidScalingAskOnStartup(false);
++        setPrimaryScreenScale(phoneScale);
+     } else {
+         // Reset the configuration, it wasn't valid or the screen changed.
+         cfg.setAndroidScalingLastInitialScale(cfg.androidScalingLastInitialScale(true));

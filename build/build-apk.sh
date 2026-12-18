@@ -20,7 +20,7 @@
 #              without it the APK is signed with a throwaway debug key
 #
 # The *.patch files next to this script (our changes to Krita) are applied
-# to a clean checkout before every build.
+# to a clean checkout before every build, then overlay/ is copied over it.
 set -euo pipefail
 
 BRANCH=krita/6.0
@@ -57,6 +57,11 @@ for p in "$HERE"/*.patch; do
     echo "Applying $(basename "$p")"
     git -C krita apply "$p"
 done
+# Our pictures (icons, splash), made by art/make_android_assets.py.
+if [ -d "$HERE/overlay" ]; then
+    echo "Copying overlay files"
+    cp -r "$HERE/overlay/." krita/
+fi
 
 mkdir -p keys
 if [ -f keys/muscaria.jks ]; then

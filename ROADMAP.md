@@ -171,6 +171,19 @@ Rebrand (name, icon, about). Phone-friendly defaults: touch gestures, stabilizer
 toggle, canvas-only mode, larger UI scale. Our first brush preset bundle.
 **Done when:** stock-looking Krita, but much nicer to draw in on the phone.
 
+Progress (2026-12-18, tested on the Galaxy A15):
+- [x] Rebrand: launcher icon, splash picture and About picture from our logo; app name
+  "Muscaria" (patch 0002, pictures in `build/overlay/` made by `art/make_android_assets.py`).
+  Krita's credits, links and licence stay in the About box.
+- [x] No donation pop-ups: Krita's support offers buy through Google Play for Krita's own
+  app, which can't work under our package name, so the splash button, the auto-shown offers
+  and the start page banner are hidden (patch 0003). The "Support Krita" link stays.
+- [x] Interface size: on first start it picks a size that leaves the screen's short side
+  at least 540 pixels wide (2× on the A15, instead of 3.2×), without asking (patch 0004).
+- [x] Touch gestures were already there: 2-finger tap undo, 3-finger redo, 4-finger
+  canvas-only. Stylus-only is Settings → Configure Krita → Pen/Touch "Disable Touch on Canvas".
+- [ ] Our first brush preset bundle.
+
 ### Phase 3 — Touch shell
 The new main screen from the prototype: bottom toolbar, side sliders, top bar, panel system.
 Built in Qt (Qt Quick if the Android build has it, otherwise Qt Widgets), driving Krita's

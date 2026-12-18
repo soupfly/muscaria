@@ -1,0 +1,67 @@
+diff --git a/krita/data/splash/splash-android.qrc b/krita/data/splash/splash-android.qrc
+index d7147ad..029e53a 100644
+--- a/krita/data/splash/splash-android.qrc
++++ b/krita/data/splash/splash-android.qrc
+@@ -6,7 +6,7 @@
+ <RCC version="1.0">
+     <qresource prefix="/splash">
+         <file>banner.svg</file>
+-        <file alias="hd.jpg">electrichearts_20250824A_kiki_HD.jpg</file>
++        <file alias="hd.jpg">muscaria_splash.jpg</file>
+     </qresource>
+ </RCC>
+ 
+diff --git a/krita/main.cc b/krita/main.cc
+index e681222..c6e6637 100644
+--- a/krita/main.cc
++++ b/krita/main.cc
+@@ -720,13 +720,15 @@ if (!qEnvironmentVariableIsEmpty("KRITA_OPENGL_DEBUG")) {
+ 
+     /// Initialize application info, it will be used by both, Qt and
+     /// DrKonqi of the host system
++    // Muscaria: our own display name. The component name stays "krita",
++    // so settings and resources keep their usual places.
+     KAboutData aboutData("krita",
+-                            "Krita",
++                            "Muscaria",
+                             KritaVersionWrapper::versionString(true),
+-                            "", // TODO: "short description" needs new string exception
++                            "A touch-first painting app based on Krita",
+                             KAboutLicense::GPL,
+                             i18nc("@info:credit", "© 1999–2026 The Krita Developers"));
+-    aboutData.setHomepage(QStringLiteral("https://krita.org"));
++    aboutData.setHomepage(QStringLiteral("https://github.com/soupfly/muscaria"));
+     aboutData.setOrganizationDomain("krita.org");
+ 
+     // this call sets corresponding fields of QApplication as well
+diff --git a/libs/ui/kis_splash_screen.cpp b/libs/ui/kis_splash_screen.cpp
+index 2bcfff5..53b0c7e 100644
+--- a/libs/ui/kis_splash_screen.cpp
++++ b/libs/ui/kis_splash_screen.cpp
+@@ -278,6 +278,8 @@ KisSplashScreen::Source KisSplashScreen::getImageSource()
+     // screen size or something, we'll just use a HD JPEG instead. It's fine.
+ #ifdef Q_OS_ANDROID
+     QString resourcePath = QStringLiteral(":/splash/hd.jpg");
++    // Muscaria: the splash picture is our logo, so there is no artist line.
++    artistCredit = QString();
+ #else
+     QString resourcePath = QStringLiteral(":/splash/0.png");
+     // TODO: Re-add the holiday splash...
+diff --git a/packaging/android/apk/res/layout/donation_dialog_layout.xml b/packaging/android/apk/res/layout/donation_dialog_layout.xml
+index 00b5e7c..7219044 100644
+--- a/packaging/android/apk/res/layout/donation_dialog_layout.xml
++++ b/packaging/android/apk/res/layout/donation_dialog_layout.xml
+@@ -70,11 +70,11 @@
+             android:gravity="right|top"
+             android:paddingTop="6dp"
+             android:paddingRight="6dp"
+-            android:textColor="#ffffff"
++            android:textColor="#1e3a56"
+             android:shadowColor="#000000"
+             android:shadowDx="0"
+             android:shadowDy="0"
+-            android:shadowRadius="4.0" />
++            android:shadowRadius="0" />
+     </FrameLayout>
+ 
+     <ScrollView
