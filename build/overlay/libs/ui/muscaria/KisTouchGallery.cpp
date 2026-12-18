@@ -71,8 +71,10 @@ public:
         m_hold.setInterval(550);
         QObject::connect(&m_hold, &QTimer::timeout, this, [this]() {
             if (!m_moved && m_pressItem >= 0 && held) {
+                // Only mark it here: the menu opens when the finger lifts,
+                // so the release does not land on the menu's first item.
                 m_held = true;
-                held(m_pressItem, mapToGlobal(m_press));
+                update();
             }
         });
     }
@@ -131,7 +133,7 @@ protected:
             p.fillRect(pic.translated(2, 2), QColor(0, 0, 0, 40));
             p.fillRect(pic, Qt::white);
             if (!img.isNull()) p.drawImage(pic, img);
-            if (i == m_pressItem && !m_moved) p.fillRect(pic, QColor(77, 163, 255, 60));
+            if (i == m_pressItem && !m_moved) p.fillRect(pic, QColor(77, 163, 255, m_held ? 120 : 60));
             p.setPen(QColor(0x2a, 0x2b, 0x30));
             p.drawText(QRectF(r.left(), box.bottom() + 4, r.width(), 20), Qt::AlignCenter,
                        p.fontMetrics().elidedText(items[i].name, Qt::ElideRight, int(r.width() - 6)));
@@ -175,7 +177,14 @@ protected:
         const int item = m_pressItem;
         m_pressItem = -1;
         update();
-        if (!m_moved && !m_held && item >= 0 && item == itemAt(e->pos()) && tapped) tapped(item);
+        if (!m_moved && item >= 0) {
+            if (m_held) {
+                if (held) held(item, mapToGlobal(e->pos()));
+            } else if (item == itemAt(e->pos()) && tapped) {
+                tapped(item);
+            }
+        }
+        m_held = false;
         e->accept();
     }
 
