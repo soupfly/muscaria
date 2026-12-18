@@ -6,7 +6,7 @@ index 56ed9ac..0d549da 100644
          }
      }
  
-+    // Soupfly's Krita: our own signing key, given by the build script.
++    // Muscaria: our own signing key, given by the build script.
 +    signingConfigs {
 +        soupfly {
 +            storeFile System.getenv("SK_KEYSTORE") ? file(System.getenv("SK_KEYSTORE")) : null
@@ -24,7 +24,7 @@ index 56ed9ac..0d549da 100644
              // Comment this out when testing in-app purchases. The package name
              // must not have a suffix for those to work properly.
 -            applicationIdSuffix ".debug"
-+            // Soupfly's Krita: no ".debug" suffix, so the id is com.soupfly.krita.
++            // Muscaria: no ".debug" suffix, so the id is com.soupfly.muscaria.
 +            if (System.getenv("SK_KEYSTORE")) {
 +                signingConfig signingConfigs.soupfly
 +            }
@@ -35,8 +35,8 @@ index 56ed9ac..0d549da 100644
      def versionRelease  = project.ext.props['apkVersionTransitional'].toInteger()
  
      defaultConfig {
-+        // Soupfly's Krita: our own package id, so it installs beside the real Krita.
-+        applicationId "com.soupfly.krita"
++        // Muscaria: our own package id, so it installs beside the real Krita.
++        applicationId "com.soupfly.muscaria"
          compileSdk androidCompileSdkVersion.toInteger()
  
          // even though buildToolsVersion is deprecated,
@@ -49,7 +49,7 @@ index 30cc95d..338b581 100644
              android:name="org.krita.android.MainActivity"
              tools:replace="android:label"
 -            android:label="Krita Debug" />
-+            android:label="Soupfly&apos;s Krita" />
++            android:label="Muscaria" />
      </application>
  
  </manifest>

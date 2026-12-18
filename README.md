@@ -1,4 +1,4 @@
-# Soupfly's Krita
+# Muscaria
 
 A touch-first painting app for Android phones and tablets: Krita's painting engine with an
 interface and workflow in the style of ibis Paint X. Our own name, icons, brushes and materials.
@@ -9,7 +9,7 @@ interface and workflow in the style of ibis Paint X. Our own name, icons, brushe
 ## Try the prototype on the phone
 
 ```sh
-prototype/serve.sh 192.168.0.37:41567   # adb serial of the phone; leave it running
+prototype/serve.sh PHONE_ADB_SERIAL   # from `adb devices`; leave it running
 ```
 
 This serves the prototype on port 8777, forwards that port to the phone over adb, and opens it
@@ -28,3 +28,13 @@ and 100-colour history; layers with drag to reorder, blend modes, clipping, alph
 clear, invert, flip, merge, import photo, white to transparent, background colour or transparency;
 two-finger tap undo, three-finger tap redo, second finger cancels a stroke; gallery with share,
 PNG export, duplicate and delete; palm rejection setting. Items marked "soon" are on the roadmap.
+
+## Name, Krita and licence
+
+Muscaria is based on [Krita](https://krita.org), the free painting program made by the Krita
+community and the Krita Foundation. It is not made or endorsed by them, and "Krita" is their
+trademark, so the app has its own name and icon. Its layout is inspired by how ibis Paint X
+works; none of ibis Paint's code, icons or artwork is used, and it is not connected to ibis.
+
+Muscaria is free software under the GNU General Public License, version 3 or later (see
+[LICENSE](LICENSE)), the same licence as Krita.

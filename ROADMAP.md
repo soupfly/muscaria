@@ -1,4 +1,4 @@
-# Soupfly's Krita — Roadmap
+# Muscaria — Roadmap
 
 A touch-first painting app for Android phones and tablets, built on Krita's painting
 engine, with an interface and workflow in the style of ibis Paint X.
@@ -136,7 +136,7 @@ on the A15 and settle the layout before writing C++.
    (podman), using the latest stable Krita branch. Write it up as a script.
 2. Install it on the A15 and measure: start time, memory with a 1080×2340 canvas and 10
    layers, whether ffmpeg (timelapse) and Qt Quick are in the Android build.
-3. Own package id (`com.soupfly.krita`) and signing key, so it installs beside the real Krita.
+3. Own package id (`com.soupfly.muscaria`) and signing key, so it installs beside the real Krita.
 4. GitHub Actions workflow that builds the APK (check the 6-hour limit and disk space;
    cache the dependencies). The Deck stays as the fallback.
 **Done when:** one command (Deck) and one push (GitHub) each produce an APK that runs on the phone.
@@ -156,8 +156,8 @@ on the A15 and settle the layout before writing C++.
 - The stock interface doesn't suit a phone: it picks a 320% scale, at which New Image is wider
   and taller than the screen and Create can't be reached; at 200% it just fits. It is the
   desktop layout (menu bar, tool box, docks). A "Support Krita" box shows on the second start.
-- Step 3 done: `build/0001-soupfly-package-id-and-signing.patch` gives the package id
-  `com.soupfly.krita` and the name "Soupfly's Krita", and signs with our own key (see
+- Step 3 done: `build/0001-muscaria-package-id-and-signing.patch` gives the package id
+  `com.soupfly.muscaria` and the name "Muscaria", and signs with our own key (see
   `build/README.md`; the key is never in git). It installs and runs beside `org.krita.debug`
   on the A15. A rebuild after a small change takes about 5 minutes.
 - Still to do: step 4 (GitHub Actions).

@@ -6,13 +6,13 @@
 #
 #   deck-build-apk.sh [--branch krita/6.0] [--clean]
 #
-# Everything lives in ~/Projects/soupflys-krita-build:
+# Everything lives in ~/Projects/muscaria-build:
 #   krita/     Krita source (git clone of --branch)
 #   wd/        build tree and installed deps (kept, so rebuilds are quick)
 #   cache/     downloaded dependency packages
 #   ccache/    compiler cache
 #   out/       finished APKs and logs
-#   keys/      our signing key (soupfly-krita.jks + keystore-pass.txt), never in git
+#   keys/      our signing key (muscaria.jks + keystore-pass.txt), never in git
 #
 # The *.patch files next to this script (our changes to Krita) are applied
 # to a clean checkout before every build.
@@ -21,7 +21,7 @@ set -euo pipefail
 BRANCH=krita/6.0
 ABI=arm64-v8a
 IMAGE=invent-registry.kde.org/sysadmin/ci-images/krita-android-sdk36-2204
-ROOT=$HOME/Projects/soupflys-krita-build
+ROOT=$HOME/Projects/muscaria-build
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLEAN=0
 
@@ -51,7 +51,7 @@ for p in "$HERE"/*.patch; do
     git -C krita apply "$p"
 done
 
-if [ ! -f keys/soupfly-krita.jks ]; then
+if [ ! -f keys/muscaria.jks ]; then
     echo "No signing key in $ROOT/keys; see build/README.md" >&2; exit 1
 fi
 SK_KEYSTORE_PASS=$(head -1 keys/keystore-pass.txt)
@@ -93,7 +93,7 @@ podman run --rm --userns=keep-id --user "$(id -u):$(id -g)" \
     -v "$ROOT/ccache:/mnt/ccache:rw" \
     -v "$ROOT/home:/home/ci:rw" \
     -v "$ROOT/keys:/keys:ro" \
-    -e SK_KEYSTORE=/keys/soupfly-krita.jks \
+    -e SK_KEYSTORE=/keys/muscaria.jks \
     -e SK_KEYSTORE_PASS \
     -e HOME=/home/ci \
     -e BRANCH="$BRANCH" \
@@ -117,7 +117,7 @@ podman run --rm --userns=keep-id --user "$(id -u):$(id -g)" \
 
 APK=$(ls -t wd/krita/_packaging/*.apk 2>/dev/null | head -1 || true)
 if [ -z "$APK" ]; then echo "No APK was made; see $ROOT/$LOG" >&2; exit 1; fi
-OUT=out/soupflys-krita-$ABI-$STAMP.apk
+OUT=out/muscaria-$ABI-$STAMP.apk
 cp "$APK" "$OUT"
 # Check it is signed with our key.
 podman run --rm --userns=keep-id --user "$(id -u):$(id -g)" -v "$ROOT/out:/out:ro" "$IMAGE" bash -c \
