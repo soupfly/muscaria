@@ -1,15 +1,18 @@
 diff --git a/libs/ui/CMakeLists.txt b/libs/ui/CMakeLists.txt
-index 409c7e6..f80a6d2 100644
+index 409c7e6..5479bc6 100644
 --- a/libs/ui/CMakeLists.txt
 +++ b/libs/ui/CMakeLists.txt
-@@ -148,6 +148,7 @@ set(kritaui_LIB_SRCS
-     kis_selection_actions_panel_button.cpp
-     KisDecorationsManager.cpp
-     kis_paintop_box.cc
-+    muscaria/KisTouchShell.cpp
-     kis_paintop_option.cpp
-     kis_paintop_options_model.cpp
-     kis_paintop_settings_widget.cpp
+@@ -562,6 +562,10 @@ if(APPLE)
+     )
+ endif()
+ 
++# Muscaria: the touch shell, copied in from build/overlay/libs/ui/muscaria.
++file(GLOB muscaria_touch_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/muscaria/*.cpp)
++list(APPEND kritaui_LIB_SRCS ${muscaria_touch_SRCS})
++
+ if(ANDROID)
+     list(APPEND kritaui_LIB_SRCS
+         KisAndroidDonations.cpp
 diff --git a/libs/ui/KisMainWindow.cpp b/libs/ui/KisMainWindow.cpp
 index 60ad820..05a49b9 100644
 --- a/libs/ui/KisMainWindow.cpp

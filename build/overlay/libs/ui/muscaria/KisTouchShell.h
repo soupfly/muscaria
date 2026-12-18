@@ -54,8 +54,9 @@ private:
     void showPanel(QWidget *content, const QString &title, QAbstractButton *from);
     void hidePanel();
     void setDesktopUiHidden(bool hidden);
-    void newCanvas();
+    void newCanvas(int width = 0, int height = 0);
     void save();
+    void saveAndClose();
 
     struct Private;
     Private *const d;
