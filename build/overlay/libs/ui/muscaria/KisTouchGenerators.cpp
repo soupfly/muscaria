@@ -10,6 +10,7 @@
 #include <QPainterPath>
 #include <QPushButton>
 #include <QRandomGenerator>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QtMath>
 
@@ -163,9 +164,11 @@ QImage renderSpeedLines(const QSize &size, const Params &p, quint32 seed, const 
             const qreal mid = (rng.generateDouble() - 0.5) * 0.6 * L;
             spindle(row + dir * (mid - len / 2), row + dir * (mid + len / 2), width);
         } else {
+            // Measured from the canvas edge, which is nearer than L / 2 along most rows.
+            const qreal edge = qAbs(w / 2 * dir.x()) + qAbs(h / 2 * dir.y());
             for (int side : {-1, 1}) {
-                const qreal len = L / 2 * (1 - clear) * (0.4 + 0.6 * rng.generateDouble());
-                wedge(row + dir * side * L / 2, row + dir * side * (L / 2 - len), width);
+                const qreal len = edge * (1 - clear) * (0.4 + 0.6 * rng.generateDouble());
+                wedge(row + dir * side * L / 2, row + dir * side * (edge - len), width);
             }
         }
     }
@@ -473,7 +476,11 @@ KisTouchGeneratorPanel::KisTouchGeneratorPanel(KisViewManager *viewManager, Kind
         if (d->kind == Frames || !current) {
             // Frames go on top, so everything drawn below shows through the panels.
             adapter.addNode(layer, image->root(), image->root()->childCount());
-            if (current) d->vm->nodeManager()->slotUiActivatedNode(current);
+            // Krita makes the new layer current once it is in; go back to the drawing layer after that.
+            if (current) {
+                KisViewManager *vm = d->vm;
+                QTimer::singleShot(300, vm, [vm, current]() { vm->nodeManager()->slotUiActivatedNode(current); });
+            }
         } else {
             adapter.addNode(layer, current->parent(), current);
             if (d->kind == LineExtraction) {

@@ -27,6 +27,7 @@
 #include <kis_layer.h>
 #include <kis_layer_properties_icons.h>
 #include <kis_node_manager.h>
+#include <kis_paint_device.h>
 #include <kis_paint_layer.h>
 
 #include "KisTouchWidgets.h"
@@ -281,6 +282,17 @@ TouchButton *sideButton(QWidget *parent, const QString &icon, const QString &lab
     TouchButton *b = new TouchButton(parent, TouchButton::Bar, icon, label);
     b->setFixedSize(44, 44);
     return b;
+}
+
+/// A thumbnail of the whole canvas area, so a small stroke keeps the canvas's shape
+/// (Krita's own layer thumbnails cover only the painted part).
+QImage canvasThumbnail(KisNodeSP node, const QRect &bounds, const QSize &maxSize)
+{
+    const QSize size = bounds.size().scaled(maxSize, Qt::KeepAspectRatio).expandedTo(QSize(1, 1));
+    if (node->projection()) {
+        return node->projection()->createThumbnailUncached(size.width(), size.height(), bounds);
+    }
+    return node->createThumbnail(size.width(), size.height(), Qt::KeepAspectRatio, KisThumbnailBoundsMode::Precise);
 }
 
 } // namespace
@@ -630,7 +642,7 @@ void KisTouchLayerPanel::refresh()
     for (const Row &r : rows) {
         KisNodeSP node = r.node;
         if (!d->list->thumbs.contains(node.data())) {
-            d->list->thumbs.insert(node.data(), node->createThumbnail(88, 112, Qt::KeepAspectRatio, KisThumbnailBoundsMode::Precise));
+            d->list->thumbs.insert(node.data(), canvasThumbnail(node, image->bounds(), QSize(88, 112)));
         }
         ++layerCount;
     }
@@ -639,7 +651,7 @@ void KisTouchLayerPanel::refresh()
     d->list->update();
 
     if (d->previewImage.isNull()) {
-        d->previewImage = image->rootLayer()->createThumbnail(176, 176, Qt::KeepAspectRatio, KisThumbnailBoundsMode::Precise);
+        d->previewImage = canvasThumbnail(image->rootLayer(), image->bounds(), QSize(176, 176));
     }
     d->preview->update();
 
