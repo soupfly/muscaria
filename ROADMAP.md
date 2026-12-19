@@ -248,6 +248,25 @@ press arrives as a right-button click, so "hold" in our panels means the right b
 Frame divider, focus/speed lines, line extraction action, ruler quick buttons, materials
 bundle, fonts, share sheet, simplified animation strip, timelapse export.
 
+Done in three parts: 5a the drawing helpers, 5b materials, fonts and sharing, 5c animation
+and timelapse.
+
+Progress (5a in `build/overlay/libs/ui/muscaria/KisTouchGenerators.cpp`, each with a live
+preview and one undo step):
+- [x] Frame divider: "Frames" in the tools panel; 10 page layouts, line, gap and margin;
+      adds a white frames layer on top with the panels cut out, so drawing below shows
+      only inside the panels
+- [x] Focus lines and speed lines: a "Comics" group at the top of the filter list; count,
+      thickness, clear middle, ragged edge or angle; focus lines centre on a tap on the
+      preview, or on the selection
+- [x] Line extraction (same group): dark parts of the current layer become black lines on
+      a new layer, and the current layer is hidden
+- [x] Ruler button in the top row: straight line, parallel lines, circle or ellipse,
+      circles round a centre, lines to a point, mirror left/right and top/bottom, move the
+      handles, remove all; adding one turns on the brush's snapping (Krita's assistants)
+- [ ] 5b: materials, fonts, share sheet
+- [ ] 5c: animation strip, timelapse export
+
 ### Phase 6 — Tablets, speed and release
 Tablet layout, memory warnings and limits, start-up speed, a test pass on the phone and a
 tablet, public GitHub repo and release APK.
