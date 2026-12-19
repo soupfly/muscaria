@@ -42,12 +42,19 @@ public:
     /// Hide or show the shell's bars, leaving only the canvas.
     void toggleFullScreen();
 
+    /// Android's Back: closes what is open, or opens the back menu.
+    void handleBack();
+
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void refresh();
     void layoutWidgets();
+    bool isTabletLayout() const;
+    void showBanner(const QString &text, int ms);
+    void checkMemory();
+    void installBackHandler();
     void hideAll();
     QList<QWidget *> canvasWidgets() const;
     void updateToolIcons();

@@ -1,0 +1,68 @@
+diff --git a/libs/ui/KisMainWindow.cpp b/libs/ui/KisMainWindow.cpp
+index 05a49b9..6ec7e71 100644
+--- a/libs/ui/KisMainWindow.cpp
++++ b/libs/ui/KisMainWindow.cpp
+@@ -191,6 +191,7 @@ public:
+ class Q_DECL_HIDDEN KisMainWindow::Private
+ {
+ public:
++    QList<KoDockFactoryBase *> muscariaSkippedDockers;
+     Private(KisMainWindow *parent, QUuid id)
+         : q(parent)
+         , id(id)
+@@ -483,7 +484,19 @@ KisMainWindow::KisMainWindow(QUuid uuid)
+         dockwidgetActions[toolbox->toggleViewAction()->text()] = toolbox->toggleViewAction();
+     }
+ 
++    // Muscaria: the touch screens never show the text properties docker, and on a
++    // phone it takes about five seconds to build (QML). While the touch shell is on it
++    // is made later, when the desktop window is opened (createSkippedDockers).
++#ifdef Q_OS_ANDROID
++    const bool muscariaTouch = KisConfig(true).readEntry<bool>("MuscariaTouchShell", true);
++#else
++    const bool muscariaTouch = KisConfig(true).readEntry<bool>("MuscariaTouchShell", false);
++#endif
+     for (KoDockFactoryBase *factory : KoDockRegistry::instance()->sortedDockWidgetFactories()) {
++        if (muscariaTouch && factory->id() == QLatin1String("TextProperties")) {
++            d->muscariaSkippedDockers << factory;
++            continue;
++        }
+         QDockWidget *dw = createDockWidget(factory);
+         if (dw) {
+             dockwidgetActions[dw->toggleViewAction()->text()] = dw->toggleViewAction();
+@@ -758,6 +771,22 @@ KisMainWindow::KisMainWindow(QUuid uuid)
+     new KisTouchShell(this);
+ }
+ 
++void KisMainWindow::createSkippedDockers()
++{
++    const QList<KoDockFactoryBase *> factories = d->muscariaSkippedDockers;
++    d->muscariaSkippedDockers.clear();
++    for (KoDockFactoryBase *factory : factories) {
++        if (QDockWidget *dw = createDockWidget(factory)) {
++            d->dockWidgetMenu->addAction(dw->toggleViewAction());
++            if (d->activeView && d->activeView->canvasBase()) {
++                if (KoCanvasObserverBase *observer = dynamic_cast<KoCanvasObserverBase *>(dw)) {
++                    observer->setObservedCanvas(d->activeView->canvasBase());
++                }
++            }
++        }
++    }
++}
++
+ KisMainWindow::~KisMainWindow()
+ {
+     //    Q_FOREACH (QAction *ac, actionCollection()->actions()) {
+diff --git a/libs/ui/KisMainWindow.h b/libs/ui/KisMainWindow.h
+index d351fa7..89a6621 100644
+--- a/libs/ui/KisMainWindow.h
++++ b/libs/ui/KisMainWindow.h
+@@ -207,6 +207,8 @@ Q_SIGNALS:
+ 
+ public Q_SLOTS:
+ 
++    /// Muscaria: makes the dockers left out at start-up while the touch shell is on.
++    void createSkippedDockers();
+ 
+     /**
+      * clears the list of the recent files

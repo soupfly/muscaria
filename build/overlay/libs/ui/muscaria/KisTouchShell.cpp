@@ -13,7 +13,13 @@
 #include <QDateTime>
 #include <QDir>
 #include <QDockWidget>
+#include <QDialog>
+#include <QElapsedTimer>
+#include <QApplication>
+#include <QFile>
+#include <QSet>
 #include <QFileInfo>
+#include <QKeyEvent>
 #include <QFrame>
 #include <QGridLayout>
 #include <QGuiApplication>
@@ -38,6 +44,7 @@
 #include <QtMath>
 
 #ifdef Q_OS_ANDROID
+#include <QAndroidJniEnvironment>
 #include <QAndroidJniObject>
 #endif
 
@@ -85,6 +92,8 @@
 #include "KisTouchGenerators.h"
 #include "KisTouchMaterials.h"
 #include "KisTouchText.h"
+#include <kis_image_config.h>
+#include <KoColorSpace.h>
 #include "KisTouchAnimation.h"
 #include "KisTouchGallery.h"
 #include "KisTouchLayerPanel.h"
@@ -158,6 +167,11 @@ struct KisTouchShell::Private
     PaintedWidget *selBar {nullptr};
     KisTouchAnimationStrip *animStrip {nullptr};
     TouchButton *animBtn {nullptr};
+    TouchButton *backBtn {nullptr};
+    QLabel *banner {nullptr};
+    QTimer *bannerTimer {nullptr};
+    bool memoryWarned {false};
+    int ticks {0};
     bool animOn {false};
     bool selectionShown {false};
 
@@ -200,6 +214,44 @@ struct KisTouchShell::Private
 
     bool hasView() const { return mw->activeView() && mw->activeView()->document(); }
 };
+
+namespace {
+
+/// Free memory as Android reports it (MemAvailable), in bytes; -1 if unknown.
+qint64 availableMemory()
+{
+    QFile f("/proc/meminfo");
+    if (!f.open(QIODevice::ReadOnly)) return -1;
+    // /proc files have no size, so atEnd() is true at once: read it all.
+    const QList<QByteArray> lines = f.readAll().split('\n');
+    for (const QByteArray &line : lines) {
+        if (line.startsWith("MemAvailable:")) {
+            const QList<QByteArray> parts = line.simplified().split(' ');
+            if (parts.size() >= 2) return parts[1].toLongLong() * 1024;
+        }
+    }
+    return -1;
+}
+
+/// Krita's animation frame caches are temporary folders that stay behind when Android
+/// stops the app. Removes the ones not touched for ten minutes.
+void removeStaleFrameCaches()
+{
+    const QStringList roots = {QDir::tempPath(), QStandardPaths::writableLocation(QStandardPaths::CacheLocation),
+                               KisImageConfig(true).swapDir()};
+    QSet<QString> done;
+    const QDateTime old = QDateTime::currentDateTime().addSecs(-600);
+    for (const QString &root : roots) {
+        if (root.isEmpty() || done.contains(root)) continue;
+        done.insert(root);
+        const QFileInfoList dirs = QDir(root).entryInfoList({"KritaFrameCache*"}, QDir::Dirs | QDir::NoDotAndDotDot);
+        for (const QFileInfo &info : dirs) {
+            if (info.lastModified() < old) QDir(info.absoluteFilePath()).removeRecursively();
+        }
+    }
+}
+
+} // namespace
 
 KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
     : QObject(mainWindow)
@@ -495,7 +547,7 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         p.drawText(front, Qt::AlignCenter, QString::number(d->layerCount));
     };
 
-    addBar("larrow", i18n("Back"), [this](TouchButton *b) {
+    d->backBtn = addBar("larrow", i18n("Back"), [this](TouchButton *b) {
         QMenu menu(d->mw);
         menu.setStyleSheet(MENU_STYLE);
         KAcceleratorManager::setNoAccel(&menu);
@@ -519,6 +571,20 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         menu.addSeparator();
         menu.addAction(i18n("Close without saving…"), [this]() { d->trigger("file_close"); });
         menu.addSeparator();
+        QMenu *layoutMenu = menu.addMenu(i18n("Screen layout"));
+        layoutMenu->setStyleSheet(MENU_STYLE);
+        {
+            const int mode = KisConfig(true).readEntry<int>("MuscariaLayout", 0);
+            const QStringList names = {i18n("Automatic"), i18n("Phone"), i18n("Tablet")};
+            for (int i = 0; i < names.size(); ++i) {
+                QAction *a = layoutMenu->addAction(names[i], [this, i]() {
+                    KisConfig(false).writeEntry("MuscariaLayout", i);
+                    layoutWidgets();
+                });
+                a->setCheckable(true);
+                a->setChecked(i == mode);
+            }
+        }
         menu.addAction(i18n("Settings"), [this]() { d->trigger("options_configure"); });
         menu.addAction(i18n("Advanced mode (Krita's desktop window)"), [this]() { setActive(false); });
         b->setOpen(true);
@@ -590,6 +656,7 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
 
     // ---- keeping up with Krita
     d->mw->installEventFilter(this);
+    qApp->installEventFilter(this); // Android's Back key
     connect(d->mw, &KisMainWindow::activeViewChanged, this, [this]() { refresh(); });
     connect(d->provider()->resourceManager(), &KoCanvasResourceProvider::canvasResourceChanged, this,
             [this](int key, const QVariant &) {
@@ -611,11 +678,56 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
 
     d->timer = new QTimer(this);
     d->timer->setInterval(400);
-    connect(d->timer, &QTimer::timeout, this, [this]() { refresh(); });
+    connect(d->timer, &QTimer::timeout, this, [this]() {
+        refresh();
+        if (++d->ticks % 10 == 0) checkMemory(); // every 4 seconds
+    });
     d->timer->start();
 
     hideAll();
     QTimer::singleShot(0, this, [this]() { setActive(d->active); });
+    QTimer::singleShot(8000, this, []() { removeStaleFrameCaches(); });
+    QTimer::singleShot(1000, this, [this]() { installBackHandler(); });
+
+    // A short message at the top, e.g. when memory runs low.
+    d->banner = new QLabel(d->mw);
+    d->banner->setWordWrap(true);
+    d->banner->setAlignment(Qt::AlignCenter);
+    d->banner->setStyleSheet("QLabel { background: #b5483f; color: #ffffff; font-size: 14px; border-radius: 8px; padding: 10px; }");
+    d->banner->hide();
+    d->bannerTimer = new QTimer(this);
+    d->bannerTimer->setSingleShot(true);
+    connect(d->bannerTimer, &QTimer::timeout, d->banner, &QWidget::hide);
+}
+
+void KisTouchShell::showBanner(const QString &text, int ms)
+{
+    d->banner->setText(text);
+    const int w = qMin(d->mw->width() - 24, 520);
+    d->banner->setFixedWidth(w);
+    d->banner->adjustSize();
+    d->banner->move((d->mw->width() - w) / 2, 64);
+    d->banner->show();
+    d->banner->raise();
+    d->bannerTimer->start(ms);
+}
+
+void KisTouchShell::checkMemory()
+{
+    KisImageWSP image = d->mw->activeView() ? d->mw->activeView()->image() : KisImageWSP();
+    if (!image) return;
+    const qint64 free = availableMemory();
+    if (free < 0) return;
+    // Room for about three more layers of this canvas, and Android's own needs.
+    const qint64 layer = qint64(image->width()) * image->height() * image->colorSpace()->pixelSize();
+    const bool low = free < qMax<qint64>(300LL << 20, 3 * layer);
+    if (low && !d->memoryWarned && !d->banner->isVisible()) {
+        d->memoryWarned = true;
+        showBanner(i18n("Memory is running low (%1 MB free). Save your work now; merging or deleting layers frees memory.",
+                        free >> 20), 9000);
+    } else if (!low && free > qMax<qint64>(450LL << 20, 5 * layer)) {
+        d->memoryWarned = false;
+    }
 }
 
 KisTouchShell::~KisTouchShell()
@@ -663,6 +775,7 @@ void KisTouchShell::setActive(bool active)
         refresh();
     } else {
         d->mw->setContentsMargins(0, 0, 0, 0);
+        d->mw->createSkippedDockers(); // left out at start-up to start faster (patch 0009)
         setDesktopUiHidden(false);
         d->touchModeBtn->show();
         layoutWidgets();
@@ -677,8 +790,74 @@ void KisTouchShell::toggleFullScreen()
     refresh();
 }
 
+void KisTouchShell::handleBack()
+{
+    if (!d->active) return;
+    // One press can arrive twice (Android's callback and Qt's key): count it once.
+    static QElapsedTimer last;
+    if (last.isValid() && last.elapsed() < 300) return;
+    last.start();
+    // One step back: a menu, a dialog, a panel, full screen, then the back menu.
+    if (QWidget *popup = QApplication::activePopupWidget()) {
+        popup->close();
+    } else if (QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+        dialog->reject();
+    } else if (d->panel->isVisible()) {
+        hidePanel();
+    } else if (!d->mw->activeView()) {
+#ifdef Q_OS_ANDROID
+        // The gallery: leave the app, as Back does elsewhere.
+        QAndroidJniObject::callStaticMethod<void>("org/soupfly/muscaria/BackHandler", "leave");
+#endif
+    } else if (d->fullScreen) {
+        toggleFullScreen();
+    } else if (d->backBtn) {
+        // Later: the menu runs its own event loop.
+        QTimer::singleShot(0, d->backBtn, [this]() { d->backBtn->click(); });
+    }
+}
+
+#ifdef Q_OS_ANDROID
+namespace {
+void muscariaNativeBack(JNIEnv *, jclass)
+{
+    // From Android's UI thread: run on Qt's.
+    QMetaObject::invokeMethod(qApp, []() {
+        if (KisTouchShell *shell = KisTouchShell::instance()) shell->handleBack();
+    }, Qt::QueuedConnection);
+}
+}
+#endif
+
+void KisTouchShell::installBackHandler()
+{
+#ifdef Q_OS_ANDROID
+    QAndroidJniObject handler("org/soupfly/muscaria/BackHandler");
+    if (!handler.isValid()) return;
+    QAndroidJniEnvironment env;
+    jclass cls = env->GetObjectClass(handler.object());
+    JNINativeMethod methods[] = {{const_cast<char *>("nativeBack"), const_cast<char *>("()V"), reinterpret_cast<void *>(muscariaNativeBack)}};
+    if (env->RegisterNatives(cls, methods, 1) < 0) {
+        env->ExceptionClear();
+        return;
+    }
+    env->DeleteLocalRef(cls);
+    QAndroidJniObject::callStaticMethod<void>("org/soupfly/muscaria/BackHandler", "install");
+#endif
+}
+
 bool KisTouchShell::eventFilter(QObject *watched, QEvent *event)
 {
+    if ((event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease)
+        && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Back && d->active) {
+        // Always ours: an unhandled Back makes Qt close the main window, which ends the
+        // app the next time it is opened. In the gallery handleBack() sends it to the background.
+        if (event->type() == QEvent::KeyPress || static_cast<QKeyEvent *>(event)->isAutoRepeat()) {
+            return true;
+        }
+        handleBack();
+        return true;
+    }
     if (watched == d->mw && event->type() == QEvent::Resize) {
         QTimer::singleShot(0, this, [this]() { layoutWidgets(); });
     }
@@ -766,10 +945,22 @@ void KisTouchShell::refresh()
     }
 }
 
+bool KisTouchShell::isTabletLayout() const
+{
+    KisConfig cfg(true);
+    const int mode = cfg.readEntry<int>("MuscariaLayout", 0); // 0 automatic, 1 phone, 2 tablet
+    if (mode == 1) return false;
+    if (mode == 2) return true;
+    return qMin(d->mw->width(), d->mw->height()) >= 600;
+}
+
 void KisTouchShell::layoutWidgets()
 {
     const int w = d->mw->width();
     const int h = d->mw->height();
+    const bool tablet = isTabletLayout();
+    // On a tablet the bars near the bottom keep a hand's width; panels open at the side.
+    const int barW = tablet ? qMin(w - 8, 560) : w - 8;
 
     int x = 6;
     for (TouchButton *b : d->topButtons) {
@@ -777,18 +968,23 @@ void KisTouchShell::layoutWidgets()
         x += TOP_BTN + 8;
     }
     d->bar->setGeometry(0, h - BAR_H, w, BAR_H);
-    d->sizeSlider->setGeometry(4, h - BAR_H - 2 * SLIDER_H - 6, w - 8, SLIDER_H);
-    d->opacitySlider->setGeometry(4, h - BAR_H - SLIDER_H - 4, w - 8, SLIDER_H);
+    d->sizeSlider->setGeometry(4, h - BAR_H - 2 * SLIDER_H - 6, barW, SLIDER_H);
+    d->opacitySlider->setGeometry(4, h - BAR_H - SLIDER_H - 4, barW, SLIDER_H);
     d->restoreBtn->setGeometry(w - TOP_BTN - 10, h - TOP_BTN - 10, TOP_BTN, TOP_BTN);
     d->touchModeBtn->setGeometry(w - TOP_BTN - 12, h - TOP_BTN - 60, TOP_BTN, TOP_BTN);
     d->gallery->setGeometry(0, 0, w, h);
     const int stripY = h - BAR_H - 2 * SLIDER_H - 8 - KisTouchAnimationStrip::HEIGHT;
-    d->animStrip->setGeometry(6, stripY, w - 12, KisTouchAnimationStrip::HEIGHT);
+    d->animStrip->setGeometry(6, stripY, tablet ? qMin(w - 12, 900) : w - 12, KisTouchAnimationStrip::HEIGHT);
     const int selY = d->animStrip->isVisible() ? stripY - 54 : h - BAR_H - 2 * SLIDER_H - 6 - 54;
-    d->selBar->setGeometry(8, selY, w - 16, 50);
+    d->selBar->setGeometry(8, selY, barW - 8, 50);
     d->scrim->setGeometry(0, 0, w, h - BAR_H);
-    const int panelH = qMin(h - BAR_H - 60, qMax(320, h * 11 / 20));
-    d->panel->setGeometry(0, h - BAR_H - panelH, w, panelH);
+    if (tablet) {
+        const int panelW = qBound(360, w * 2 / 5, 460);
+        d->panel->setGeometry(w - panelW, 60, panelW, h - BAR_H - 60);
+    } else {
+        const int panelH = qMin(h - BAR_H - 60, qMax(320, h * 11 / 20));
+        d->panel->setGeometry(0, h - BAR_H - panelH, w, panelH);
+    }
 
     for (QWidget *wd : canvasWidgets()) {
         wd->raise();
@@ -1006,6 +1202,11 @@ void KisTouchShell::newCanvas(int w, int h)
             h = 1920;
         }
     }
+    // A canvas needs a few copies of itself (layers, the projection, undo); warn when
+    // that does not fit, but let the artist decide.
+    const qint64 free = availableMemory();
+    const qint64 layer = qint64(w) * h * 4;
+    const bool tight = free > 0 && free < 8 * layer;
     KisDocument *doc = KisPart::instance()->createDocument();
     const KoColorSpace *cs = KoColorSpaceRegistry::instance()->rgb8();
     if (!doc->newImage(i18n("Untitled"), w, h, cs, KoColor(Qt::white, cs), KisConfig::CANVAS_COLOR, 1, QString(), 300.0)) {
@@ -1018,6 +1219,12 @@ void KisTouchShell::newCanvas(int w, int h)
     doc->setModified(false);
     KisPart::instance()->addDocument(doc);
     d->mw->addViewAndNotifyLoadingCompleted(doc);
+    if (tight) {
+        const int layers = int(qMax<qint64>(1, free / layer / 2));
+        QTimer::singleShot(600, this, [this, layers]() {
+            showBanner(i18n("This canvas is large for the free memory: keep to about %1 layers, or pick a smaller size.", layers), 9000);
+        });
+    }
 }
 
 void KisTouchShell::save()

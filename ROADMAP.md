@@ -287,6 +287,25 @@ preview and one undo step):
 Tablet layout, memory warnings and limits, start-up speed, a test pass on the phone and a
 tablet, public GitHub repo and release APK.
 
+- [x] Back key: Android 13+ sends Back to an OnBackInvokedCallback (`BackHandler.java`), older
+      versions as a key; both go to `KisTouchShell::handleBack`. It closes a menu, a dialog,
+      the panel or full screen, else opens the back menu; in the gallery it sends the app to
+      the background. Back must never reach Qt unhandled: Qt then closes the main window,
+      and the app ends the next time it is opened.
+- [x] Tablet layout: back menu → Screen layout (Automatic, Phone, Tablet). Automatic means
+      tablet when the short side is 600 or more; panels become a side sheet on the right and
+      the sliders and strip keep a sensible width. Tested on the phone by forcing Tablet; no
+      tablet to test on yet.
+- [x] Memory: a red banner when free memory drops below about three layers of the canvas
+      (checked every 4 s), and a tip when a new canvas is large for the free memory. Old
+      `KritaFrameCache*` folders left behind by killed sessions are removed at start-up.
+- [x] Start-up: the text properties docker (QML) took 5 of the 7 s to build the main window,
+      and the touch screens never show it. Patch 0009 leaves it out while the touch shell is
+      on and makes it when Advanced mode opens. Launch to a ready gallery: 11.6 s → 6.5 s on
+      the A15.
+- [x] Test pass on the phone: Back, tablet layout, memory banner, cache cleanup, Advanced mode.
+- [ ] Release APK on GitHub (waiting for the go-ahead).
+
 ---
 
 ## Open questions
