@@ -14,6 +14,7 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QDialog>
+#include <QPointer>
 #include <QElapsedTimer>
 #include <QApplication>
 #include <QFile>
@@ -253,6 +254,27 @@ void removeStaleFrameCaches()
 }
 
 } // namespace
+
+namespace {
+// Krita's dialogs were made for desktop screens: some, like autosave recovery, ask to be
+// wider than a phone, which leaves their OK button off the edge. Shrink a dialog that
+// doesn't fit to the screen and centre it.
+void fitDialogToScreen(QDialog *dialog)
+{
+    if (!dialog || !dialog->isVisible() || !dialog->isWindow()) return;
+    QScreen *screen = dialog->screen() ? dialog->screen() : QGuiApplication::primaryScreen();
+    if (!screen) return;
+    const QRect avail = screen->availableGeometry();
+    const int maxW = avail.width() - 16;
+    const int maxH = avail.height() - 16;
+    if (dialog->minimumWidth() > maxW) dialog->setMinimumWidth(maxW);
+    if (dialog->minimumHeight() > maxH) dialog->setMinimumHeight(maxH);
+    if (dialog->width() <= maxW && dialog->height() <= maxH && avail.contains(dialog->frameGeometry())) return;
+    dialog->resize(qMin(dialog->width(), maxW), qMin(dialog->height(), maxH));
+    dialog->move(avail.x() + (avail.width() - dialog->width()) / 2,
+                 avail.y() + (avail.height() - dialog->height()) / 2);
+}
+}
 
 KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
     : QObject(mainWindow)
@@ -665,7 +687,9 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
 
     // ---- keeping up with Krita
     d->mw->installEventFilter(this);
-    qApp->installEventFilter(this); // Android's Back key
+    qApp->installEventFilter(this); // Android's Back key, and dialogs too big for the screen
+    // A dialog may already be up, such as autosave recovery at start-up.
+    QTimer::singleShot(0, this, []() { fitDialogToScreen(qobject_cast<QDialog *>(QApplication::activeModalWidget())); });
     connect(d->mw, &KisMainWindow::activeViewChanged, this, [this]() { refresh(); });
     connect(d->provider()->resourceManager(), &KoCanvasResourceProvider::canvasResourceChanged, this,
             [this](int key, const QVariant &) {
@@ -857,6 +881,12 @@ void KisTouchShell::installBackHandler()
 
 bool KisTouchShell::eventFilter(QObject *watched, QEvent *event)
 {
+    if (event->type() == QEvent::Show && d->active) {
+        if (QDialog *dialog = qobject_cast<QDialog *>(watched)) {
+            QPointer<QDialog> guard(dialog);
+            QTimer::singleShot(0, this, [guard]() { fitDialogToScreen(guard.data()); });
+        }
+    }
     if ((event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease)
         && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Back && d->active) {
         // Always ours: an unhandled Back makes Qt close the main window, which ends the

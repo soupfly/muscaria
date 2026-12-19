@@ -1,0 +1,30 @@
+diff --git a/libs/ui/KisDocument.cpp b/libs/ui/KisDocument.cpp
+index 4569317..243ab7a 100644
+--- a/libs/ui/KisDocument.cpp
++++ b/libs/ui/KisDocument.cpp
+@@ -1088,6 +1088,14 @@ void KisDocument::slotCompleteSavingDocument(const KritaUtils::ExportFileJob &jo
+             d->updateDocumentMetadataOnSaving(job.filePath, job.mimeType);
+ 
+             removeAutoSaveFiles(existingAutoSaveBaseName, wasRecovered);
++
++            const QString recoveredFrom = property("muscariaRecoveredFrom").toString();
++            if (wasRecovered && !recoveredFrom.isEmpty() && recoveredFrom != job.filePath
++                    && recoveredFrom.endsWith(QLatin1String("-autosave.kra")) && QFile::exists(recoveredFrom)) {
++                KisUsageLogger::log(QString("Removing recovered autosave file: %1").arg(recoveredFrom));
++                QFile::remove(recoveredFrom);
++            }
++            setProperty("muscariaRecoveredFrom", QString());
+         }
+ 
+         Q_EMIT completed();
+@@ -2003,6 +2011,10 @@ bool KisDocument::openPath(const QString &_path, OpenFlags flags)
+         setReadWrite(true); // enable save button
+         setModified(true);
+         setRecovered(true);
++        // Muscaria: an unnamed autosave keeps no path, so saving it can't find the
++        // autosave file to remove, and recovery is offered again at every start.
++        // Remember the file, and remove it once the drawing has been saved.
++        setProperty("muscariaRecoveredFrom", original.isEmpty() && (flags & RecoveryFile) ? path : QString());
+ 
+         setPath(original); // since it was an autosave, it will be a local file
+         setLocalFilePath(original);
