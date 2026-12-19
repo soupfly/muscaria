@@ -304,7 +304,7 @@ tablet, public GitHub repo and release APK.
       on and makes it when Advanced mode opens. Launch to a ready gallery: 11.6 s → 6.5 s on
       the A15.
 - [x] Test pass on the phone: Back, tablet layout, memory banner, cache cleanup, Advanced mode.
-- [ ] Release APK on GitHub (waiting for the go-ahead).
+- [x] Release APK on GitHub: v0.1.0 (pre-release), signed arm64-v8a APK from the c964b88 build.
 
 ---
 
