@@ -84,6 +84,7 @@
 #include "KisTouchFilterPanel.h"
 #include "KisTouchGenerators.h"
 #include "KisTouchMaterials.h"
+#include "KisTouchText.h"
 #include "KisTouchGallery.h"
 #include "KisTouchLayerPanel.h"
 
@@ -107,7 +108,7 @@ const QList<ToolInfo> &tools()
         {"KritaSelected/KisToolColorSampler", "drop", "Eyedropper"},
         {"KritaTransform/KisToolMove", "move", "Move"},
         {"KisToolTransform", "fit", "Transform"},
-        {"SvgTextTool", "text", "Text"},
+        {"muscaria:text", "text", "Text"},
         {"KritaShape/KisToolRectangle", "shape", "Shapes"},
         {"KritaShape/KisToolLine", "vector", "Line"},
         {"KisToolSelectRectangular", "select", "Select"},
@@ -151,6 +152,7 @@ struct KisTouchShell::Private
     KisTouchFilterPanel *filterPanel {nullptr};
     QHash<int, KisTouchGeneratorPanel *> generators;
     KisTouchMaterialPanel *materialPanel {nullptr};
+    KisTouchTextPanel *textPanel {nullptr};
     std::function<void(KisTouchGeneratorPanel::Kind, TouchButton *)> showGenerator;
     PaintedWidget *selBar {nullptr};
     bool selectionShown {false};
@@ -349,6 +351,14 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                 tile->setMinimumSize(72, 76);
                 tile->setProperty("toolId", QString(t.id));
                 connect(tile, &QAbstractButton::clicked, this, [this, t]() {
+                    if (QString(t.id) == "muscaria:text") {
+                        if (!d->textPanel) {
+                            d->textPanel = new KisTouchTextPanel(d->vm());
+                            d->textPanel->closePanel = [this]() { hidePanel(); };
+                        }
+                        showPanel(d->textPanel, i18n("Text"), d->toolBtn);
+                        return;
+                    }
                     if (QString(t.id) == "muscaria:materials") {
                         if (!d->materialPanel) {
                             d->materialPanel = new KisTouchMaterialPanel(d->vm());
@@ -598,6 +608,7 @@ KisTouchShell::~KisTouchShell()
     if (d->layerPanel && !d->layerPanel->parent()) delete d->layerPanel;
     if (d->filterPanel && !d->filterPanel->parent()) delete d->filterPanel;
     if (d->materialPanel && !d->materialPanel->parent()) delete d->materialPanel;
+    if (d->textPanel && !d->textPanel->parent()) delete d->textPanel;
     for (KisTouchGeneratorPanel *g : d->generators) {
         if (!g->parent()) delete g;
     }

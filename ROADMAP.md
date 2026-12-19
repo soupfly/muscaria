@@ -269,7 +269,11 @@ preview and one undo step):
       a tap fills the selection, or the whole canvas, on a new layer in the current colour
 - [x] Share sheet: "Share…" in the back menu sends the whole picture as a PNG to any app,
       through our ShareProvider (`packaging/android/apk/src/org/soupfly/muscaria`, patch 0007)
-- [ ] Fonts: bundle OFL fonts and make the text tool usable by touch
+- [x] Fonts and text: 8 OFL fonts from google/fonts (Comic Neue, Bangers, Patrick Hand,
+      Caveat, Fredoka, Anton, Lora) with their licences, as APK assets found through
+      `etc/fonts/conf.d/60-muscaria-fonts.conf`; the Text tile opens a touch panel
+      (`KisTouchText.cpp`) with font tiles, size, outline and across/down, adding an
+      editable Krita text shape on a vector layer, then the move tool to drag it
 - [ ] 5c: animation strip, timelapse export
 
 ### Phase 6 — Tablets, speed and release
