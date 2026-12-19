@@ -52,6 +52,9 @@ Status key:
 | Simplified brush settings (size, opacity, spacing, hardness, taper) | Adapt | Map a few Krita settings to a small panel; keep "advanced" hidden |
 | Custom brush from an image | Adapt | Krita's brush tip from image; touch UI needed |
 | Favourite brushes | Adapt | Krita tags |
+| Pattern brushes (chains, lace, grass, sparkles, stamps) | Adapt | Krita brush tips (mono and colour) with spacing, rotation and scatter; our own art |
+| Two-colour outline brush (body + outline in one stroke) | New | No ready-made Krita equivalent; see phase 7 |
+| Brushes shared online | Not planned | Import and export of bundles instead |
 
 ### Tools
 | Feature | Status | Notes |
@@ -307,6 +310,60 @@ tablet, public GitHub repo and release APK.
 - [x] Release APK on GitHub: v0.1.0 (pre-release), signed arm64-v8a APK from the c964b88 build.
 
 ---
+
+### Phase 7 — Brushes
+Comparison with ibis Paint X 14.1.8 (2026-12-19): ibis has 428 brushes in a window with a
+category rail, a row per brush with a stroke preview, a big preview of the current brush, and
+search. Muscaria has 13 brushes of its own plus 123 of Krita's, shown in Krita's thumbnail
+grid. Krita's engines (pixel, colour smudge, bristle, particle, spray, hatching, shape, …) can
+do everything ibis's four brush types do except the two-colour outline pen. Phase 7 closes the
+gap. As always: our own brushes, names, tips and thumbnails, nothing taken from ibis.
+
+- [ ] 7a. Touch brush picker (`KisTouchBrushPanel.cpp`) in place of Krita's preset chooser:
+      - a category rail on the left: All, Favourites, Recent, then our categories, then
+        Krita's own sets;
+      - a row per brush with a stroke preview drawn by the brush itself, the size, a
+        favourite button and a › for its settings;
+      - the current brush as a big stroke preview with its name at the top;
+      - size and opacity sliders with −/+ at the bottom;
+      - search with the box at the top, so the phone keyboard doesn't cover the results;
+      - stroke previews rendered once and cached, so the panel opens fast.
+- [ ] 7b. Simple brush settings behind the ›, on a few tabs:
+      - Basic: size, opacity, start and end taper;
+      - Shape: tip, spacing, angle, follow the stroke, hardness;
+      - Jitter and scatter: position, size, opacity, angle, count;
+      - Texture: pattern, scale, strength;
+      - Pressure and speed: what each one changes.
+      Each brush can be reset; a copy can be saved as a new brush. Krita's full editor stays
+      available as "More settings".
+- [ ] 7c. Grow the library to about 100 brushes in these categories (rough targets):
+      - Pencils and sketching (10): hard, soft, mechanical, coloured, charcoal, chalk;
+      - Inking pens (15): nib pens with different tapers, brush pens, fineliners, a rough
+        ink, a bleeding ink;
+      - Markers and felt pens (8);
+      - Airbrush and soft shading (8);
+      - Watercolour and wet paint (12), using colour smudge so colours mix;
+      - Oil, gouache and acrylic (10), using bristle and colour smudge;
+      - Crayon, pastel and textured dry media (8);
+      - Comic tools (10): hatching, screen-tone brushes, speed-line and flash brushes;
+      - Pattern and effect brushes (12), see 7d;
+      - Blur, smudge and erasers (7).
+      Built by `art/make_brushes.py` from Krita's CC0 brushes and our own tips, with sizes
+      for a phone canvas and fixes for finger drawing. The bundle needs a new file name so
+      patch 0005 copies it into existing installs.
+- [ ] 7d. Pattern and effect brushes with our own tip art: chain, lace, rope, stitches,
+      grass, leaves, flowers, stars, sparkles, hearts, bubbles, snow, clouds, fur. Mono tips
+      take the current colour; colour tips keep their own.
+- [ ] 7e. Two-colour outline brush, for body and outline in one stroke. Research first. One
+      option is to paint onto a temporary layer with Krita's stroke layer style and merge
+      down when the stroke ends; another is a small new paint-op. Pick the one that stays
+      fast on the A15.
+- [ ] 7f. Custom brush from a picture: pick a photo or a selection, and it becomes a tip,
+      with the new brush saved under Custom.
+- [ ] 7g. Import and export: open a `.bundle` or `.kpp` from Files or the share sheet, and
+      export your custom brushes as a bundle.
+- [ ] 7h. Test pass on the A15: every brush drawn with a finger, picker speed, and the
+      favourites and recent lists surviving a restart.
 
 ## Open questions
 - Which tablet will we test on?
