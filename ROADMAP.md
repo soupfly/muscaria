@@ -63,8 +63,8 @@ Status key:
 | Feature | Status | Notes |
 |---|---|---|
 | Brush, eraser, smudge, blur | Built in | Eraser as a mode on any brush, as in ibis |
-| Fill bucket with gap closing | Built in | Krita 5.1+ fill has close-gap and reference layers |
-| Lasso fill | Built in | Krita's lasso fill tool |
+| Fill bucket with gap closing | Adapt | Krita's fill has close-gap and reference layers, but the touch screens show none of its options yet (8c) |
+| Lasso fill | Built in | Lasso selection, then Fill in the selection bar |
 | Gradient | Built in | Touch control for the stops |
 | Selection: rectangle, lasso, magic wand, select by colour | Built in | Touch selection bar (invert, clear, fill, cut, copy) is new |
 | Move / transform / free transform / perspective / mesh | Built in | Touch handles need checking |
@@ -77,7 +77,7 @@ Status key:
 | Canvas flip and rotate | Built in | |
 | Speech bubbles, arrows, rounded rectangle, Bézier curve, polyline | Adapt | Krita has Bézier and polyline tools; bubbles and arrows are new shapes |
 | Array rulers (repeat a stroke in a row or in perspective) | New | Krita's multibrush copies strokes, but not in a row or in perspective |
-| Surrounding fill and eraser, eraser bucket | Adapt | Krita fill with "fill outside" and erase mode |
+| Surrounding fill and eraser, eraser bucket | Adapt | Krita's Enclose and Fill tool, and fill in the Erase blend mode |
 | Copy pen, lasso eraser | Adapt | Krita clone brush; lasso fill in erase mode |
 | Select by colour range, grow and shrink selection | Built in | Touch controls needed |
 | Vector layer and vector tool | Adapt | Krita vector layers; touch editing is new |
@@ -393,8 +393,20 @@ extras stay out of scope. Everything is free and works offline.
       added from the layer panel's + menu.
 - [ ] 8b. Shapes: speech bubbles (round, cloud, spiky, with a tail you drag), thin and thick
       arrows, rounded rectangle, Bézier curve and polyline, in the Shapes tool panel.
-- [ ] 8c. Fill and erase tools: surrounding fill and surrounding eraser, an eraser bucket,
-      copy pen (Krita clone brush) and lasso eraser.
+- [ ] 8c. Fill and erase tools (compared with ibis Paint's Bucket, 2026-12-19):
+  - [ ] Fill settings panel, opened from the tools button like the brush settings: Strength
+        (threshold), Expansion (grow/shrink, px), Close gaps (px), Reference (Canvas / This
+        layer / Line-art layers), Swipe to fill more (drag-fill), Anti-aliasing, opacity and
+        blend mode, a Colour / Pattern / Erase switch, and Reset. Hide the brush size and
+        opacity sliders while Fill is the tool.
+  - [ ] Better defaults for line art: reference the whole canvas, grow 1-2 px so soft line
+        edges leave no white rim, and a small close-gap.
+  - [ ] "Line art" checkbox on a layer in the Layers panel, so fills can read just that layer
+        (sets a Krita colour label that the fill's reference uses).
+  - [ ] Surrounding fill: Krita's Enclose and Fill tool in the Tools panel (draw a loop round
+        the areas to fill), with an erase switch for the surrounding eraser.
+  - [ ] Eraser bucket (fill in the Erase blend mode), copy pen (Krita clone brush) and lasso
+        eraser.
 - [ ] 8d. Selection: select by colour range, grow and shrink the selection, and a selection
       layer you can paint on (Krita's local selection mask). Added to the selection bar.
 - [ ] 8e. Array rulers: repeat a stroke in a row, a grid, or along a perspective line, as a
