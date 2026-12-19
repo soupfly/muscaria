@@ -45,6 +45,7 @@
 #include <KoColor.h>
 #include <KoColorSpaceRegistry.h>
 #include <KoResource.h>
+#include <KoToolBase.h>
 #include <KoToolManager.h>
 #include <KisResourceLocator.h>
 #include <KisResourceServerProvider.h>
