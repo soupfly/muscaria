@@ -1,0 +1,114 @@
+diff --git a/libs/ui/input/kis_input_manager.cpp b/libs/ui/input/kis_input_manager.cpp
+index 78655f9..4568196 100644
+--- a/libs/ui/input/kis_input_manager.cpp
++++ b/libs/ui/input/kis_input_manager.cpp
+@@ -313,6 +313,30 @@ bool shouldResetWheelDelta(QEvent * event)
+ 
+ }
+ 
++// Muscaria: a copy of a touch event holding only one finger.
++static QTouchEvent *muscariaOnlyPoint(const QTouchEvent *src, const QTouchEvent::TouchPoint &point)
++{
++    QTouchEvent *e = new QTouchEvent(src->type(), src->device(), src->modifiers(), point.state(), {point});
++    e->setTimestamp(src->timestamp());
++    return e;
++}
++
++// Muscaria: the stroke's own finger in this event, or its last known place, marked
++// released, when it has gone.
++static QTouchEvent::TouchPoint muscariaStrokePoint(const QTouchEvent *ev, int id, const QTouchEvent::TouchPoint &last, bool *found)
++{
++    for (const QTouchEvent::TouchPoint &p : ev->touchPoints()) {
++        if (p.id() == id) {
++            *found = true;
++            return p;
++        }
++    }
++    *found = false;
++    QTouchEvent::TouchPoint gone(last);
++    gone.setState(Qt::TouchPointReleased);
++    return gone;
++}
++
+ bool KisInputManager::eventFilterImpl(QEvent * event)
+ {
+     bool retval = false;
+@@ -792,6 +816,26 @@ bool KisInputManager::eventFilterImpl(QEvent * event)
+             retval = d->matcher.touchEndEvent(touchEvent);
+         } else {
+ #endif
++            if (d->touchStrokeStarted && d->touchStrokeId >= 0) {
++                // Muscaria: during a finger stroke, other fingers are ignored. When the
++                // stroke's finger lifts, the stroke ends there, instead of jumping to
++                // whichever finger is still down.
++                bool found = false;
++                const QTouchEvent::TouchPoint own = muscariaStrokePoint(touchEvent, d->touchStrokeId, d->touchStrokeLastPoint, &found);
++                QScopedPointer<QTouchEvent> only(muscariaOnlyPoint(touchEvent, own));
++                if (!found || own.state() == Qt::TouchPointReleased) {
++                    d->matcher.buttonReleased(Qt::LeftButton, only.data());
++                    d->startingPos = {0, 0};
++                    d->previousPos = {0, 0};
++                    d->touchStrokeStarted = false;
++                    d->touchStrokeBlocked = true; // no new stroke until every finger is up
++                    d->touchStrokeId = -1;
++                    retval = true;
++                } else {
++                    d->touchStrokeLastPoint = own;
++                    retval = handleTouchUpdate(only.data());
++                }
++            } else
+             // Touch hold shortcuts need to buffer events, see TouchBegin.
+             if (touchHoldBufferUpdate(touchEvent)) {
+                 retval = true; // Event was buffered.
+@@ -823,7 +867,16 @@ bool KisInputManager::eventFilterImpl(QEvent * event)
+ 
+         retval = d->matcher.touchEndEvent(touchEvent);
+         if (d->touchStrokeStarted) {
+-            retval = d->matcher.buttonReleased(Qt::LeftButton, touchEvent);
++            if (d->touchStrokeId >= 0) {
++                // Muscaria: end the stroke where its own finger lifted.
++                bool found = false;
++                const QTouchEvent::TouchPoint own = muscariaStrokePoint(touchEvent, d->touchStrokeId, d->touchStrokeLastPoint, &found);
++                QScopedPointer<QTouchEvent> only(muscariaOnlyPoint(touchEvent, own));
++                retval = d->matcher.buttonReleased(Qt::LeftButton, only.data());
++            } else {
++                retval = d->matcher.buttonReleased(Qt::LeftButton, touchEvent);
++            }
++            d->touchStrokeId = -1;
+             d->startingPos = {0, 0};
+             d->previousPos = {0, 0};
+             d->touchStrokeStarted = false; // stroke ended
+@@ -889,6 +942,7 @@ bool KisInputManager::eventFilterImpl(QEvent * event)
+         d->previousPos = {0, 0};
+         d->touchStrokeStarted = false;
+         d->touchStrokeBlocked = false;
++        d->touchStrokeId = -1;
+         retval = true;
+         event->accept();
+         break;
+@@ -982,6 +1036,10 @@ bool KisInputManager::handleTouchUpdate(QTouchEvent *touchEvent)
+             // we start it here not in TouchBegin, because Qt::TouchPointStationary doesn't work with hpdi devices.
+             bool retval = d->matcher.buttonPressed(Qt::LeftButton, d->originatingTouchBeginEvent.data());
+             d->touchStrokeStarted = retval;
++            if (retval) {
++                d->touchStrokeId = touchEvent->touchPoints().at(0).id();
++                d->touchStrokeLastPoint = touchEvent->touchPoints().at(0);
++            }
+             return retval;
+         } else {
+             // if it is a full-fledged stroke, then ignore (currentPos.x - previousPos.x)
+diff --git a/libs/ui/input/kis_input_manager_p.h b/libs/ui/input/kis_input_manager_p.h
+index 5f264ff..0580d94 100644
+--- a/libs/ui/input/kis_input_manager_p.h
++++ b/libs/ui/input/kis_input_manager_p.h
+@@ -70,6 +70,10 @@ public:
+ 
+     bool touchStrokeStarted = false;
+     bool touchStrokeBlocked = false;
++    // Muscaria: the finger that started a finger stroke, and where it was last seen.
++    // The stroke follows only that finger, so a second finger can't drag it away.
++    int touchStrokeId = -1;
++    QTouchEvent::TouchPoint touchStrokeLastPoint;
+     bool popupWasActive = false;
+     int lastPointCount = 0;
+ 
