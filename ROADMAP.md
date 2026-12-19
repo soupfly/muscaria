@@ -274,7 +274,14 @@ preview and one undo step):
       `etc/fonts/conf.d/60-muscaria-fonts.conf`; the Text tile opens a touch panel
       (`KisTouchText.cpp`) with font tiles, size, outline and across/down, adding an
       editable Krita text shape on a vector layer, then the move tool to drag it
-- [ ] 5c: animation strip, timelapse export
+- [x] Animation strip (film button in the top row, `KisTouchAnimation.cpp`): a cell per
+      frame of the current layer with its picture, + for a new blank frame, play and stop,
+      onion skin for the layer; hold a cell to duplicate, clear or delete it, hold play
+      for the speed (new animations start at 8 frames a second); "Export animation…" in
+      the back menu opens Krita's render dialog
+- [x] Timelapse: "Record timelapse" and "Export timelapse…" in the back menu use Krita's
+      recorder; patch 0008 records into the app's own storage, so no folder picker; the
+      export makes an MP4 with the phone's encoder and can remove the recordings after
 
 ### Phase 6 — Tablets, speed and release
 Tablet layout, memory warnings and limits, start-up speed, a test pass on the phone and a

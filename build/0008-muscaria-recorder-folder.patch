@@ -1,0 +1,24 @@
+diff --git a/plugins/dockers/recorder/recorder_config.cpp b/plugins/dockers/recorder/recorder_config.cpp
+index 3d54f12..90c0bfa 100644
+--- a/plugins/dockers/recorder/recorder_config.cpp
++++ b/plugins/dockers/recorder/recorder_config.cpp
+@@ -10,6 +10,7 @@
+ 
+ #include <QString>
+ #include <QDir>
++#include <QStandardPaths>
+ 
+ namespace
+ {
+@@ -42,7 +43,10 @@ QString RecorderConfig::snapshotDirectory() const
+     // On Android, there's no user-visible directory we can write to, so we
+     // default to nothing here.
+ #ifdef Q_OS_ANDROID
+-    const QString defaultValue;
++    // Muscaria: record into the app's own storage, so recording needs no folder
++    // picker. The snapshots are only the material for the exported video, which the
++    // export asks where to save. (Not Krita's old internal default, which Krita clears.)
++    const QString defaultValue = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) % "/recordings";
+ #else
+     const QString &defaultValue = defaultSnapshotDirectory;
+ #endif

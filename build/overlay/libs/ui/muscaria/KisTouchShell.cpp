@@ -85,6 +85,7 @@
 #include "KisTouchGenerators.h"
 #include "KisTouchMaterials.h"
 #include "KisTouchText.h"
+#include "KisTouchAnimation.h"
 #include "KisTouchGallery.h"
 #include "KisTouchLayerPanel.h"
 
@@ -155,6 +156,9 @@ struct KisTouchShell::Private
     KisTouchTextPanel *textPanel {nullptr};
     std::function<void(KisTouchGeneratorPanel::Kind, TouchButton *)> showGenerator;
     PaintedWidget *selBar {nullptr};
+    KisTouchAnimationStrip *animStrip {nullptr};
+    TouchButton *animBtn {nullptr};
+    bool animOn {false};
     bool selectionShown {false};
 
     PaintedWidget *scrim {nullptr};
@@ -248,6 +252,12 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         menu.addAction(i18n("Magic wand tool"), []() { KoToolManager::instance()->switchToolRequested("KisToolSelectContiguous"); });
         menu.exec(b->mapToGlobal(QPoint(0, b->height() + 4)));
     });
+    d->animBtn = addTop("film", i18n("Animation"), [this](TouchButton *b) {
+        d->animOn = !d->animOn;
+        b->setOpen(d->animOn);
+        refresh();
+        layoutWidgets();
+    });
     addTop("ruler", i18n("Rulers"), [this](TouchButton *b) {
         KisCanvas2 *canvas = d->vm()->canvasBase();
         if (!canvas) return;
@@ -281,6 +291,9 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         }
         menu.exec(b->mapToGlobal(QPoint(0, b->height() + 4)));
     });
+
+    d->animStrip = new KisTouchAnimationStrip(d->vm(), host);
+    d->animStrip->hide();
 
     // ---- sliders
     d->sizeSlider = new TouchSlider(host);
@@ -495,6 +508,15 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         menu.addAction(i18n("Share…"), [this]() { share(); });
 #endif
         menu.addSeparator();
+        if (QAction *record = d->action("recorder_record_toggle")) {
+            QAction *item = menu.addAction(i18n("Record timelapse"));
+            item->setCheckable(true);
+            item->setChecked(record->isChecked());
+            connect(item, &QAction::triggered, record, [record]() { record->trigger(); });
+            menu.addAction(i18n("Export timelapse…"), [this]() { d->trigger("recorder_export"); });
+        }
+        menu.addAction(i18n("Export animation…"), [this]() { d->trigger("render_animation"); });
+        menu.addSeparator();
         menu.addAction(i18n("Close without saving…"), [this]() { d->trigger("file_close"); });
         menu.addSeparator();
         menu.addAction(i18n("Settings"), [this]() { d->trigger("options_configure"); });
@@ -670,6 +692,7 @@ void KisTouchShell::hideAll()
     }
     d->gallery->hide();
     d->selBar->hide();
+    d->animStrip->hide();
     d->restoreBtn->hide();
     d->touchModeBtn->hide();
     d->scrim->hide();
@@ -732,8 +755,14 @@ void KisTouchShell::refresh()
         const bool selection = image && image->globalSelection();
         const bool showSel = selection && !d->fullScreen && !d->panel->isVisible();
         if (showSel != d->selBar->isVisible()) d->selBar->setVisible(showSel);
-    } else if (d->selBar->isVisible()) {
-        d->selBar->hide();
+        const bool showAnim = d->animOn && !d->fullScreen;
+        if (showAnim != d->animStrip->isVisible()) {
+            d->animStrip->setVisible(showAnim);
+            layoutWidgets();
+        }
+    } else {
+        if (d->selBar->isVisible()) d->selBar->hide();
+        if (d->animStrip->isVisible()) d->animStrip->hide();
     }
 }
 
@@ -753,7 +782,10 @@ void KisTouchShell::layoutWidgets()
     d->restoreBtn->setGeometry(w - TOP_BTN - 10, h - TOP_BTN - 10, TOP_BTN, TOP_BTN);
     d->touchModeBtn->setGeometry(w - TOP_BTN - 12, h - TOP_BTN - 60, TOP_BTN, TOP_BTN);
     d->gallery->setGeometry(0, 0, w, h);
-    d->selBar->setGeometry(8, h - BAR_H - 2 * SLIDER_H - 6 - 54, w - 16, 50);
+    const int stripY = h - BAR_H - 2 * SLIDER_H - 8 - KisTouchAnimationStrip::HEIGHT;
+    d->animStrip->setGeometry(6, stripY, w - 12, KisTouchAnimationStrip::HEIGHT);
+    const int selY = d->animStrip->isVisible() ? stripY - 54 : h - BAR_H - 2 * SLIDER_H - 6 - 54;
+    d->selBar->setGeometry(8, selY, w - 16, 50);
     d->scrim->setGeometry(0, 0, w, h - BAR_H);
     const int panelH = qMin(h - BAR_H - 60, qMax(320, h * 11 / 20));
     d->panel->setGeometry(0, h - BAR_H - panelH, w, panelH);
@@ -762,6 +794,7 @@ void KisTouchShell::layoutWidgets()
         wd->raise();
     }
     d->selBar->raise();
+    d->animStrip->raise();
     d->restoreBtn->raise();
     d->touchModeBtn->raise();
     d->scrim->raise();
