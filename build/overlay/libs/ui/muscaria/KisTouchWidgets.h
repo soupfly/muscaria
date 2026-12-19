@@ -91,6 +91,7 @@ inline const QHash<QString, QString> &iconPaths()
         {"focus", "M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"},
         {"speed", "M3 7h12M7 12h14M3 17h10"},
         {"lines", "M4 18c3-8 5-12 8-12s3 6 6 6 2-3 2-3M4 21h16"},
+        {"material", "M4 4h16v16H4zM4 12l8-8M4 20L20 4M12 20l8-8"},
         {"ruler", "M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"},
         {"rgb", "M9 4a5 5 0 100 10 5 5 0 000-10zM15 4a5 5 0 100 10 5 5 0 000-10zM12 10a5 5 0 100 10 5 5 0 000-10z"},
     };

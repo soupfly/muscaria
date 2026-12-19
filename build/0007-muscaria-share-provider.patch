@@ -1,0 +1,17 @@
+diff --git a/packaging/android/apk/flavors/debug/AndroidManifest.xml b/packaging/android/apk/flavors/debug/AndroidManifest.xml
+index 09a1a4b..2f27b7b 100644
+--- a/packaging/android/apk/flavors/debug/AndroidManifest.xml
++++ b/packaging/android/apk/flavors/debug/AndroidManifest.xml
+@@ -8,6 +8,12 @@
+             android:name="org.krita.android.MainActivity"
+             tools:replace="android:label"
+             android:label="Muscaria" />
++        <!-- Muscaria: hands exported pictures to other apps (the share sheet). -->
++        <provider
++            android:name="org.soupfly.muscaria.ShareProvider"
++            android:authorities="${applicationId}.share"
++            android:exported="false"
++            android:grantUriPermissions="true" />
+     </application>
+ 
+ </manifest>

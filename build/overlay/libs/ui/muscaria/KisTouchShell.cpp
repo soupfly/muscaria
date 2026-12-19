@@ -13,6 +13,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QDockWidget>
+#include <QFileInfo>
 #include <QFrame>
 #include <QGridLayout>
 #include <QGuiApplication>
@@ -27,6 +28,7 @@
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QScreen>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QSvgRenderer>
 #include <QTabBar>
@@ -34,6 +36,10 @@
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <QtMath>
+
+#ifdef Q_OS_ANDROID
+#include <QAndroidJniObject>
+#endif
 
 #include <klocalizedstring.h>
 #include <kactioncollection.h>
@@ -77,6 +83,7 @@
 #include "KisTouchColorPanel.h"
 #include "KisTouchFilterPanel.h"
 #include "KisTouchGenerators.h"
+#include "KisTouchMaterials.h"
 #include "KisTouchGallery.h"
 #include "KisTouchLayerPanel.h"
 
@@ -107,6 +114,7 @@ const QList<ToolInfo> &tools()
         {"KisToolSelectOutline", "lasso", "Lasso"},
         {"KisToolSelectContiguous", "wand", "Magic wand"},
         {"muscaria:frames", "frame", "Frames"},
+        {"muscaria:materials", "material", "Materials"},
     };
     return list;
 }
@@ -142,6 +150,7 @@ struct KisTouchShell::Private
     KisTouchLayerPanel *layerPanel {nullptr};
     KisTouchFilterPanel *filterPanel {nullptr};
     QHash<int, KisTouchGeneratorPanel *> generators;
+    KisTouchMaterialPanel *materialPanel {nullptr};
     std::function<void(KisTouchGeneratorPanel::Kind, TouchButton *)> showGenerator;
     PaintedWidget *selBar {nullptr};
     bool selectionShown {false};
@@ -340,6 +349,14 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                 tile->setMinimumSize(72, 76);
                 tile->setProperty("toolId", QString(t.id));
                 connect(tile, &QAbstractButton::clicked, this, [this, t]() {
+                    if (QString(t.id) == "muscaria:materials") {
+                        if (!d->materialPanel) {
+                            d->materialPanel = new KisTouchMaterialPanel(d->vm());
+                            d->materialPanel->closePanel = [this]() { hidePanel(); };
+                        }
+                        showPanel(d->materialPanel, i18n("Materials"), d->toolBtn);
+                        return;
+                    }
                     if (QString(t.id) == "muscaria:frames") {
                         d->showGenerator(KisTouchGeneratorPanel::Frames, d->toolBtn);
                         return;
@@ -464,6 +481,9 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         menu.addAction(i18n("Save"), [this]() { save(); });
         menu.addAction(i18n("Save as…"), [this]() { d->trigger("file_save_as"); });
         menu.addAction(i18n("Export as PNG or JPEG…"), [this]() { d->trigger("file_export_file"); });
+#ifdef Q_OS_ANDROID
+        menu.addAction(i18n("Share…"), [this]() { share(); });
+#endif
         menu.addSeparator();
         menu.addAction(i18n("Close without saving…"), [this]() { d->trigger("file_close"); });
         menu.addSeparator();
@@ -577,6 +597,7 @@ KisTouchShell::~KisTouchShell()
     if (d->colorPanel && !d->colorPanel->parent()) delete d->colorPanel;
     if (d->layerPanel && !d->layerPanel->parent()) delete d->layerPanel;
     if (d->filterPanel && !d->filterPanel->parent()) delete d->filterPanel;
+    if (d->materialPanel && !d->materialPanel->parent()) delete d->materialPanel;
     for (KisTouchGeneratorPanel *g : d->generators) {
         if (!g->parent()) delete g;
     }
@@ -750,6 +771,30 @@ void KisTouchShell::updateToolIcons()
     d->toolBtn->setIconName(icon);
     const bool erasing = d->provider()->eraserMode() && active == "KritaShape/KisToolBrush";
     d->brushEraserBtn->setIconName(erasing ? "eraser" : "brush");
+}
+
+void KisTouchShell::share()
+{
+#ifdef Q_OS_ANDROID
+    KisImageSP image = d->vm()->image().toStrongRef();
+    if (!image || !d->hasView()) return;
+    image->waitForDone();
+    // The whole picture as it looks, saved as a PNG, then handed to Android's share sheet
+    // by our ShareProvider (packaging/android/apk/src/org/soupfly/muscaria).
+    const QImage picture = image->projection()->convertToQImage(KoColorSpaceRegistry::instance()->rgb8()->profile(), image->bounds());
+    if (picture.isNull()) return;
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/muscaria-share.png";
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    if (!picture.save(path, "PNG")) return;
+    const QString docPath = d->mw->activeView()->document()->path();
+    QString name = docPath.isEmpty() ? QString("Muscaria") : QFileInfo(docPath).completeBaseName();
+    name.replace('/', '-');
+    QAndroidJniObject::callStaticMethod<void>("org/soupfly/muscaria/ShareProvider", "share",
+                                              "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+                                              QAndroidJniObject::fromString(path).object<jstring>(),
+                                              QAndroidJniObject::fromString(name + ".png").object<jstring>(),
+                                              QAndroidJniObject::fromString(i18n("Share")).object<jstring>());
+#endif
 }
 
 void KisTouchShell::addRuler(const QString &id)

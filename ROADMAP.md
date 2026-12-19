@@ -264,7 +264,12 @@ preview and one undo step):
 - [x] Ruler button in the top row: straight line, parallel lines, circle or ellipse,
       circles round a centre, lines to a point, mirror left/right and top/bottom, move the
       handles, remove all; adding one turns on the brush's snapping (Krita's assistants)
-- [ ] 5b: materials, fonts, share sheet
+- [x] Materials ("Materials" in the tools panel, `KisTouchMaterials.cpp`): 9 screen tones,
+      9 patterns and 3 paper textures, all drawn by our own code, with size and angle;
+      a tap fills the selection, or the whole canvas, on a new layer in the current colour
+- [x] Share sheet: "Share…" in the back menu sends the whole picture as a PNG to any app,
+      through our ShareProvider (`packaging/android/apk/src/org/soupfly/muscaria`, patch 0007)
+- [ ] Fonts: bundle OFL fonts and make the text tool usable by touch
 - [ ] 5c: animation strip, timelapse export
 
 ### Phase 6 — Tablets, speed and release
