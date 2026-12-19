@@ -31,6 +31,9 @@
 #include <KisResourceLocator.h>
 #include <KoStore.h>
 #include <kis_config.h>
+#ifdef Q_OS_ANDROID
+#include <KisAndroidScaling.h>
+#endif
 
 #include "KisTouchWidgets.h"
 
@@ -280,6 +283,13 @@ KisTouchGallery::KisTouchGallery(QWidget *parent)
         QMenu menu(this);
         menu.setStyleSheet(MENU_STYLE);
         KAcceleratorManager::setNoAccel(&menu);
+#ifdef Q_OS_ANDROID
+        if (KisAndroidScaling *scaling = KisAndroidScaling::instance()) {
+            if (scaling->isSupported()) {
+                menu.addAction(i18n("Interface size…"), [scaling]() { scaling->showDialog(); });
+            }
+        }
+#endif
         menu.addAction(i18n("Settings"), [this]() { if (settings) settings(); });
         menu.addAction(i18n("Advanced mode (Krita's desktop window)"), [this]() { if (advancedMode) advancedMode(); });
         menu.exec(gear->mapToGlobal(QPoint(gear->width() - menu.sizeHint().width(), gear->height())));

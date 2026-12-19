@@ -44,6 +44,7 @@
 #include <QtMath>
 
 #ifdef Q_OS_ANDROID
+#include <KisAndroidScaling.h>
 #include <QAndroidJniEnvironment>
 #include <QAndroidJniObject>
 #endif
@@ -585,6 +586,14 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                 a->setChecked(i == mode);
             }
         }
+#ifdef Q_OS_ANDROID
+        if (KisAndroidScaling *scaling = KisAndroidScaling::instance()) {
+            if (scaling->isSupported()) {
+                // Krita's own slider: everything, text included, grows or shrinks live.
+                menu.addAction(i18n("Interface size…"), [scaling]() { scaling->showDialog(); });
+            }
+        }
+#endif
         menu.addAction(i18n("Settings"), [this]() { d->trigger("options_configure"); });
         menu.addAction(i18n("Advanced mode (Krita's desktop window)"), [this]() { setActive(false); });
         b->setOpen(true);
