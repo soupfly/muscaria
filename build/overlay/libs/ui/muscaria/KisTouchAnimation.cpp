@@ -10,6 +10,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPointer>
 #include <QTimer>
 
 #include <KAcceleratorManager>
@@ -110,6 +111,7 @@ struct KisTouchAnimationStrip::Private
     KisNodeSP layer;
     QList<int> keys;
     int current {0};
+    QPointer<KisFrameDisplayProxy> watchedProxy;
     int length {1};
     bool playing {false};
     bool onion {false};
@@ -281,6 +283,27 @@ struct KisTouchAnimationStrip::Private
     }
 };
 
+void KisTouchAnimationStrip::watchDisplay()
+{
+    // While playing, move the highlight the moment a new frame is shown, instead of on the
+    // next tick, so it never trails the canvas.
+    KisCanvas2 *canvas = d->vm ? d->vm->canvasBase() : nullptr;
+    KisFrameDisplayProxy *proxy = canvas && canvas->animationState() ? canvas->animationState()->displayProxy() : nullptr;
+    if (proxy == d->watchedProxy) return;
+    if (d->watchedProxy) disconnect(d->watchedProxy, nullptr, this, nullptr);
+    d->watchedProxy = proxy;
+    if (!proxy) return;
+    connect(proxy, &KisFrameDisplayProxy::sigFrameDisplayRefreshed, this, [this]() {
+        if (!d->watchedProxy || !d->isPlaying()) return;
+        // Emitted just after a frame's picture went to the canvas, so this is that frame.
+        const int now = d->watchedProxy->activeFrame();
+        if (now == d->current) return;
+        d->current = now;
+        d->keepCurrentInView(width());
+        repaint();
+    });
+}
+
 KisTouchAnimationStrip::KisTouchAnimationStrip(KisViewManager *viewManager, QWidget *parent)
     : QWidget(parent)
     , d(new Private)
@@ -290,6 +313,7 @@ KisTouchAnimationStrip::KisTouchAnimationStrip(KisViewManager *viewManager, QWid
     d->tick = new QTimer(this);
     d->tick->setInterval(150);
     connect(d->tick, &QTimer::timeout, this, [this]() {
+        watchDisplay();
         const bool changed = d->poll();
         // The frame being drawn on gets a fresh picture about once a second.
         if (++d->ticks % 7 == 0 && !d->playing) d->thumbs.remove(d->current);

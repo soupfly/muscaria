@@ -32,6 +32,8 @@ protected:
     void hideEvent(QHideEvent *e) override;
 
 private:
+    void watchDisplay();
+
     struct Private;
     Private *const d;
 };
