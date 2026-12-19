@@ -41,6 +41,9 @@ Status key:
 | Phone and tablet layouts | New | One shell, two breakpoints |
 | Fullscreen / hide UI | Built in | Canvas-only mode |
 | Reference window (floating photo) | Adapt | Krita reference images; needs a floating touch panel |
+| Gallery folders, reordering, trash for deleted artworks | New | Local only, in the gallery screen |
+| Grid and comic print guides (bleed, trim) on the canvas | Adapt | Krita grid and guides; touch settings needed |
+| Stylus hover crosshair, palm-rejection settings | Adapt | Krita pen settings; touch panel needed |
 
 ### Brushes
 | Feature | Status | Notes |
@@ -72,6 +75,12 @@ Status key:
 | Symmetry rulers (mirror, kaleidoscope, rotation) | Built in | Krita multibrush / mirror tools |
 | Frame divider (comic panels) | New | Krita's comics manager is a Python plugin, not on Android; write a panel tool in C++ |
 | Canvas flip and rotate | Built in | |
+| Speech bubbles, arrows, rounded rectangle, Bézier curve, polyline | Adapt | Krita has Bézier and polyline tools; bubbles and arrows are new shapes |
+| Array rulers (repeat a stroke in a row or in perspective) | New | Krita's multibrush copies strokes, but not in a row or in perspective |
+| Surrounding fill and eraser, eraser bucket | Adapt | Krita fill with "fill outside" and erase mode |
+| Copy pen, lasso eraser | Adapt | Krita clone brush; lasso fill in erase mode |
+| Select by colour range, grow and shrink selection | Built in | Touch controls needed |
+| Vector layer and vector tool | Adapt | Krita vector layers; touch editing is new |
 
 ### Layers
 | Feature | Status | Notes |
@@ -83,6 +92,7 @@ Status key:
 | Layer folders | Built in | |
 | Layer opacity | Built in | |
 | Import photo as layer, camera | Adapt | Android picker; Krita Android can already import |
+| Adjustment layers (filters that stay editable) | Adapt | Krita filter layers and filter masks; touch UI needed |
 | Line extraction (photo/sketch to clean lines) | Adapt | Chain of Krita filters (desaturate, levels, colour-to-alpha) as one action |
 | Layer limit by memory | New | Show a warning before memory runs out, not a crash |
 
@@ -96,6 +106,8 @@ Status key:
 | Focus lines and speed lines (manga) | New | Small generator in C++ |
 | Chromatic aberration, posterize, others | Adapt / Built in | Some exist, some to write |
 | Filter as a brush (paint a filter on) | Adapt | Krita filter brush engine |
+| More of Krita's filters and layer styles in the panel (stroke, glow, bevel, drop shadow, pixelate, unsharp mask, distortions) | Built in | Add them to the touch filter list |
+| New effect filters: god rays, glitch, retro game, chrome, bloom, cross filter, stained glass, extrude, anime/manga background, rain, QR code | New | Small generators or filter chains in C++ |
 
 ### Colour
 | Feature | Status | Notes |
@@ -113,6 +125,8 @@ Status key:
 | Simple animation (frames, onion skin) | Built in | Krita's timeline is fuller than ibis's; a simplified frame strip is new |
 | Export PNG, transparent PNG, JPG, PSD | Built in | |
 | Share to other apps (Android share sheet) | Adapt | Krita Android saves through Android's file picker; share intent is new |
+| PSD import and export from the touch screens | Built in | Krita supports PSD; add it to the back menu |
+| Animation video mode with audio tracks | Adapt | Krita's timeline can import audio; the strip needs it |
 | Native file format | Built in | .kra (opening ibis .ipv files: not planned, closed format) |
 
 ### Not planned
@@ -121,7 +135,8 @@ Status key:
 | Online gallery, accounts, uploading, cloud sync | Needs servers; out of scope |
 | Ads, subscriptions, reward videos | Not wanted |
 | ibis materials, brushes, fonts, icons | Not ours to copy |
-| AI features | Need online models; not wanted |
+| AI features (super-resolution, background removal, AI watercolour, AI disturbance) | Need online models; not wanted |
+| 3D materials and 3D layers | Krita has no 3D engine; too big for now |
 | Opening .ipv files | Closed format |
 
 ---
@@ -364,6 +379,44 @@ gap. As always: our own brushes, names, tips and thumbnails, nothing taken from 
       export your custom brushes as a bundle.
 - [ ] 7h. Test pass on the A15: every brush drawn with a finger, picker speed, and the
       favourites and recent lists surviving a restart.
+
+### Phase 8 — More of ibis Paint X's features
+From a look at ibis Paint X's help pages and App Store listing (2026-12-19). ibis Premium costs
+$2.99 a month or $27.99 a year; much of what it unlocks (tone curve, gradient map, levels,
+adjustment layers, CMYK export, several palettes, custom shortcuts, canvas background colour,
+animations of any size, audio) is free in Krita, so Muscaria only needs touch controls for
+those. Cloud storage, the online gallery, rankings, AI features, 3D materials, ads and paid
+extras stay out of scope. Everything is free and works offline.
+
+- [ ] 8a. Layers: adjustment layers (Krita filter layers and filter masks, editable later) and
+      vector layers with a touch vector tool (move points, change width and colour). Both
+      added from the layer panel's + menu.
+- [ ] 8b. Shapes: speech bubbles (round, cloud, spiky, with a tail you drag), thin and thick
+      arrows, rounded rectangle, Bézier curve and polyline, in the Shapes tool panel.
+- [ ] 8c. Fill and erase tools: surrounding fill and surrounding eraser, an eraser bucket,
+      copy pen (Krita clone brush) and lasso eraser.
+- [ ] 8d. Selection: select by colour range, grow and shrink the selection, and a selection
+      layer you can paint on (Krita's local selection mask). Added to the selection bar.
+- [ ] 8e. Array rulers: repeat a stroke in a row, a grid, or along a perspective line, as a
+      new ruler type beside the 5a rulers.
+- [ ] 8f. Filters, part 1: add Krita's own filters and layer styles that the panel doesn't
+      show yet (stroke, outer and inner glow, bevel, drop shadow, satin, pixelate, unsharp
+      mask, fisheye, twirl, polar coordinates, ripple).
+- [ ] 8g. Filters, part 2: new effect filters written for Muscaria: god rays, glitch, retro
+      game (palette + pixels), chrome, bloom, cross filter (star glints), stained glass,
+      extrude, anime and manga background, rain, QR code.
+- [ ] 8h. Canvas aids: a grid on the canvas, comic print guides (bleed and trim lines for
+      the comic page size), canvas papers (paper textures shown under the drawing), and the
+      reference window from the features list.
+- [ ] 8i. Gallery: folders, reordering by drag, and a trash that keeps deleted artworks for
+      30 days.
+- [ ] 8j. Files: PSD import and export from the back menu and the gallery, and moving all
+      artworks to a new phone (export and import a zip of the artworks folder).
+- [ ] 8k. Animation: video mode (frames that last several beats) and an audio track, using
+      Krita's timeline audio.
+- [ ] 8l. Stylus: crosshair when the pen hovers, palm-rejection and pen-only settings, and a
+      list of gestures and shortcuts in Settings.
+- [ ] 8m. Test pass on the A15 for everything above.
 
 ## Open questions
 - Which tablet will we test on?
