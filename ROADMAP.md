@@ -347,6 +347,7 @@ gap. As always: our own brushes, names, tips and thumbnails, nothing taken from 
       - stroke previews rendered once and cached, so the panel opens fast.
       Done 2026-12-19. The › opens Krita's brush editor until 7b; Back closes it. Krita's
       "a) " name prefixes are hidden, and its "My Favorites" tag is left out of the rail.
+      Its ibis comparison check (V7a, below) hasn't run yet.
 - [ ] 7b. Simple brush settings behind the ›, on a few tabs:
       - Basic: size, opacity, start and end taper;
       - Shape: tip, spacing, angle, follow the stroke, hardness;
@@ -382,7 +383,7 @@ gap. As always: our own brushes, names, tips and thumbnails, nothing taken from 
 - [ ] 7g. Import and export: open a `.bundle` or `.kpp` from Files or the share sheet, and
       export your custom brushes as a bundle.
 - [ ] 7h. Test pass on the A15: every brush drawn with a finger, picker speed, and the
-      favourites and recent lists surviving a restart.
+      favourites and recent lists surviving a restart, plus the V7 ibis comparison checks.
 
 ### Phase 8 — More of ibis Paint X's features
 From a look at ibis Paint X's help pages and App Store listing (2026-12-19). ibis Premium costs
@@ -432,7 +433,97 @@ extras stay out of scope. Everything is free and works offline.
       Krita's timeline audio.
 - [ ] 8l. Stylus: crosshair when the pen hovers, palm-rejection and pen-only settings, and a
       list of gestures and shortcuts in Settings.
-- [ ] 8m. Test pass on the A15 for everything above.
+- [ ] 8m. Test pass on the A15 for everything above, plus the V8 ibis comparison checks.
+
+## ibis Paint X comparison checks (verifiers)
+Each phase 7 and 8 step is ticked only after its check below passes. A check does the same
+task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and compares them.
+
+**How a check runs**
+1. Write down the task, for example "pick a soft airbrush and set it to 30 px".
+2. Do the task in ibis, then in Muscaria, from the same starting screen (an open canvas).
+   Use the same finger or `adb shell input` taps in both.
+3. Record for each app:
+   - taps to finish;
+   - seconds to finish (for panels: from tap to the panel drawn);
+   - a screenshot of each important screen.
+4. Pass when:
+   - every part of the task can be done in Muscaria;
+   - Muscaria needs no more than ibis's taps + 1;
+   - Muscaria takes no more than 1.5× ibis's time (and never over 1 s for a panel to open);
+   - text and touch targets are at least as large as ibis's;
+   - the result on the canvas matches in kind (a filled area has no white rim, a bubble
+     has a tail, and so on).
+5. Note each check's result in this file: the date, the numbers for both apps, and any
+   gap. A gap gets fixed in the same step, or becomes a new roadmap item.
+
+**Rules**
+- Screenshots of ibis stay in `reference/` (it is in `.gitignore`). Never commit or publish
+  them; never copy ibis's icons, brushes, art or text into Muscaria.
+- Never tap ads, Premium, sign-in or the online gallery in ibis. For a Premium-only feature,
+  compare against ibis's help pages instead, and say so in the result.
+- Use ibis Paint X 14.1.8 (the version in `reference/ibis-14.1.8`) until it is updated on
+  purpose; write the version in each result.
+
+**Checks for phase 7**
+- [ ] V7a. Brush picker:
+      - open the brush list;
+      - find a brush by category, then by search ("pen");
+      - mark a favourite and find it again in Favourites;
+      - pick a recent brush;
+      - change size and opacity in the panel.
+      Also compare: rows per screen, how readable the previews and names are, the time to
+      open the list the first time and the second time, and whether the keyboard covers
+      search results.
+- [ ] V7b. Brush settings: change taper, spacing, angle-follows-stroke, jitter, texture and
+      pressure on one brush, save it as a new brush, then reset the original. Compare the
+      taps for each setting, and whether the preview updates as you drag.
+- [ ] V7c. Library: for each category in 7c, draw the same S-curve with ibis's closest brush
+      and ours, and put the screenshots side by side. Pass when each ibis category has at
+      least one Muscaria brush of the same kind (pencil, nib pen, watercolour that mixes,
+      and so on), and no Muscaria brush lags behind a finger on the A15.
+- [ ] V7d. Pattern brushes: chain, lace, stitches, stars and leaves drawn along a curve in
+      both apps. Pass when ours follow the curve without gaps or overlaps at the corners,
+      and mono tips take the current colour as ibis's do.
+- [ ] V7e. Outline brush: the same stroke over a coloured background and over an older
+      stroke in both apps. Pass when the outline stays round in tight turns, crossings join
+      the way ibis's do, and drawing keeps up with a fast finger.
+- [ ] V7f. Custom brush: make a brush from a photo and from a selection in both apps.
+      Compare the taps and how the tip looks (size, edges, the colour or mono choice).
+- [ ] V7g. Import and export: open a brush file from Files and from the share sheet, then
+      export a bundle. ibis uses its own format, so compare only the steps, not the files.
+- [ ] V7h. All of phase 7 again on a fresh install, after a restart, in one go.
+
+**Checks for phase 8**
+- [ ] V8a. Layers: add an adjustment layer (hue, then levels), edit it later, and hide it;
+      add a vector layer, draw, then move a point and change its width. Compare the taps and
+      whether the change shows while dragging.
+- [ ] V8b. Shapes: a round, a cloud and a spiky speech bubble with a dragged tail, a thick
+      arrow, a rounded rectangle and a Bézier curve. Compare the taps and how easy the tail
+      and handles are to grab with a finger.
+- [ ] V8c. Fill: on one line-art drawing (with soft edges and a few small gaps), fill five
+      closed areas, one gapped area and a group of areas with swipe-to-fill or a surrounding
+      fill, then erase one fill with the eraser bucket. Zoom to 400% on the edges. Pass when
+      Muscaria leaves no white rim and no leaks where ibis leaves none, with the same
+      settings found in the fill panel.
+- [ ] V8d. Selection: select a colour range, grow and shrink it by 5 px, and paint on the
+      selection layer. Compare the taps and the edge of the selection.
+- [ ] V8e. Array rulers: a row of fence posts, a grid of tiles and windows along a
+      perspective line. Pass when each repeat lands where ibis's does.
+- [ ] V8f-g. Filters: apply each new filter in both apps to the same picture where ibis has
+      one. Compare the taps, the preview speed while dragging a slider, and the time to apply
+      to a full canvas. Filters ibis has only in Premium are compared to its help pages.
+- [ ] V8h. Canvas aids: show the grid, the comic print guides and a paper texture, and open
+      the reference window. Check that the guides fit the comic page size in both apps.
+- [ ] V8i. Gallery: make a folder, move three artworks into it, reorder them by drag, delete
+      one and restore it from the trash. Compare the taps.
+- [ ] V8j. Files: export a layered drawing as PSD, open that PSD in the other app, and check
+      that layers, names, opacity, blend modes and hidden layers survive both ways.
+- [ ] V8k. Animation: a 12-frame animation with a frame held for 3 beats and an audio track,
+      exported as video. Compare the taps and that the sound stays in sync.
+- [ ] V8l. Stylus: if a stylus is at hand, check the hover crosshair, palm rejection and
+      pen-only drawing; otherwise compare the settings and gesture list screens.
+- [ ] V8m. All of phase 8 again in one go, with the results in this file.
 
 ## Open questions
 - Which tablet will we test on?
