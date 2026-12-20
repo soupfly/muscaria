@@ -842,7 +842,7 @@ void KisTouchShell::handleBack()
     } else if (QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
         dialog->reject();
     } else if (d->panel->isVisible()) {
-        hidePanel();
+        if (!(d->brushPanel && d->brushPanel->isVisible() && d->brushPanel->back())) hidePanel();
     } else if (!d->mw->activeView()) {
 #ifdef Q_OS_ANDROID
         // The gallery: leave the app, as Back does elsewhere.

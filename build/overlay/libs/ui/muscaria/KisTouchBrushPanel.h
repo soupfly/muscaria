@@ -24,8 +24,11 @@ public:
     KisTouchBrushPanel(KisViewManager *viewManager, QWidget *parent = nullptr);
     ~KisTouchBrushPanel() override;
 
-    /// The › on a row: the brush has been selected, show its settings.
+    /// More settings on the › page: Krita's full brush editor.
     std::function<void()> openSettings;
+
+    /// Back: from the settings page to the list. False when already at the list.
+    bool back();
 
     /// Re-reads the brush list and the current brush.
     void refresh();

@@ -389,15 +389,24 @@ gap. As always: our own brushes, names, tips and thumbnails, nothing taken from 
       - stroke previews rendered once and cached, so the panel opens fast.
       Done 2026-12-19. The › opens Krita's brush editor until 7b; Back closes it. Krita's
       "a) " name prefixes are hidden, and its "My Favorites" tag is left out of the rail.
-      Its ibis comparison check (V7a, below) hasn't run yet.
-- [ ] 7b. Simple brush settings behind the ›, on a few tabs:
-      - Basic: size, opacity, start and end taper;
-      - Shape: tip, spacing, angle, follow the stroke, hardness;
-      - Jitter and scatter: position, size, opacity, angle, count;
-      - Texture: pattern, scale, strength;
-      - Pressure and speed: what each one changes.
-      Each brush can be reset; a copy can be saved as a new brush. Krita's full editor stays
-      available as "More settings".
+      Its ibis comparison check (V7a, below) passed on 2026-12-20 after making the rows bigger.
+- [x] 7b. Simple brush settings behind the › (`KisTouchBrushSettings.cpp`), on four tabs:
+      - Basic: start taper, pressure → size, pressure → opacity, thinner when fast, fainter
+        when fast (size and opacity stay on the panel's sliders);
+      - Shape: round or square tip, hardness, roundness, angle, spacing, follow the stroke;
+      - Jitter: scatter, size, opacity, angle;
+      - Texture: on or off, pattern (Krita's patterns, with thumbnails), scale, strength.
+      Reset, Save, Save as new (a finger-sized name box) and More… (Krita's full editor).
+      Changes apply at once and the big preview redraws when a slider is let go. Back goes
+      from the settings to the list, then closes the panel.
+      How: Krita's option classes live in kritalibpaintop, which links to kritaui, so a small
+      bridge in that library (`plugins/paintops/libpaintop/muscaria/`, patch 0012) reads and
+      writes the options with them and kritaui calls it through `KisTouchBrushOptions`. A
+      brush changed here opens the same in Krita's editor.
+      Only the pixel and colour smudge engines get the tabs; other engines (mypaint, sketch,
+      spray, …) show a notice, size, opacity and More…. Not doable in Krita's engine: an end
+      taper (a stroke doesn't know where it will end); count, which only the spray engine has.
+      Picking a picture tip waits for 7f. Done 2026-12-20.
 - [ ] 7c. Grow the library to about 100 brushes in these categories (rough targets):
       - Pencils and sketching (10): hard, soft, mechanical, coloured, charcoal, chalk;
       - Inking pens (15): nib pens with different tapers, brush pens, fineliners, a rough
@@ -508,7 +517,7 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
   purpose; write the version in each result.
 
 **Checks for phase 7**
-- [ ] V7a. Brush picker:
+- [x] V7a. Brush picker:
       - open the brush list;
       - find a brush by category, then by search ("pen");
       - mark a favourite and find it again in Favourites;
@@ -517,9 +526,38 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
       Also compare: rows per screen, how readable the previews and names are, the time to
       open the list the first time and the second time, and whether the keyboard covers
       search results.
-- [ ] V7b. Brush settings: change taper, spacing, angle-follows-stroke, jitter, texture and
+      Result 2026-12-20 (ibis 14.1.8, A15): passes after one fix.
+      - Taps: open, Ink, pick, search, pick a result: ibis 6 (its first tap on a result
+        only closes the keyboard), Muscaria 5. Favourite: ibis + then Custom (2, and it
+        makes a copy), Muscaria ☆ then Favourites (2). Recent: ibis has none, Muscaria 2.
+      - Time to open the list (screen video, 60 fps): ibis 0.40 s with its slide-in;
+        Muscaria 0.18 s the first time, under 0.05 s after.
+      - Keyboard: both put the search box on the keyboard with the results above it.
+      - Size (gap, fixed): rows were 64 points with 13 px names, 24 px star and ›, against
+        ibis's 75-point rows, about 18 px names and 45-point round buttons. Now 80-point
+        rows, 17 px names and sizes, 44-point round ☆ and › buttons, 15 px rail labels;
+        about 4 rows on screen, as in ibis.
+      - Also fixed: sizes were missing on rows whose preview came from the cache.
+      - Left for 7c: Krita's "Ink" set holds two erasers, and the quick brushes (Basic-1
+        and its kind) show Krita's icon instead of a stroke. ibis jumps to a search result's
+        category after picking it; Muscaria stays on the results, which is fine.
+- [x] V7b. Brush settings: change taper, spacing, angle-follows-stroke, jitter, texture and
       pressure on one brush, save it as a new brush, then reset the original. Compare the
       taps for each setting, and whether the preview updates as you drag.
+      Result 2026-12-20 (ibis 14.1.8, A15; ibis's settings were only looked at, not changed):
+      passes after two fixes.
+      - Taps for one setting: ibis ›, tab, drag (3); Muscaria the same (3). Save as new:
+        Muscaria 2 (the button, then Save in the name box); Reset 1.
+      - Preview: ibis redraws while dragging; Muscaria when the slider is let go (a preview
+        drawn by Krita's engine takes about 0.1 s, too slow for every move).
+      - Tabs: ibis has Basic, Fade, Shape, Jitter, Type, Dynamic and Settings with long
+        scrolling pages; Muscaria's four tabs fit on the phone without scrolling.
+      - Fixed: labels were 15 px against ibis's larger text (now 17 px); ibis has Speed →
+        Opacity (now "Fainter when fast").
+      - Checked on the canvas: scatter, start taper, texture, square tip with follow stroke;
+        Reset brought the brush back; Save as new kept the copy and reset the original.
+      - Gaps left: ibis has end thickness and start/end opacity (Krita can't end-taper),
+        hue/colour jitter, and a tip picker on its Shape tab (for 7f).
 - [ ] V7c. Library: for each category in 7c, draw the same S-curve with ibis's closest brush
       and ours, and put the screenshots side by side. Pass when each ibis category has at
       least one Muscaria brush of the same kind (pencil, nib pen, watercolour that mixes,

@@ -53,17 +53,20 @@
 #include <strokes/KisFreehandStrokeInfo.h>
 #include <strokes/freehand_stroke.h>
 
+#include "KisTouchBrushSettings.h"
 #include "KisTouchWidgets.h"
 
 using namespace MuscariaTouch;
 
 namespace {
 
-const int ROW_H = 64;
+const int ROW_H = 80;      // ibis-sized rows (V7a: text and buttons as big as ibis's)
 const int RAIL_W = 100;
-const int RAIL_ROW_H = 46;
+const int RAIL_ROW_H = 52;
 const QSize ROW_PREVIEW(300, 40);   // logical pixels
-const int HEADER_H = 78;
+const int HEADER_H = 92;
+const int BTN = 44;       // the round star and › buttons (ibis: about 45)
+const int BTNS_W = 2 * BTN + 18;
 const QColor INK(0x1d, 0x1e, 0x21);
 const QColor ROW_BG(0xf4, 0xf4, 0xf6);
 const QColor ROW_CURRENT(0xcf, 0xdc, 0xfb);
@@ -123,101 +126,6 @@ void writeList(const char *key, const QStringList &list)
     KisConfig(false).writeEntry<QString>(key, list.join('\n'));
 }
 
-/// A list that scrolls by dragging and reports taps, in the gallery's way.
-class DragList : public QWidget
-{
-public:
-    std::function<int()> count;
-    std::function<int()> rowHeight;
-    std::function<void(QPainter &, int, const QRectF &, bool pressed)> paintRow;
-    std::function<void(int, const QPointF &)> tapped; // row, position inside the row
-    std::function<void(QPainter &, const QRect &)> paintEmpty;
-    QColor background;
-
-    explicit DragList(QWidget *parent) : QWidget(parent) {}
-
-    void scrollToRow(int row)
-    {
-        const int top = row * rowHeight();
-        if (top < m_scroll) m_scroll = top;
-        else if (top + rowHeight() > m_scroll + height()) m_scroll = top + rowHeight() - height();
-        clamp();
-        update();
-    }
-    void resetScroll() { m_scroll = 0; update(); }
-    QPair<int, int> visibleRows() const
-    {
-        const int h = rowHeight();
-        return qMakePair(m_scroll / h, qMin(count() - 1, (m_scroll + height()) / h));
-    }
-
-protected:
-    int total() const { return count() * rowHeight(); }
-    void clamp() { m_scroll = qBound(0, m_scroll, qMax(0, total() - height())); }
-
-    void paintEvent(QPaintEvent *) override
-    {
-        clamp();
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
-        p.setRenderHint(QPainter::SmoothPixmapTransform);
-        p.fillRect(rect(), background);
-        if (count() == 0) {
-            if (paintEmpty) paintEmpty(p, rect());
-            return;
-        }
-        const int h = rowHeight();
-        const QPair<int, int> rows = visibleRows();
-        for (int i = rows.first; i <= rows.second; ++i) {
-            const QRectF r(0, i * h - m_scroll, width(), h);
-            paintRow(p, i, r, i == m_pressRow && !m_moved);
-        }
-    }
-
-    int rowAt(const QPoint &pos) const
-    {
-        const int row = (pos.y() + m_scroll) / rowHeight();
-        return row >= 0 && row < count() ? row : -1;
-    }
-
-    void mousePressEvent(QMouseEvent *e) override
-    {
-        e->accept();
-        if (e->button() != Qt::LeftButton) return;
-        m_press = e->pos();
-        m_pressScroll = m_scroll;
-        m_moved = false;
-        m_pressRow = rowAt(e->pos());
-        update();
-    }
-    void mouseMoveEvent(QMouseEvent *e) override
-    {
-        e->accept();
-        if (m_moved || qAbs(e->pos().y() - m_press.y()) > 12) {
-            m_moved = true;
-            m_scroll = m_pressScroll - (e->pos().y() - m_press.y());
-            clamp();
-            update();
-        }
-    }
-    void mouseReleaseEvent(QMouseEvent *e) override
-    {
-        e->accept();
-        const int row = m_pressRow;
-        m_pressRow = -1;
-        update();
-        if (e->button() != Qt::LeftButton || m_moved || row < 0 || row != rowAt(e->pos())) return;
-        if (tapped) tapped(row, QPointF(e->pos().x(), e->pos().y() + m_scroll - row * rowHeight()));
-    }
-
-private:
-    QPoint m_press;
-    int m_pressScroll {0};
-    int m_scroll {0};
-    int m_pressRow {-1};
-    bool m_moved {false};
-};
-
 } // namespace
 
 struct KisTouchBrushPanel::Private
@@ -239,6 +147,12 @@ struct KisTouchBrushPanel::Private
     DragList *list {nullptr};
     TouchSlider *sizeSlider {nullptr};
     TouchSlider *opacitySlider {nullptr};
+    QWidget *body {nullptr};      // the rail and the rows
+    QWidget *searchRow {nullptr};
+    KisTouchBrushSettings *settings {nullptr}; // the › page, in place of the two above
+
+    void showSettings();
+    void showList();
 
     // Previews: drawn by the brushes themselves, one at a time, kept in memory and on disk.
     struct Job {
@@ -248,6 +162,7 @@ struct KisTouchBrushPanel::Private
     };
     QCache<QString, QImage> previews {16 * 1024}; // cost in KB
     QSet<QString> failed;
+    QHash<QString, qreal> sizes; // by preview key; the item list is rebuilt on every open
     QList<Job> queue;
     bool rendering {false};
     int serial {0};
@@ -409,7 +324,10 @@ const QImage *KisTouchBrushPanel::Private::rowPreview(int itemIndex)
 {
     const Item &it = items[itemIndex];
     const QString key = rowKey(it);
-    if (QImage *img = previews.object(key)) return img;
+    if (QImage *img = previews.object(key)) {
+        if (items[itemIndex].size <= 0) items[itemIndex].size = sizes.value(key);
+        return img;
+    }
     if (failed.contains(key)) return nullptr;
     const QString file = cacheDir() + "/" + key + ".png";
     if (QFileInfo::exists(file)) {
@@ -417,7 +335,18 @@ const QImage *KisTouchBrushPanel::Private::rowPreview(int itemIndex)
         if (!img.isNull()) {
             bool ok = false;
             const qreal size = img.text("size").toDouble(&ok);
-            if (ok) items[itemIndex].size = size;
+            if (ok) {
+                items[itemIndex].size = size;
+                sizes.insert(key, size);
+            } else if (KisPaintOpPresetSP preset = model->resourceForId(it.id).dynamicCast<KisPaintOpPreset>()) {
+                // A preview cached before sizes were kept with it: ask the brush, and keep it.
+                if (preset->settings()) {
+                    items[itemIndex].size = preset->settings()->paintOpSize();
+                    sizes.insert(key, items[itemIndex].size);
+                    img.setText("size", QString::number(items[itemIndex].size));
+                    img.save(file);
+                }
+            }
             QImage *copy = new QImage(img);
             previews.insert(key, copy, qMax(1, int(copy->sizeInBytes() / 1024)));
             return previews.object(key);
@@ -587,7 +516,10 @@ void KisTouchBrushPanel::Private::finish(const Job &job, const QImage &img, int 
         QDir().mkpath(cacheDir());
         QImage stored = img;
         for (const Item &it : items) {
-            if (it.id == job.id && it.size > 0) stored.setText("size", QString::number(it.size));
+            if (it.id == job.id && it.size > 0) {
+                stored.setText("size", QString::number(it.size));
+                sizes.insert(job.key, it.size);
+            }
         }
         stored.save(cacheDir() + "/" + job.key + ".png");
         QImage *copy = new QImage(img);
@@ -616,20 +548,20 @@ KisTouchBrushPanel::KisTouchBrushPanel(KisViewManager *viewManager, QWidget *par
         path.addRoundedRect(box, 8, 8);
         p.fillPath(path, Qt::white);
         QFont f = p.font();
-        f.setPixelSize(15);
+        f.setPixelSize(18);
         f.setBold(true);
         p.setFont(f);
         p.setPen(INK);
         p.drawText(box.adjusted(12, 4, -70, 0), Qt::AlignLeft | Qt::AlignTop,
                    p.fontMetrics().elidedText(d->headerName, Qt::ElideRight, int(box.width() - 82)));
         f.setBold(false);
-        f.setPixelSize(13);
+        f.setPixelSize(16);
         p.setFont(f);
         p.setPen(QColor(0x6a, 0x6c, 0x73));
         p.drawText(box.adjusted(0, 4, -12, 0), Qt::AlignRight | Qt::AlignTop,
                    QString::number(d->provider()->size(), 'f', d->provider()->size() < 10 ? 1 : 0) + " px");
         if (!d->headerImage.isNull()) {
-            const QRectF pic(box.left() + 2, box.top() + 22, box.width() - 4, box.height() - 24);
+            const QRectF pic(box.left() + 2, box.top() + 26, box.width() - 4, box.height() - 28);
             p.drawImage(pic, d->headerImage);
         }
     };
@@ -671,7 +603,7 @@ KisTouchBrushPanel::KisTouchBrushPanel(KisViewManager *viewManager, QWidget *par
             p.fillPath(path, current ? ACCENT : OPEN_BG);
         }
         QFont f = p.font();
-        f.setPixelSize(13);
+        f.setPixelSize(15);
         p.setFont(f);
         p.setPen(Qt::white);
         const QRectF text = r.adjusted(10, 2, -8, -2);
@@ -695,25 +627,26 @@ KisTouchBrushPanel::KisTouchBrushPanel(KisViewManager *viewManager, QWidget *par
     d->list->rowHeight = []() { return ROW_H; };
     d->list->paintRow = [this](QPainter &p, int row, const QRectF &r, bool pressed) {
         const int index = d->shown[row];
+        const QImage *img = d->rowPreview(index); // first: loading it fills in the size
         const Item &it = d->items[index];
         const bool current = it.name == d->currentName();
         p.fillRect(r, pressed ? ROW_CURRENT.darker(108) : current ? ROW_CURRENT : ROW_BG);
         p.fillRect(QRectF(r.left(), r.bottom() - 1, r.width(), 1), ROW_LINE);
 
         QFont f = p.font();
-        f.setPixelSize(13);
+        f.setPixelSize(17);
         p.setFont(f);
         p.setPen(INK);
-        const qreal right = r.right() - 76; // star and › live past here
-        p.drawText(QRectF(r.left() + 12, r.top() + 3, right - r.left() - 60, 18), Qt::AlignLeft | Qt::AlignVCenter,
-                   p.fontMetrics().elidedText(it.label, Qt::ElideRight, int(right - r.left() - 60)));
+        const qreal right = r.right() - BTNS_W; // star and › live past here
+        p.drawText(QRectF(r.left() + 12, r.top() + 4, right - r.left() - 70, 24), Qt::AlignLeft | Qt::AlignVCenter,
+                   p.fontMetrics().elidedText(it.label, Qt::ElideRight, int(right - r.left() - 70)));
         if (it.size > 0) {
-            p.setPen(QColor(0x6a, 0x6c, 0x73));
-            p.drawText(QRectF(right - 56, r.top() + 3, 52, 18), Qt::AlignRight | Qt::AlignVCenter,
+            p.setPen(QColor(0x55, 0x57, 0x5e));
+            p.drawText(QRectF(right - 62, r.top() + 4, 56, 24), Qt::AlignRight | Qt::AlignVCenter,
                        QString::number(it.size, 'f', it.size < 10 ? 1 : 0));
         }
-        const QRectF pic(r.left() + 8, r.top() + 21, right - r.left() - 12, r.height() - 24);
-        if (const QImage *img = d->rowPreview(index)) {
+        const QRectF pic(r.left() + 8, r.top() + 29, right - r.left() - 14, r.height() - 33);
+        if (img) {
             const QSizeF s = QSizeF(img->size()).scaled(pic.size(), Qt::KeepAspectRatio);
             p.drawImage(QRectF(pic.left(), pic.center().y() - s.height() / 2, s.width(), s.height()), *img);
         } else {
@@ -721,11 +654,25 @@ KisTouchBrushPanel::KisTouchBrushPanel(KisViewManager *viewManager, QWidget *par
             p.drawLine(QPointF(pic.left() + 10, pic.center().y()), QPointF(pic.right() - 10, pic.center().y()));
         }
 
+        // Two round buttons, as large as ibis's: the star, then ›.
         const qreal dpr = d->dpr();
-        const QRectF star(r.right() - 74, r.top(), 36, r.height());
+        auto button = [&](const QPointF &c) {
+            p.save();
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setPen(QPen(QColor(0xa9, 0xab, 0xb2), 1.5));
+            p.setBrush(Qt::white);
+            p.drawEllipse(c, BTN / 2.0, BTN / 2.0);
+            p.restore();
+        };
+        const QPointF starC(r.right() - BTNS_W + 6 + BTN / 2.0, r.center().y());
+        const QPointF moreC(r.right() - 6 - BTN / 2.0, r.center().y());
+        button(starC);
+        button(moreC);
         if (d->favourites.contains(it.name)) {
             p.save();
-            p.translate(star.center().x() - 12, star.center().y() - 12);
+            p.setRenderHint(QPainter::Antialiasing);
+            p.translate(starC.x() - 13, starC.y() - 13);
+            p.scale(26 / 24.0, 26 / 24.0);
             QPainterPath path;
             path.moveTo(12, 3);
             const QList<QPointF> pts = {{14.7, 8.6}, {20.8, 9.4}, {16.4, 13.7}, {17.4, 19.8}, {12, 17}, {6.6, 19.8}, {7.6, 13.7}, {3.2, 9.4}, {9.3, 8.6}};
@@ -734,10 +681,9 @@ KisTouchBrushPanel::KisTouchBrushPanel(KisViewManager *viewManager, QWidget *par
             p.fillPath(path, STAR);
             p.restore();
         } else {
-            p.drawPixmap(QPointF(star.center().x() - 12, star.center().y() - 12), iconPixmap("star", 24, dpr, QColor(0x8a, 0x8c, 0x93)));
+            p.drawPixmap(QPointF(starC.x() - 13, starC.y() - 13), iconPixmap("star", 26, dpr, QColor(0x6a, 0x6c, 0x73)));
         }
-        const QRectF more(r.right() - 38, r.top(), 36, r.height());
-        p.drawPixmap(QPointF(more.center().x() - 12, more.center().y() - 12), iconPixmap("next", 24, dpr, QColor(0x5a, 0x5c, 0x63)));
+        p.drawPixmap(QPointF(moreC.x() - 13, moreC.y() - 13), iconPixmap("next", 26, dpr, INK));
     };
     d->list->paintEmpty = [this](QPainter &p, const QRect &r) {
         QFont f = p.font();
@@ -754,11 +700,12 @@ KisTouchBrushPanel::KisTouchBrushPanel(KisViewManager *viewManager, QWidget *par
     d->list->tapped = [this](int row, const QPointF &pos) {
         const int index = d->shown[row];
         const qreal w = d->list->width();
-        if (pos.x() > w - 76 && pos.x() <= w - 38) {
+        const qreal split = w - 6 - BTN - 3; // between the two buttons
+        if (pos.x() > w - BTNS_W && pos.x() <= split) {
             d->toggleFavourite(index);
-        } else if (pos.x() > w - 38) {
+        } else if (pos.x() > split) {
             d->select(index);
-            if (openSettings) openSettings();
+            d->showSettings();
         } else {
             d->select(index);
         }
@@ -770,6 +717,20 @@ KisTouchBrushPanel::KisTouchBrushPanel(KisViewManager *viewManager, QWidget *par
     bodyLayout->addWidget(d->list, 1);
     layout->addWidget(body, 1);
     layout->addWidget(searchRow);
+    d->body = body;
+    d->searchRow = searchRow;
+
+    d->settings = new KisTouchBrushSettings(viewManager, this);
+    d->settings->hide();
+    d->settings->back = [this]() { d->showList(); };
+    d->settings->changed = [this]() { d->requestHeader(); };
+    d->settings->moreSettings = [this]() { if (openSettings) openSettings(); };
+    d->settings->brushChanged = [this]() {
+        d->requestHeader();
+        d->sizeSlider->update();
+        d->opacitySlider->update();
+    };
+    layout->addWidget(d->settings, 1);
 
     // ---- size and opacity
     auto makeSlider = [this]() {
@@ -805,6 +766,31 @@ KisTouchBrushPanel::KisTouchBrushPanel(KisViewManager *viewManager, QWidget *par
     layout->addSpacing(4);
 }
 
+void KisTouchBrushPanel::Private::showSettings()
+{
+    body->hide();
+    searchRow->hide();
+    settings->reload();
+    settings->show();
+}
+
+void KisTouchBrushPanel::Private::showList()
+{
+    if (settings->isHidden()) return; // isVisible() is false while the whole panel is hidden
+    settings->hide();
+    body->show();
+    searchRow->show();
+    load(); // Save as new adds a brush
+    list->update();
+}
+
+bool KisTouchBrushPanel::back()
+{
+    if (d->settings->isHidden()) return false;
+    d->showList();
+    return true;
+}
+
 KisTouchBrushPanel::~KisTouchBrushPanel()
 {
     delete d;
@@ -829,4 +815,5 @@ void KisTouchBrushPanel::hideEvent(QHideEvent *e)
     QWidget::hideEvent(e);
     // Rows for later are asked for again when they are on screen.
     d->queue.clear();
+    d->showList(); // the next open starts at the list, as in ibis
 }

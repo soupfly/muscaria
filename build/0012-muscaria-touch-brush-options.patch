@@ -1,0 +1,15 @@
+diff --git a/plugins/paintops/libpaintop/CMakeLists.txt b/plugins/paintops/libpaintop/CMakeLists.txt
+index 2ea2922..f124345 100644
+--- a/plugins/paintops/libpaintop/CMakeLists.txt
++++ b/plugins/paintops/libpaintop/CMakeLists.txt
+@@ -131,6 +131,10 @@ ki18n_wrap_ui(kritalibpaintop_LIB_SRCS
+ 
+ )
+ 
++# Muscaria: the touch screens' simple brush settings (KisTouchBrushOptionsImpl.cpp)
++file(GLOB muscaria_paintop_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/muscaria/*.cpp)
++list(APPEND kritalibpaintop_LIB_SRCS ${muscaria_paintop_SRCS})
++
+ kis_add_library(kritalibpaintop SHARED ${kritalibpaintop_LIB_SRCS} )
+ generate_export_header(kritalibpaintop BASE_NAME kritapaintop EXPORT_MACRO_NAME PAINTOP_EXPORT)
+ 

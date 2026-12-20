@@ -361,6 +361,101 @@ const char *const START_BUTTON_STYLE =
     " border: 1px solid rgba(255,255,255,90); border-radius: 26px; padding: 14px; min-height: 24px; }"
     "QPushButton:pressed { background: rgba(255,255,255,70); }";
 
+/// A list that scrolls by dragging and reports taps, in the gallery's way.
+class DragList : public QWidget
+{
+public:
+    std::function<int()> count;
+    std::function<int()> rowHeight;
+    std::function<void(QPainter &, int, const QRectF &, bool pressed)> paintRow;
+    std::function<void(int, const QPointF &)> tapped; // row, position inside the row
+    std::function<void(QPainter &, const QRect &)> paintEmpty;
+    QColor background;
+
+    explicit DragList(QWidget *parent) : QWidget(parent) {}
+
+    void scrollToRow(int row)
+    {
+        const int top = row * rowHeight();
+        if (top < m_scroll) m_scroll = top;
+        else if (top + rowHeight() > m_scroll + height()) m_scroll = top + rowHeight() - height();
+        clamp();
+        update();
+    }
+    void resetScroll() { m_scroll = 0; update(); }
+    QPair<int, int> visibleRows() const
+    {
+        const int h = rowHeight();
+        return qMakePair(m_scroll / h, qMin(count() - 1, (m_scroll + height()) / h));
+    }
+
+protected:
+    int total() const { return count() * rowHeight(); }
+    void clamp() { m_scroll = qBound(0, m_scroll, qMax(0, total() - height())); }
+
+    void paintEvent(QPaintEvent *) override
+    {
+        clamp();
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        p.fillRect(rect(), background);
+        if (count() == 0) {
+            if (paintEmpty) paintEmpty(p, rect());
+            return;
+        }
+        const int h = rowHeight();
+        const QPair<int, int> rows = visibleRows();
+        for (int i = rows.first; i <= rows.second; ++i) {
+            const QRectF r(0, i * h - m_scroll, width(), h);
+            paintRow(p, i, r, i == m_pressRow && !m_moved);
+        }
+    }
+
+    int rowAt(const QPoint &pos) const
+    {
+        const int row = (pos.y() + m_scroll) / rowHeight();
+        return row >= 0 && row < count() ? row : -1;
+    }
+
+    void mousePressEvent(QMouseEvent *e) override
+    {
+        e->accept();
+        if (e->button() != Qt::LeftButton) return;
+        m_press = e->pos();
+        m_pressScroll = m_scroll;
+        m_moved = false;
+        m_pressRow = rowAt(e->pos());
+        update();
+    }
+    void mouseMoveEvent(QMouseEvent *e) override
+    {
+        e->accept();
+        if (m_moved || qAbs(e->pos().y() - m_press.y()) > 12) {
+            m_moved = true;
+            m_scroll = m_pressScroll - (e->pos().y() - m_press.y());
+            clamp();
+            update();
+        }
+    }
+    void mouseReleaseEvent(QMouseEvent *e) override
+    {
+        e->accept();
+        const int row = m_pressRow;
+        m_pressRow = -1;
+        update();
+        if (e->button() != Qt::LeftButton || m_moved || row < 0 || row != rowAt(e->pos())) return;
+        if (tapped) tapped(row, QPointF(e->pos().x(), e->pos().y() + m_scroll - row * rowHeight()));
+    }
+
+private:
+    QPoint m_press;
+    int m_pressScroll {0};
+    int m_scroll {0};
+    int m_pressRow {-1};
+    bool m_moved {false};
+};
+
 } // namespace MuscariaTouch
 
 #endif

@@ -1,0 +1,428 @@
+/*
+ *  SPDX-FileCopyrightText: 2026 Muscaria contributors
+ *
+ *  SPDX-License-Identifier: GPL-3.0-or-later
+ */
+#include "KisTouchBrushSettings.h"
+
+#include <QDialog>
+#include <QHBoxLayout>
+#include <QPushButton>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPointer>
+#include <QRegularExpression>
+#include <QStackedWidget>
+#include <QVBoxLayout>
+#include <QtMath>
+
+#include <klocalizedstring.h>
+
+#include <KisPaintOpPresetUpdateProxy.h>
+#include <KisResourceModel.h>
+#include <KisResourceTypes.h>
+#include <KisResourceUserOperations.h>
+#include <KisViewManager.h>
+#include <kis_canvas_resource_provider.h>
+#include <kis_paintop_box.h>
+#include <kis_paintop_preset.h>
+#include <kis_paintop_settings.h>
+
+#include "KisTouchBrushOptions.h"
+#include "KisTouchWidgets.h"
+
+using namespace MuscariaTouch;
+
+namespace {
+
+const int ROW = 44;
+const int LABEL_W = 132;
+
+QFont sized(QFont f, int px, bool bold = false)
+{
+    f.setPixelSize(px);
+    f.setBold(bold);
+    return f;
+}
+
+/// A row of equal, rounded choices: tabs, on/off, round/square.
+class ChoiceRow : public QWidget
+{
+public:
+    QStringList options;
+    std::function<int()> current;
+    std::function<void(int)> chosen;
+    bool momentary {false}; // buttons: only show the press
+
+    explicit ChoiceRow(QWidget *parent) : QWidget(parent) { setFixedHeight(ROW); }
+
+protected:
+    QRectF cell(int i) const
+    {
+        const qreal w = (width() - 4.0 * (options.size() - 1)) / qMax(1, int(options.size()));
+        return QRectF(i * (w + 4), 4, w, height() - 8);
+    }
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setFont(sized(font(), 15));
+        const int cur = current ? current() : -1;
+        for (int i = 0; i < options.size(); ++i) {
+            const QRectF r = cell(i);
+            QPainterPath path;
+            path.addRoundedRect(r, 8, 8);
+            const bool on = (!momentary && i == cur) || i == m_pressed;
+            p.fillPath(path, on ? ACCENT : QColor(0x5b, 0x5d, 0x63));
+            p.setPen(Qt::white);
+            p.drawText(r, Qt::AlignCenter, options[i]);
+        }
+    }
+    int at(const QPoint &pos) const
+    {
+        for (int i = 0; i < options.size(); ++i) {
+            if (cell(i).contains(pos)) return i;
+        }
+        return -1;
+    }
+    void mousePressEvent(QMouseEvent *e) override { m_pressed = at(e->pos()); update(); e->accept(); }
+    void mouseReleaseEvent(QMouseEvent *e) override
+    {
+        const int i = m_pressed;
+        m_pressed = -1;
+        update();
+        e->accept();
+        if (i >= 0 && i == at(e->pos()) && chosen) chosen(i);
+    }
+
+private:
+    int m_pressed {-1};
+};
+
+QWidget *labelled(const QString &text, QWidget *control, QWidget *parent)
+{
+    QWidget *row = new QWidget(parent);
+    row->setFixedHeight(ROW);
+    QHBoxLayout *l = new QHBoxLayout(row);
+    l->setContentsMargins(12, 0, 6, 0);
+    l->setSpacing(4);
+    QLabel *label = new QLabel(text, row);
+    label->setFont(sized(label->font(), 17)); // V7b: as large as ibis's labels
+    label->setStyleSheet("color: white;");
+    label->setFixedWidth(LABEL_W);
+    label->setWordWrap(true);
+    l->addWidget(label);
+    l->addWidget(control, 1);
+    return row;
+}
+
+/// A name box sized for a finger (Qt's input dialog is desktop-sized). Empty: cancelled.
+QString askName(QWidget *parent, const QString &title, const QString &suggestion)
+{
+    QDialog dlg(parent);
+    dlg.setWindowTitle(title);
+    dlg.setStyleSheet("QDialog { background: #46484d; }"
+                      "QLabel { color: white; font-size: 18px; }"
+                      "QLineEdit { background: #2c2e33; color: white; border: 1px solid #5b5d63;"
+                      " border-radius: 6px; padding: 8px 10px; font-size: 18px; min-height: 30px; }"
+                      "QPushButton { background: #5b5d63; color: white; border: none; border-radius: 8px;"
+                      " font-size: 17px; min-height: 44px; min-width: 110px; }"
+                      "QPushButton:default { background: #4859b5; }");
+    QVBoxLayout *l = new QVBoxLayout(&dlg);
+    l->setContentsMargins(18, 16, 18, 16);
+    l->setSpacing(14);
+    l->addWidget(new QLabel(title, &dlg));
+    QLineEdit *edit = new QLineEdit(suggestion, &dlg);
+    edit->selectAll();
+    l->addWidget(edit);
+    QHBoxLayout *buttons = new QHBoxLayout;
+    buttons->addStretch(1);
+    QPushButton *cancel = new QPushButton(i18n("Cancel"), &dlg);
+    QPushButton *ok = new QPushButton(i18n("Save"), &dlg);
+    ok->setDefault(true);
+    buttons->addWidget(cancel);
+    buttons->addWidget(ok);
+    l->addLayout(buttons);
+    QObject::connect(cancel, &QPushButton::clicked, &dlg, &QDialog::reject);
+    QObject::connect(ok, &QPushButton::clicked, &dlg, &QDialog::accept);
+    QObject::connect(edit, &QLineEdit::returnPressed, &dlg, &QDialog::accept);
+    dlg.setMinimumWidth(qMin(460, parent ? parent->width() - 32 : 460));
+    return dlg.exec() == QDialog::Accepted ? edit->text().trimmed() : QString();
+}
+
+} // namespace
+
+struct KisTouchBrushSettings::Private
+{
+    KisTouchBrushSettings *q {nullptr};
+    KisViewManager *vm {nullptr};
+    QVariantMap opts;
+    QStackedWidget *pages {nullptr};
+    ChoiceRow *tabs {nullptr};
+    QLabel *notice {nullptr};
+    QList<QWidget *> fullOnly; // hidden for engines without the simple options
+    QList<QWidget *> repaint;  // everything showing a value
+    KisResourceModel *patterns {nullptr};
+    DragList *patternList {nullptr};
+    int tab {0};
+
+    KisPaintOpPresetSP preset() const { return vm->canvasResourceProvider()->currentPreset(); }
+    bool full() const { return opts.value("full").toBool(); }
+    qreal num(const QString &key) const { return opts.value(key).toDouble(); }
+
+    void read()
+    {
+        KisPaintOpPresetSP p = preset();
+        opts = p && p->settings() ? KisTouchBrushOptions::read(p->settings()) : QVariantMap();
+    }
+    void apply(const QString &key, const QVariant &value)
+    {
+        KisPaintOpPresetSP p = preset();
+        if (!p || !p->settings()) return;
+        KisTouchBrushOptions::write(p->settings(), key, value);
+        p->setDirty(true);
+        if (QPointer<KisPaintOpPresetUpdateProxy> proxy = p->updateProxy()) proxy->notifySettingsChanged();
+        read();
+        for (QWidget *w : repaint) w->update();
+    }
+    void refreshAll()
+    {
+        read();
+        const bool f = full();
+        for (QWidget *w : fullOnly) w->setVisible(f);
+        notice->setVisible(!f);
+        tabs->setVisible(f);
+        if (!f) pages->setCurrentIndex(0);
+        for (QWidget *w : repaint) w->update();
+    }
+
+    /// A slider for one option key, with its own scale and label.
+    TouchSlider *slider(const QString &key, qreal lo, qreal hi, std::function<QString(qreal)> format,
+                        bool logScale = false, qreal stepBy = 0)
+    {
+        TouchSlider *s = new TouchSlider(q);
+        s->setFixedHeight(ROW);
+        s->value = [this, key]() { return num(key); };
+        s->setValue = [this, key, lo, hi](qreal v) { apply(key, qBound(lo, v, hi)); };
+        if (logScale) {
+            s->toT = [lo, hi](qreal v) { return qLn(qMax(lo, v) / lo) / qLn(hi / lo); };
+            s->fromT = [lo, hi](qreal t) { return lo * qPow(hi / lo, t); };
+        } else {
+            s->toT = [lo, hi](qreal v) { return (v - lo) / (hi - lo); };
+            s->fromT = [lo, hi](qreal t) { return lo + t * (hi - lo); };
+        }
+        const qreal by = stepBy > 0 ? stepBy : (hi - lo) / 100.0;
+        s->step = [by, logScale](qreal v, int dir) { return logScale ? v * (dir > 0 ? 1.1 : 1 / 1.1) : v + dir * by; };
+        s->format = format;
+        s->released = [this]() { if (q->changed) q->changed(); };
+        repaint << s;
+        return s;
+    }
+    ChoiceRow *choice(const QStringList &options, std::function<int()> current, std::function<void(int)> chosen)
+    {
+        ChoiceRow *c = new ChoiceRow(q);
+        c->options = options;
+        c->current = current;
+        c->chosen = [this, chosen](int i) {
+            chosen(i);
+            if (q->changed) q->changed();
+        };
+        repaint << c;
+        return c;
+    }
+};
+
+static QString percent(qreal v) { return QString::number(qRound(v * 100)) + "%"; }
+
+KisTouchBrushSettings::KisTouchBrushSettings(KisViewManager *viewManager, QWidget *parent)
+    : QWidget(parent), d(new Private)
+{
+    d->q = this;
+    d->vm = viewManager;
+
+    QVBoxLayout *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    // ---- ‹ and the tabs
+    QWidget *top = new QWidget(this);
+    QHBoxLayout *topLayout = new QHBoxLayout(top);
+    topLayout->setContentsMargins(8, 2, 8, 2);
+    topLayout->setSpacing(6);
+    ChoiceRow *backBtn = new ChoiceRow(top);
+    backBtn->options = QStringList(i18n("‹ Brushes"));
+    backBtn->momentary = true;
+    backBtn->setFixedWidth(104);
+    backBtn->chosen = [this](int) { if (back) back(); };
+    topLayout->addWidget(backBtn, 0, Qt::AlignLeft);
+    d->tabs = new ChoiceRow(top);
+    d->tabs->options = QStringList() << i18n("Basic") << i18n("Shape") << i18n("Jitter") << i18n("Texture");
+    d->tabs->current = [this]() { return d->tab; };
+    d->tabs->chosen = [this](int i) {
+        d->tab = i;
+        d->pages->setCurrentIndex(i);
+        d->tabs->update();
+    };
+    topLayout->addWidget(d->tabs, 1);
+    layout->addWidget(top);
+
+    d->pages = new QStackedWidget(this);
+    auto page = [this]() {
+        QWidget *w = new QWidget(d->pages);
+        QVBoxLayout *l = new QVBoxLayout(w);
+        l->setContentsMargins(0, 2, 0, 0);
+        l->setSpacing(0);
+        d->pages->addWidget(w);
+        return l;
+    };
+
+    // ---- Basic
+    {
+        QVBoxLayout *l = page();
+        d->notice = new QLabel(this);
+        d->notice->setWordWrap(true);
+        d->notice->setFont(sized(d->notice->font(), 15));
+        d->notice->setStyleSheet("color: white; padding: 14px;");
+        d->notice->setText(i18n("This kind of brush keeps its settings in Krita's full editor. "
+                                "Size and opacity are below; tap More… for the rest."));
+        l->addWidget(d->notice);
+        QWidget *rows[] = {
+            labelled(i18n("Start taper"), d->slider("taper", 0, 400, [](qreal v) -> QString {
+                return v < 1 ? i18n("off") : QString::number(qRound(v));
+            }, false, 5), this),
+            labelled(i18n("Pressure → size"), d->slider("sizePressure", 0, 1, percent), this),
+            labelled(i18n("Pressure → opacity"), d->slider("opacityPressure", 0, 1, percent), this),
+            labelled(i18n("Thinner when fast"), d->slider("speedSize", 0, 1, percent), this),
+            labelled(i18n("Fainter when fast"), d->slider("speedOpacity", 0, 1, percent), this),
+        };
+        for (QWidget *r : rows) {
+            l->addWidget(r);
+            d->fullOnly << r;
+        }
+        l->addStretch(1);
+    }
+
+    // ---- Shape
+    {
+        QVBoxLayout *l = page();
+        l->addWidget(labelled(i18n("Tip"), d->choice({i18n("Round"), i18n("Square"), i18n("Picture")},
+            [this]() { return d->opts.value("tip").toInt(); },
+            [this](int i) { if (i < 2) d->apply("tip", i); }), this));
+        l->addWidget(labelled(i18n("Hardness"), d->slider("hardness", 0, 1, percent), this));
+        l->addWidget(labelled(i18n("Roundness"), d->slider("roundness", 0.05, 1, percent), this));
+        l->addWidget(labelled(i18n("Angle"), d->slider("angle", 0, 180, [](qreal v) -> QString {
+            return QString::number(qRound(v)) + "°";
+        }, false, 5), this));
+        l->addWidget(labelled(i18n("Spacing"), d->slider("spacing", 0.01, 2, percent, true), this));
+        l->addWidget(labelled(i18n("Follow stroke"), d->choice({i18n("Off"), i18n("On")},
+            [this]() { return d->opts.value("followStroke").toBool() ? 1 : 0; },
+            [this](int i) { d->apply("followStroke", i == 1); }), this));
+        l->addStretch(1);
+    }
+
+    // ---- Jitter
+    {
+        QVBoxLayout *l = page();
+        l->addWidget(labelled(i18n("Scatter"), d->slider("scatter", 0, 1, percent), this));
+        l->addWidget(labelled(i18n("Size"), d->slider("sizeJitter", 0, 1, percent), this));
+        l->addWidget(labelled(i18n("Opacity"), d->slider("opacityJitter", 0, 1, percent), this));
+        l->addWidget(labelled(i18n("Angle"), d->slider("angleJitter", 0, 1, [](qreal v) -> QString {
+            return QString::number(qRound(v * 360)) + "°";
+        }), this));
+        l->addStretch(1);
+    }
+
+    // ---- Texture
+    {
+        QVBoxLayout *l = page();
+        l->addWidget(labelled(i18n("Texture"), d->choice({i18n("Off"), i18n("On")},
+            [this]() { return d->opts.value("texture").toBool() ? 1 : 0; },
+            [this](int i) {
+                // Turning it on with no pattern yet: take the first one.
+                if (i == 1 && d->opts.value("textureMd5").toString().isEmpty() && d->patterns->rowCount() > 0) {
+                    d->apply("textureMd5", d->patterns->index(0, 0).data(Qt::UserRole + KisAbstractResourceModel::MD5));
+                } else {
+                    d->apply("texture", i == 1);
+                }
+            }), this));
+        l->addWidget(labelled(i18n("Scale"), d->slider("textureScale", 0.1, 4, percent, true), this));
+        l->addWidget(labelled(i18n("Strength"), d->slider("textureStrength", 0, 1, percent), this));
+
+        d->patterns = new KisResourceModel(ResourceType::Patterns, this);
+        d->patternList = new DragList(this);
+        d->patternList->background = QColor(0x3b, 0x3d, 0x42);
+        d->patternList->count = [this]() { return d->patterns->rowCount(); };
+        d->patternList->rowHeight = []() { return 48; };
+        d->patternList->paintRow = [this](QPainter &p, int row, const QRectF &r, bool pressed) {
+            const QModelIndex idx = d->patterns->index(row, 0);
+            const bool current = d->opts.value("texture").toBool()
+                    && idx.data(Qt::UserRole + KisAbstractResourceModel::MD5).toString() == d->opts.value("textureMd5").toString();
+            if (current || pressed) p.fillRect(r, current ? ACCENT : OPEN_BG);
+            const QImage thumb = idx.data(Qt::UserRole + KisAbstractResourceModel::Thumbnail).value<QImage>();
+            const QRectF pic(r.left() + 12, r.top() + 5, 38, 38);
+            if (!thumb.isNull()) p.drawImage(pic, thumb);
+            p.setPen(Qt::white);
+            p.setFont(sized(p.font(), 15));
+            // "02b_rough-canvas.png" -> "rough canvas"
+            QString name = idx.data(Qt::UserRole + KisAbstractResourceModel::Name).toString();
+            name.remove(QRegularExpression("\\.(png|jpe?g|pat|bmp|gif)$", QRegularExpression::CaseInsensitiveOption));
+            name.remove(QRegularExpression("^\\d+[a-z]?_"));
+            name.replace('_', ' ').replace('-', ' ');
+            p.drawText(r.adjusted(62, 0, -10, 0), Qt::AlignVCenter | Qt::AlignLeft,
+                       p.fontMetrics().elidedText(name, Qt::ElideRight, int(r.width() - 72)));
+        };
+        d->patternList->tapped = [this](int row, const QPointF &) {
+            d->apply("textureMd5", d->patterns->index(row, 0).data(Qt::UserRole + KisAbstractResourceModel::MD5));
+            if (changed) changed();
+        };
+        d->repaint << d->patternList;
+        l->addWidget(d->patternList, 1);
+    }
+    layout->addWidget(d->pages, 1);
+
+    // ---- Reset, Save, Save as new, More settings
+    ChoiceRow *buttons = new ChoiceRow(this);
+    buttons->momentary = true;
+    buttons->options = QStringList() << i18n("Reset") << i18n("Save") << i18n("Save as new") << i18n("More…");
+    buttons->chosen = [this](int i) {
+        KisPaintOpPresetSP p = d->preset();
+        if (!p) return;
+        KisPaintopBox *box = d->vm->paintOpBox();
+        if (i == 0) {
+            QMetaObject::invokeMethod(box, "slotReloadPreset");
+        } else if (i == 1) {
+            if (KisResourceUserOperations::updateResourceWithUserInput(window(), p)) p->setDirty(false);
+        } else if (i == 2) {
+            QString label = p->name();
+            label.remove(QRegularExpression("^[a-z]\\) "));
+            const QString name = askName(window(), i18n("Name the new brush"), i18n("%1 copy", label));
+            if (name.isEmpty()) return;
+            KisPaintOpPresetSP copy = p->clone().dynamicCast<KisPaintOpPreset>();
+            copy->setName(name);
+            copy->setFilename(name + copy->defaultFileExtension());
+            if (!KisResourceUserOperations::addResourceWithUserInput(window(), copy)) return;
+            QMetaObject::invokeMethod(box, "slotReloadPreset"); // the original keeps its settings
+            box->resourceSelected(copy);
+        } else {
+            if (moreSettings) moreSettings();
+            return;
+        }
+        d->refreshAll();
+        if (brushChanged) brushChanged();
+    };
+    QWidget *buttonRow = new QWidget(this);
+    QHBoxLayout *bl = new QHBoxLayout(buttonRow);
+    bl->setContentsMargins(8, 0, 8, 0);
+    bl->addWidget(buttons);
+    layout->addWidget(buttonRow);
+}
+
+KisTouchBrushSettings::~KisTouchBrushSettings()
+{
+    delete d;
+}
+
+void KisTouchBrushSettings::reload()
+{
+    d->refreshAll();
+}
