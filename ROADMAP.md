@@ -15,7 +15,9 @@ engine, with an interface and workflow in the style of ibis Paint X.
 **Test devices**
 - Galaxy A15 (DoorCam phone): Android 16 (SDK 36), arm64-v8a, 1080×2340, about 1 GB free
   RAM while DoorCam runs. DoorCam may be stopped while testing.
-- Tablet: not chosen yet. The layout must also work at 1200×1920 and larger.
+- Tablet: not chosen yet. Until there is one, an Android tablet emulator on the Steam Deck
+  stands in (see "Tablet emulator on the Steam Deck" below). The layout must also work at
+  1200×1920 and larger.
 
 ---
 
@@ -326,6 +328,46 @@ tablet, public GitHub repo and release APK.
 
 ---
 
+### Tablet emulator on the Steam Deck
+No real tablet yet, so the tablet layout (phase 6) has only been tried by forcing Tablet on
+the phone. The Deck can run Google's Android emulator: its Zen 2 CPU has AMD-V, so the
+emulator gets KVM, and its 16 GB of RAM leave room for a 4 GB tablet. It runs without a
+window (`-no-window`) and is driven over adb from the laptop, the same way as the A15:
+installs, taps and screenshots. Do this before 7h, so phases 7 and 8 are tested on a tablet
+too.
+
+- [ ] T1. Check the Deck: `/dev/kvm` exists and the `deck` user can open it (else add a udev
+      rule or the `kvm` group, which survives SteamOS updates only if set up again by a
+      script), and there is about 15 GB free in `/home`.
+- [ ] T2. Install the Android command-line tools in `~/Android` on the Deck (user space,
+      nothing in the read-only system): `emulator`, `platform-tools`, and an Android 16
+      (API 36) x86_64 system image without Play Store, so no Google account is needed.
+- [ ] T3. Make two tablet devices (AVDs):
+      - 10-inch, 1200×1920 at 240 dpi (the roadmap's smallest tablet);
+      - 11-inch, 2560×1600 at 320 dpi (a large tablet).
+      4 GB RAM, 2 CPU cores and an 8 GB data disk each; landscape and portrait both tested.
+      Both made by a script, `build/emulator/make-avds.sh`, so they can be made again.
+- [ ] T4. Run the APK on them:
+      - our APK is arm64-v8a only; Android 11+ x86_64 images run arm64 apps through
+        Google's ARM translation, so try that first;
+      - if Krita is too slow or crashes under translation, add an x86_64 build to the
+        Deck build script and the GitHub workflow (Krita's own Android CI builds x86_64),
+        used only for the emulator and never released.
+- [ ] T5. A start and stop script, `build/emulator/tablet.sh start|stop|shot NAME`:
+      starts the emulator headless (`-no-window -no-audio -gpu swiftshader_indirect`, or
+      `host` if the Deck's GPU works), forwards adb to the laptop
+      (through an ssh tunnel to `steamdeck.local`), and keeps the
+      Deck awake while it runs. Never run it during an APK build: both together could run
+      out of memory.
+- [ ] T6. First tablet test pass: gallery, new canvas, every panel as a side sheet, the
+      brush picker (7a), the animation strip, rotate between landscape and portrait, the
+      interface size picked on first start, and the Back key. Write down what the emulator
+      can't show (pen pressure and hover, real speed) for when a real tablet is found.
+- [ ] T7. From then on, every phase 7 and 8 test pass (7h, 8m) and the ibis comparison
+      checks run on the A15 and on one tablet emulator. ibis Paint X is not installed on the
+      emulator (it would need the Play Store); tablet checks compare against the phone's
+      ibis and ibis's help pages.
+
 ### Phase 7 — Brushes
 Comparison with ibis Paint X 14.1.8 (2026-12-19): ibis has 428 brushes in a window with a
 category rail, a row per brush with a stroke preview, a big preview of the current brush, and
@@ -526,6 +568,6 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
 - [ ] V8m. All of phase 8 again in one go, with the results in this file.
 
 ## Open questions
-- Which tablet will we test on?
+- Which tablet will we test on? Until one is chosen, the emulator on the Deck (T1-T7).
 - Public or private GitHub repo during development? (Public is required once the APK is shared.)
 - Does Krita's Android build include Qt Quick and ffmpeg? Yes to both (checked in phase 1).
