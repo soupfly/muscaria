@@ -53,6 +53,7 @@
 #include <strokes/KisFreehandStrokeInfo.h>
 #include <strokes/freehand_stroke.h>
 
+#include "KisTouchBrushFiles.h"
 #include "KisTouchBrushSettings.h"
 #include "KisTouchWidgets.h"
 
@@ -88,7 +89,7 @@ struct Item {
 };
 
 struct Category {
-    QString key;   // "all", "fav", "recent" or "tag:<url>"
+    QString key;   // "all", "fav", "recent", "custom" or "tag:<url>"
     QString label;
 };
 
@@ -139,6 +140,7 @@ struct KisTouchBrushPanel::Private
     QString category;
     QString search;
     QStringList favourites;
+    QStringList custom;
     QStringList recent;
 
     QWidget *header {nullptr};
@@ -221,7 +223,8 @@ void KisTouchBrushPanel::Private::load()
         return QString::localeAwareCompare(a.label, b.label) < 0;
     });
 
-    categories = {{"all", i18n("All")}, {"fav", i18n("Favourites")}, {"recent", i18n("Recent")}};
+    categories = {{"all", i18n("All")}, {"fav", i18n("Favourites")}, {"recent", i18n("Recent")},
+                  {"custom", i18n("Custom")}, {"do:import", i18n("Import…")}, {"do:export", i18n("Export…")}};
     QStringList ours, theirs;
     for (auto it = tagNames.constBegin(); it != tagNames.constEnd(); ++it) {
         (it.key().startsWith("Muscaria", Qt::CaseInsensitive) ? ours : theirs) << it.key();
@@ -250,6 +253,8 @@ void KisTouchBrushPanel::Private::load()
 
     favourites = readList("MuscariaFavouriteBrushes");
     recent = readList("MuscariaRecentBrushes");
+    // Brushes made with Save as new or from a picture (KisTouchBrushSettings).
+    custom = readList("MuscariaCustomBrushes");
     if (category.isEmpty()) {
         category = KisConfig(true).readEntry<QString>("MuscariaBrushCategory", QString());
         bool known = false;
@@ -279,6 +284,7 @@ void KisTouchBrushPanel::Private::filter()
             const Item &it = items[i];
             if (category == "all"
                 || (category == "fav" && favourites.contains(it.name))
+                || (category == "custom" && custom.contains(it.name))
                 || (category.startsWith("tag:") && it.tags.contains(category.mid(4)))) {
                 shown << i;
             }
@@ -620,12 +626,25 @@ KisTouchBrushPanel::KisTouchBrushPanel(KisViewManager *viewManager, QWidget *par
         QFont f = p.font();
         f.setPixelSize(15);
         p.setFont(f);
-        p.setPen(Qt::white);
+        p.setPen(c.key.startsWith("do:") ? QColor(0xa8, 0xb6, 0xff) : QColor(Qt::white));
         const QRectF text = r.adjusted(10, 2, -8, -2);
         p.drawText(text, Qt::AlignVCenter | Qt::AlignLeft | Qt::TextWordWrap,
                    p.fontMetrics().elidedText(c.label, Qt::ElideRight, int(text.width() * 2 - 8)));
     };
     d->rail->tapped = [this](int i, const QPointF &) {
+        // Import… and Export… do something instead of showing a category.
+        if (d->categories[i].key == "do:import") {
+            QTimer::singleShot(0, this, [this]() {
+                KisTouchBrushFiles::importFromPicker(window());
+                d->category = "custom";
+                refresh();
+            });
+            return;
+        }
+        if (d->categories[i].key == "do:export") {
+            QTimer::singleShot(0, this, [this]() { KisTouchBrushFiles::exportCustom(window()); });
+            return;
+        }
         d->category = d->categories[i].key;
         KisConfig(false).writeEntry<QString>("MuscariaBrushCategory", d->category);
         if (!d->search.isEmpty()) {
@@ -708,6 +727,7 @@ KisTouchBrushPanel::KisTouchBrushPanel(KisViewManager *viewManager, QWidget *par
         QString text;
         if (!d->search.trimmed().isEmpty()) text = i18n("No brush is called that.");
         else if (d->category == "fav") text = i18n("No favourites yet.\nTap ☆ on a brush to add it here.");
+        else if (d->category == "custom") text = i18n("No brushes of your own yet.\nOpen a brush's settings and tap\nSave as new, or Shape → Picture.");
         else if (d->category == "recent") text = i18n("Brushes you pick show up here.");
         else text = i18n("No brushes here.");
         p.drawText(QRectF(r).adjusted(20, 0, -20, 0), Qt::AlignCenter | Qt::TextWordWrap, text);

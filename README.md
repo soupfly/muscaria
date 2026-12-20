@@ -26,7 +26,8 @@ to the button that opened them.
 
 What works: 120 brushes in twelve categories (pencils, inks, markers, airbrush, watercolour,
 paint, pastels, comic, outlines, patterns, stamps, blur and erase), including two-colour
-outline pens with stroke previews, search, favourites, recent and
+outline pens. Make your own brush from a photo or from the layer, and import or export
+brushes as Krita `.kpp` and `.bundle` files (from Files, the share sheet, or the brush panel) with stroke previews, search, favourites, recent and
 simple Basic/Shape/Jitter/Texture settings; eraser;
 smudge; blur; bucket (tolerance, reference layer, expand); eyedropper (button, tool, long press);
 move layer; stabilizer (real time or after, force fade); colour circle with HSB/RGB sliders, palette

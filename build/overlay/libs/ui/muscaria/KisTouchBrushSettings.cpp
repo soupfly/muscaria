@@ -5,7 +5,10 @@
  */
 #include "KisTouchBrushSettings.h"
 
+#include <QBuffer>
+#include <QButtonGroup>
 #include <QDialog>
+#include <QImageReader>
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QLabel>
@@ -13,12 +16,20 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QStackedWidget>
+#include <QDateTime>
+#include <QPainter>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QtMath>
 
 #include <klocalizedstring.h>
 
 #include <KoColor.h>
+#include <KoFileDialog.h>
+#include <kis_node.h>
+#include <kis_paint_device.h>
+#include <kis_painter.h>
+#include <kis_selection.h>
 #include <KisPaintOpPresetUpdateProxy.h>
 #include <KisResourceModel.h>
 #include <KisResourceTypes.h>
@@ -26,9 +37,11 @@
 #include <KisViewManager.h>
 #include <kis_canvas_resource_provider.h>
 #include <kis_paintop_box.h>
+#include <kis_config.h>
 #include <kis_paintop_preset.h>
 #include <kis_paintop_settings.h>
 
+#include "KisTouchBrushFiles.h"
 #include "KisTouchBrushOptions.h"
 #include "KisTouchWidgets.h"
 
@@ -151,6 +164,95 @@ QString askName(QWidget *parent, const QString &title, const QString &suggestion
     return dlg.exec() == QDialog::Accepted ? edit->text().trimmed() : QString();
 }
 
+/// The sheet for a brush from a picture: where the picture comes from, mono or colour,
+/// and a name. Returns false when cancelled.
+bool askPictureBrush(QWidget *parent, bool hasSelection, int *source, bool *colour, QString *name)
+{
+    QDialog dlg(parent);
+    dlg.setWindowTitle(i18n("Brush from a picture"));
+    dlg.setStyleSheet("QDialog { background: #46484d; }"
+                      "QLabel { color: white; font-size: 18px; }"
+                      "QLabel#hint { color: #c8cad0; font-size: 15px; }"
+                      "QLineEdit { background: #2c2e33; color: white; border: 1px solid #5b5d63;"
+                      " border-radius: 6px; padding: 8px 10px; font-size: 18px; min-height: 30px; }"
+                      "QPushButton { background: #5b5d63; color: white; border: none; border-radius: 8px;"
+                      " font-size: 17px; min-height: 44px; min-width: 110px; padding: 0 10px; }"
+                      "QPushButton:checked, QPushButton:default { background: #4859b5; }");
+    QVBoxLayout *l = new QVBoxLayout(&dlg);
+    l->setContentsMargins(18, 16, 18, 16);
+    l->setSpacing(12);
+    l->addWidget(new QLabel(i18n("Brush from a picture"), &dlg));
+    auto pair = [&](const QString &a, const QString &b, int current) {
+        QHBoxLayout *row = new QHBoxLayout;
+        QButtonGroup *g = new QButtonGroup(&dlg);
+        int i = 0;
+        for (const QString &t : {a, b}) {
+            QPushButton *btn = new QPushButton(t, &dlg);
+            btn->setCheckable(true);
+            btn->setChecked(i == current);
+            g->addButton(btn, i++);
+            row->addWidget(btn, 1);
+        }
+        l->addLayout(row);
+        return g;
+    };
+    QButtonGroup *from = pair(i18n("A photo"), hasSelection ? i18n("The selection") : i18n("This layer"), 0);
+    QButtonGroup *kind = pair(i18n("Brush colour"), i18n("Its own colours"), 0);
+    QLabel *hint = new QLabel(i18n("Brush colour: dark parts paint in the colour you pick.\n"
+                                   "Its own colours: the picture is stamped as it is."), &dlg);
+    hint->setObjectName("hint");
+    hint->setWordWrap(true);
+    l->addWidget(hint);
+    QLineEdit *edit = new QLineEdit(*name, &dlg);
+    edit->selectAll();
+    l->addWidget(edit);
+    QHBoxLayout *buttons = new QHBoxLayout;
+    buttons->addStretch(1);
+    QPushButton *cancel = new QPushButton(i18n("Cancel"), &dlg);
+    QPushButton *ok = new QPushButton(i18n("Make"), &dlg);
+    ok->setDefault(true);
+    buttons->addWidget(cancel);
+    buttons->addWidget(ok);
+    l->addLayout(buttons);
+    QObject::connect(cancel, &QPushButton::clicked, &dlg, &QDialog::reject);
+    QObject::connect(ok, &QPushButton::clicked, &dlg, &QDialog::accept);
+    dlg.setMinimumWidth(qMin(480, parent ? parent->width() - 32 : 480));
+    if (dlg.exec() != QDialog::Accepted || edit->text().trimmed().isEmpty()) return false;
+    *source = from->checkedId();
+    *colour = kind->checkedId() == 1;
+    *name = edit->text().trimmed();
+    return true;
+}
+
+/// A picture made ready as a brush tip: at most 300 px, and for a mono tip a grey picture
+/// where black paints (transparent parts become white, and the greys are stretched so the
+/// lightest part paints nothing).
+QImage tipFromPicture(QImage img, bool colour)
+{
+    if (img.isNull()) return img;
+    if (qMax(img.width(), img.height()) > 300) img = img.scaled(300, 300, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    if (colour) return img.convertToFormat(QImage::Format_ARGB32);
+    QImage flat(img.size(), QImage::Format_ARGB32);
+    flat.fill(Qt::white);
+    {
+        QPainter p(&flat);
+        p.drawImage(0, 0, img);
+    }
+    QImage grey = flat.convertToFormat(QImage::Format_Grayscale8);
+    int lo = 255, hi = 0;
+    for (int y = 0; y < grey.height(); ++y) {
+        const uchar *line = grey.constScanLine(y);
+        for (int x = 0; x < grey.width(); ++x) { lo = qMin(lo, int(line[x])); hi = qMax(hi, int(line[x])); }
+    }
+    if (hi > lo) {
+        for (int y = 0; y < grey.height(); ++y) {
+            uchar *line = grey.scanLine(y);
+            for (int x = 0; x < grey.width(); ++x) line[x] = uchar((line[x] - lo) * 255 / (hi - lo));
+        }
+    }
+    return grey;
+}
+
 } // namespace
 
 struct KisTouchBrushSettings::Private
@@ -222,6 +324,94 @@ struct KisTouchBrushSettings::Private
         repaint << s;
         return s;
     }
+    /// Shape → Picture: make a new brush (a copy of this one) with a tip from a photo or
+    /// from the layer, and list it under Custom.
+    void makeFromPicture()
+    {
+        KisPaintOpPresetSP p = preset();
+        if (!p || !p->settings()) return;
+        QWidget *win = q->window();
+        KisSelectionSP selection = vm->selection();
+        int source = 0;
+        bool colour = false;
+        QString label = p->name();
+        label.remove(QRegularExpression("^[a-z]\\) "));
+        label.remove(QRegularExpression("^My "));
+        QString name = i18n("My %1", label);
+        if (!askPictureBrush(win, selection, &source, &colour, &name)) return;
+
+        QImage picture;
+        if (source == 0) {
+            KoFileDialog dialog(win, KoFileDialog::OpenFile, "MuscariaBrushPicture");
+            dialog.setCaption(i18n("Pick a picture for the brush"));
+            dialog.setMimeTypeFilters({"image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"});
+            const QString file = dialog.filename();
+            if (file.isEmpty()) return;
+            QImageReader reader(file);
+            reader.setAutoTransform(true);
+            picture = reader.read();
+        } else {
+            KisNodeSP node = vm->activeNode();
+            KisPaintDeviceSP dev = node ? node->projection() : KisPaintDeviceSP();
+            if (dev) {
+                QRect r = dev->exactBounds();
+                if (selection) r &= selection->selectedExactRect();
+                if (!r.isEmpty()) {
+                    KisPaintDeviceSP part = new KisPaintDevice(dev->colorSpace());
+                    if (selection) KisPainter::copyAreaOptimized(r.topLeft(), dev, part, r, selection);
+                    else KisPainter::copyAreaOptimized(r.topLeft(), dev, part, r);
+                    picture = part->convertToQImage(nullptr, r.x(), r.y(), r.width(), r.height());
+                }
+            }
+        }
+        if (picture.isNull()) {
+            KisTouchBrushFiles::tell(win, i18n("That picture couldn't be read, or the layer is empty."));
+            return;
+        }
+        const QImage tip = tipFromPicture(picture, colour);
+
+        // The tip, saved as a brush resource.
+        QString fileName = name;
+        fileName.replace(QRegularExpression("[^A-Za-z0-9_-]+"), "_");
+        fileName = "muscaria_custom_" + fileName + "_" + QString::number(QDateTime::currentMSecsSinceEpoch() % 1000000) + ".png";
+        QByteArray bytes;
+        {
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            tip.save(&buffer, "PNG");
+        }
+        QBuffer in(&bytes);
+        in.open(QIODevice::ReadOnly);
+        KisResourceModel brushes(ResourceType::Brushes);
+        KoResourceSP brush = brushes.importResource(fileName, &in, false);
+        if (!brush) {
+            KisTouchBrushFiles::tell(win, i18n("The brush tip couldn't be saved."));
+            return;
+        }
+
+        // The brush: this one, with the new tip at the size it has now.
+        KisPaintOpPresetSP copy = p->clone().dynamicCast<KisPaintOpPreset>();
+        const qreal size = qMax<qreal>(4, p->settings()->paintOpSize());
+        const qreal scale = size / qMax(1, qMax(tip.width(), tip.height()));
+        const QString definition = QString("<Brush type=\"png_brush\" filename=\"%1\" md5sum=\"%2\" scale=\"%3\" "
+                                           "spacing=\"%4\" useAutoSpacing=\"0\" autoSpacingCoeff=\"1\" angle=\"0\" "
+                                           "BrushVersion=\"2\" brushApplication=\"%5\"/>")
+                .arg(brush->filename(), brush->md5Sum(), QString::number(scale), "0.3")
+                .arg(colour ? 1 : 0);
+        copy->settings()->setProperty("brush_definition", definition);
+        copy->settings()->setProperty("requiredBrushFile", brush->filename());
+        copy->settings()->setProperty("requiredBrushFilesList", brush->filename());
+        copy->setName(name);
+        copy->setFilename(name + copy->defaultFileExtension());
+        if (!KisResourceUserOperations::addResourceWithUserInput(win, copy)) return;
+        KisTouchBrushFiles::rememberCustom(copy->name());
+        KisPaintopBox *box = vm->paintOpBox();
+        QMetaObject::invokeMethod(box, "slotReloadPreset"); // the original keeps its settings
+        box->resourceSelected(copy);
+        refreshAll();
+        if (q->brushChanged) q->brushChanged();
+    }
+
     ChoiceRow *choice(const QStringList &options, std::function<int()> current, std::function<void(int)> chosen)
     {
         ChoiceRow *c = new ChoiceRow(q);
@@ -335,7 +525,10 @@ KisTouchBrushSettings::KisTouchBrushSettings(KisViewManager *viewManager, QWidge
         QVBoxLayout *l = page();
         l->addWidget(labelled(i18n("Tip"), d->choice({i18n("Round"), i18n("Square"), i18n("Picture")},
             [this]() { return d->opts.value("tip").toInt(); },
-            [this](int i) { if (i < 2) d->apply("tip", i); }), this));
+            [this](int i) {
+                if (i < 2) d->apply("tip", i);
+                else QTimer::singleShot(0, this, [this]() { d->makeFromPicture(); });
+            }), this));
         l->addWidget(labelled(i18n("Hardness"), d->slider("hardness", 0, 1, percent), this));
         l->addWidget(labelled(i18n("Roundness"), d->slider("roundness", 0.05, 1, percent), this));
         l->addWidget(labelled(i18n("Angle"), d->slider("angle", 0, 180, [](qreal v) -> QString {
@@ -429,6 +622,7 @@ KisTouchBrushSettings::KisTouchBrushSettings(KisViewManager *viewManager, QWidge
             copy->setName(name);
             copy->setFilename(name + copy->defaultFileExtension());
             if (!KisResourceUserOperations::addResourceWithUserInput(window(), copy)) return;
+            KisTouchBrushFiles::rememberCustom(copy->name());
             QMetaObject::invokeMethod(box, "slotReloadPreset"); // the original keeps its settings
             box->resourceSelected(copy);
         } else {

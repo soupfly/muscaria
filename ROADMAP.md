@@ -457,10 +457,36 @@ gap. As always: our own brushes, names, tips and thumbnails, nothing taken from 
       category: Outline Pen, Thick Outline, White Outline, Even Outline (no pressure) and
       Only Outline. The brush page shows Outline (round body or only the outline), Outline
       width, and Outline colour (black, white or the colour picked now): 120 brushes.
-- [ ] 7f. Custom brush from a picture: pick a photo or a selection, and it becomes a tip,
+- [x] 7f. Custom brush from a picture: pick a photo or a selection, and it becomes a tip,
       with the new brush saved under Custom.
-- [ ] 7g. Import and export: open a `.bundle` or `.kpp` from Files or the share sheet, and
+      Done 2026-12-20. On a brush's Shape tab, Picture opens a sheet with three choices:
+      - where the picture comes from: a photo (the system picker), or this layer (the
+        selection when there is one);
+      - Brush colour (dark parts paint in the picked colour) or Its own colours (the picture
+        is stamped as it is);
+      - a name.
+      The picture is shrunk to 300 px at most and saved as a brush tip. The new brush is a
+      copy of the current one with that tip, at the current size, and it is listed under
+      Custom, a new rail entry after Recent. Save as new also lists its copies there. Code:
+      `makeFromPicture()` in `KisTouchBrushSettings.cpp`.
+- [x] 7g. Import and export: open a `.bundle` or `.kpp` from Files or the share sheet, and
       export your custom brushes as a bundle.
+      Done 2026-12-20 (`KisTouchBrushFiles.cpp`, patch 0013).
+      - A brush file is known by what is in it, because links from Files often have no
+        extension: a `.kpp` is a PNG with a "preset" text chunk; a `.bundle` is a zip whose
+        mimetype is Krita's bundle type.
+      - Import… in the brush rail picks a file.
+      - Opening a brush file from Files, or sharing one to Muscaria, adds it too, whether or
+        not the app is running. Patch 0013 sends brush files from Krita's file opening (at
+        start-up and later) to the importer, takes shared files (ACTION_SEND) and adds the
+        intent filters.
+      - Added brushes go under Custom, and a message says how many.
+      - Export… writes every Custom brush, with its brush tips, as "My brushes.bundle" and
+        hands it to the share sheet (Files, Drive, Quick Share, email).
+      - Patch 0013 also renames the app's and the activity's label from "Krita" to
+        "Muscaria", which the share and open-with lists showed.
+- [ ] 7i. Delete and rename your own brushes under Custom (ibis has Delete and Edit there).
+      Found in V7f.
 - [ ] 7h. Test pass on the A15: every brush drawn with a finger, picker speed, and the
       favourites and recent lists surviving a restart, plus the V7 ibis comparison checks.
 
@@ -634,10 +660,39 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
       - ibis has Outline, Outline (Fade), Only Outline (Connect), Only Outline (Part) and
         Blurring Outline. Ours match Outline and Only Outline (Connect). Not matched:
         Fade (a tapering outline), Part (crossings that don't join) and Blurring.
-- [ ] V7f. Custom brush: make a brush from a photo and from a selection in both apps.
+- [x] V7f. Custom brush: make a brush from a photo and from a selection in both apps.
       Compare the taps and how the tip looks (size, edges, the colour or mono choice).
-- [ ] V7g. Import and export: open a brush file from Files and from the share sheet, then
+      Result 2026-12-20 (A15): passes. ibis was only looked at: its Custom tab and menu, not
+      its picture steps, which need a custom brush to be made first.
+      - From the layer: a star shape drawn with Shape Fill became a brush (Brush colour). It
+        paints red stars when red is picked, and still works after restarts. Taps: ›, Shape,
+        Picture, This layer, Make (5).
+      - From a photo: a test picture from Download became a brush that keeps its colours.
+        Taps: the same, plus A photo, Its own colours and the picked file (7 in all).
+      - ibis: a brush gets onto its Custom tab with "+" on a Basic brush, then Edit changes
+        it, and its Shape tab picks the tip (seen in V7b). That is at least as many taps.
+      - Gaps: ibis can delete custom brushes (new item 7i); a photo stamped with its own
+        colours keeps its background, with no option to remove it.
+- [x] V7g. Import and export: open a brush file from Files and from the share sheet, then
       export a bundle. ibis uses its own format, so compare only the steps, not the files.
+      Result 2026-12-20 (A15): passes.
+      - Import… with a `.kpp`: added, 2 taps after Import….
+      - A `.bundle` opened from the Files app, with Muscaria closed and then running: added,
+        "Added 1 brush".
+      - A `.kpp` shared from Files to Muscaria: added.
+      - Export… opens the share sheet with "My brushes.bundle". Shared back to Muscaria, its 4
+        brushes were added; pulled from the phone, the file has the presets and tips in
+        their folders, a title and a preview.
+      - ibis moves brushes as QR-code pictures (its ⋮ menu: Import and Export Brush QR Code).
+        Muscaria uses Krita's own files, which other Krita apps can read too.
+      - Fixed while checking:
+        - links from Muscaria's own share folder couldn't be opened (Qt refuses the app's
+          own content:// links), so they're read from the folder;
+        - bundles in folders twice deep (`brushes/brushes/`);
+        - no title in the exported bundle;
+        - Krita's own renaming gives a repeated name `x._1bundle`; Muscaria picks
+          `x (2).bundle`;
+        - an imported `.kpp` is now named after the brush in it.
 - [ ] V7h. All of phase 7 again on a fresh install, after a restart, in one go.
 
 **Checks for phase 8**

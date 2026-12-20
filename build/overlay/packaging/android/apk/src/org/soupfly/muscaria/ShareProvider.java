@@ -70,8 +70,14 @@ public class ShareProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
-        String name = uri.getLastPathSegment();
-        if (name != null && (name.endsWith(".jpg") || name.endsWith(".jpeg"))) return "image/jpeg";
+        return typeFor(uri.getLastPathSegment());
+    }
+
+    // Brush files (.bundle, .kpp) go out as plain files, so any app can keep them.
+    private static String typeFor(String name) {
+        if (name == null) return "image/png";
+        if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+        if (name.endsWith(".bundle") || name.endsWith(".kpp")) return "application/octet-stream";
         return "image/png";
     }
 
@@ -115,7 +121,7 @@ public class ShareProvider extends ContentProvider {
 
             final Uri uri = Uri.parse("content://" + activity.getPackageName() + ".share/" + Uri.encode(name));
             final Intent send = new Intent(Intent.ACTION_SEND);
-            send.setType(name.endsWith(".jpg") ? "image/jpeg" : "image/png");
+            send.setType(typeFor(name));
             send.putExtra(Intent.EXTRA_STREAM, uri);
             send.setClipData(ClipData.newRawUri(name, uri));
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

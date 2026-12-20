@@ -1,0 +1,127 @@
+diff --git a/libs/ui/KisApplication.cpp b/libs/ui/KisApplication.cpp
+index 4773f1d..0f85288 100644
+--- a/libs/ui/KisApplication.cpp
++++ b/libs/ui/KisApplication.cpp
+@@ -26,6 +26,7 @@
+ #include <QStandardPaths>
+ #include <QScreen>
+ #include <QDir>
++#include "muscaria/KisTouchBrushFiles.h"
+ #include <QFile>
+ #include <QLocale>
+ #include <QMessageBox>
+@@ -827,7 +828,15 @@ bool KisApplication::start(const KisApplicationArguments &args)
+                     return true;
+                 }
+                 else if (d->mainWindow) {
+-                    if (QFileInfo(fileName).fileName().endsWith(".bundle", Qt::CaseInsensitive)) {
++                    if (!d->batchRun && KisTouchBrushFiles::isBrushFile(fileName)) {
++                        // Muscaria: a brush file opened from Files or the share sheet while
++                        // the app was closed: add it once the window is up.
++                        KisMainWindow *mw = d->mainWindow;
++                        QTimer::singleShot(1500, mw, [mw, fileName]() {
++                            KisTouchBrushFiles::importFile(mw, fileName);
++                        });
++                    }
++                    else if (QFileInfo(fileName).fileName().endsWith(".bundle", Qt::CaseInsensitive)) {
+                         d->mainWindow->installBundle(fileName);
+                     }
+                     else {
+@@ -887,6 +896,8 @@ bool KisApplication::start(const KisApplicationArguments &args)
+     if (!d->earlyFileOpenEvents.isEmpty()) {
+         hideSplashScreen();
+         Q_FOREACH(QString fileName, d->earlyFileOpenEvents) {
++            // Muscaria: a brush file is added to the brushes instead of opened as a picture.
++            if (KisTouchBrushFiles::importFile(d->mainWindow, fileName)) continue;
+             d->mainWindow->openDocument(fileName, QFlags<KisMainWindow::OpenFlag>());
+         }
+     }
+@@ -1107,6 +1118,12 @@ void KisApplication::executeRemoteArguments(QByteArray message, KisMainWindow *m
+             if (doTemplate) {
+                 documentCreated |= createNewDocFromTemplate(filename, mainWindow);
+             }
++            else if (QFile(filename).exists() && KisTouchBrushFiles::isBrushFile(filename)) {
++                // Muscaria: a brush file from the share sheet or Files, once the window is up.
++                QTimer::singleShot(0, mainWindow, [mainWindow, filename]() {
++                    KisTouchBrushFiles::importFile(mainWindow, filename);
++                });
++            }
+             else if (QFile(filename).exists()) {
+                 KisMainWindow::OpenFlags flags = d->batchRun ? KisMainWindow::BatchMode : KisMainWindow::None;
+                 documentCreated |= mainWindow->openDocument(filename, flags);
+@@ -1170,6 +1187,9 @@ void KisApplication::fileOpenRequested(const QString &url)
+         return;
+     }
+ 
++    // Muscaria: a brush file is added to the brushes instead of opened as a picture.
++    if (!d->batchRun && KisTouchBrushFiles::importFile(d->mainWindow, url)) return;
++
+     KisMainWindow::OpenFlags flags = d->batchRun ? KisMainWindow::BatchMode : KisMainWindow::None;
+     d->mainWindow->openDocument(url, flags);
+ }
+diff --git a/packaging/android/apk/AndroidManifest.xml b/packaging/android/apk/AndroidManifest.xml
+index 553aff4..f195da4 100644
+--- a/packaging/android/apk/AndroidManifest.xml
++++ b/packaging/android/apk/AndroidManifest.xml
+@@ -5,14 +5,14 @@
+ 
+     <application android:hardwareAccelerated="true"
+                  android:name="org.qtproject.qt5.android.bindings.QtApplication"
+-                 android:label="Krita"
++                 android:label="Muscaria"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:hasFragileUserData="true" >
+ 
+         <activity android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density"
+                   android:name="org.krita.android.MainActivity"
+-                  android:label="Krita"
++                  android:label="Muscaria"
+                   android:screenOrientation="unspecified"
+                   android:resizeableActivity="true"
+                   android:theme="@style/DefaultTheme"
+@@ -99,6 +99,29 @@
+                 <!-- NOTE: if host and scheme aren't provided path attributes are ignored  -->
+                 <data android:host="*" android:pathPattern=".*\\.kra.*"/>
+                 <data android:host="*" android:pathPattern=".*\\.krz.*"/>
++                <!-- Muscaria: brush files -->
++                <data android:host="*" android:pathPattern=".*\\.kpp.*"/>
++                <data android:host="*" android:pathPattern=".*\\.bundle.*"/>
++            </intent-filter>
++
++            <!-- Muscaria: brush files and pictures from the share sheet and Files -->
++            <intent-filter>
++                <action android:name="android.intent.action.SEND" />
++                <category android:name="android.intent.category.DEFAULT" />
++                <data android:mimeType="image/*" />
++                <data android:mimeType="application/zip" />
++                <data android:mimeType="application/octet-stream" />
++                <data android:mimeType="application/x-krita-paintoppreset" />
++                <data android:mimeType="application/x-krita-resourcebundle" />
++            </intent-filter>
++            <intent-filter>
++                <action android:name="android.intent.action.VIEW" />
++                <category android:name="android.intent.category.DEFAULT" />
++                <data android:scheme="content" />
++                <data android:scheme="file" />
++                <data android:mimeType="application/octet-stream" />
++                <data android:mimeType="application/x-krita-paintoppreset" />
++                <data android:mimeType="application/x-krita-resourcebundle" />
+             </intent-filter>
+ 
+             <meta-data
+diff --git a/packaging/android/apk/src/org/krita/android/MainActivity.java b/packaging/android/apk/src/org/krita/android/MainActivity.java
+index 1675ac9..934d1e0 100644
+--- a/packaging/android/apk/src/org/krita/android/MainActivity.java
++++ b/packaging/android/apk/src/org/krita/android/MainActivity.java
+@@ -108,6 +108,10 @@ public class MainActivity extends QtActivity {
+     private String getUri(Intent intent) {
+         if (intent != null) {
+             Uri fileUri = intent.getData();
++            // Muscaria: a file shared to the app (a brush, or a picture to open).
++            if (fileUri == null && Intent.ACTION_SEND.equals(intent.getAction())) {
++                fileUri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
++            }
+             if (fileUri != null) {
+                 return fileUri.toString();
+             }

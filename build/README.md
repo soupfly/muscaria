@@ -48,6 +48,11 @@ The script applies them, in name order, to a clean checkout of Krita before each
   `overlay/libs/ui/muscaria/`: the shell, the gallery, the colour, layer and filter panels,
   and the shared widgets in `KisTouchWidgets.h`. It's on by default on Android; the `MuscariaTouchShell` key
   in kritarc remembers whether the user switched to Advanced mode.
+- `0013-muscaria-brush-files.patch`: brush files (`.kpp`, `.bundle`) opened from Files or
+  shared to the app go to `KisTouchBrushFiles` (in `overlay/libs/ui/muscaria/`) instead of
+  being opened as pictures, at start-up and while running; Android's share sheet
+  (ACTION_SEND) can hand files to the app; and the app and activity are labelled
+  "Muscaria" rather than "Krita" in the share and open-with lists.
 
 After the patches, `overlay/` is copied over the checkout: launcher icons, the splash
 picture, the brush bundle and the touch shell's source. One overlay file replaces a
