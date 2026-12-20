@@ -43,9 +43,12 @@ KRITAUI_EXPORT void rememberCustom(const QString &name);
 /// True when the brush is listed under Custom.
 KRITAUI_EXPORT bool isCustom(const QString &name);
 
-/// Takes a brush off the Custom list, or gives it a new name there.
+/// Takes a brush off the Custom list.
 KRITAUI_EXPORT void forgetCustom(const QString &name);
-KRITAUI_EXPORT void renameCustom(const QString &oldName, const QString &newName);
+
+/// Gives a renamed brush its new name in the Custom, Favourites and Recent lists, which go
+/// by name. keepOld leaves the old name too, for another brush that still has it.
+KRITAUI_EXPORT void renameInLists(const QString &oldName, const QString &newName, bool keepOld);
 
 /// A question with Cancel and a button for yes, sized for a finger.
 KRITAUI_EXPORT bool confirm(QWidget *parent, const QString &text, const QString &yes);

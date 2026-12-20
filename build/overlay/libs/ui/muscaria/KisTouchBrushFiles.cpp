@@ -307,13 +307,18 @@ void forgetCustom(const QString &name)
     writeCustomList(list);
 }
 
-void renameCustom(const QString &oldName, const QString &newName)
+void renameInLists(const QString &oldName, const QString &newName, bool keepOld)
 {
-    QStringList list = customList();
-    const int i = list.indexOf(oldName);
-    if (i >= 0) list[i] = newName;
-    list.removeDuplicates();
-    writeCustomList(list);
+    for (const char *key : {"MuscariaCustomBrushes", "MuscariaFavouriteBrushes", "MuscariaRecentBrushes"}) {
+        const QString s = KisConfig(true).readEntry<QString>(key, QString());
+        QStringList list = s.isEmpty() ? QStringList() : s.split('\n');
+        const int i = list.indexOf(oldName);
+        if (i < 0) continue;
+        if (keepOld) list.insert(i, newName);
+        else list[i] = newName;
+        list.removeDuplicates();
+        KisConfig(false).writeEntry<QString>(key, list.join('\n'));
+    }
 }
 
 bool confirm(QWidget *parent, const QString &text, const QString &yes)

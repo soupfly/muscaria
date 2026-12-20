@@ -740,11 +740,26 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
         - Krita's own renaming gives a repeated name `x._1bundle`; Muscaria picks
           `x (2).bundle`;
         - an imported `.kpp` is now named after the brush in it.
-- [ ] V7h. All of phase 7 again on a fresh install, after a restart, in one go.
-      2026-12-20: done in one go after a restart (7h), but not on a fresh install: on the
-      A15 that would delete the art saved in the app. The tablet emulators started fresh,
-      but only the T6 pass was run there. Left for a fresh emulator, or for a phone with
-      nothing to lose.
+- [x] V7h. All of phase 7 again on a fresh install, after a restart, in one go.
+      Result 2026-12-20: passes, on a wiped `tab10` emulator (`tablet.sh start tab10
+      fresh`), after the A15 pass in 7h. On the phone a fresh install would have deleted
+      the art saved in the app.
+      - 7a, 7c–7e: all 120 brushes were found by search and drew a stroke. Every panel
+        header showed the right brush, with the same results as the phone.
+      - 7b: a setting was changed and saved; Reset then threw away a later, unsaved
+        change.
+      - 7f: a filled triangle on the layer became a stamp, and its brush outline is a
+        triangle too. A photo from Download became a brush in its own colours.
+      - 7g: a `.kpp` was added with Import…. Export… offered Muscaria in the share sheet,
+        and sharing back said no brush was new; the bundle held all three Custom brushes
+        and their tips.
+      - 7i: a brush was renamed, and one was deleted after the question.
+      - After a restart, Custom, Favourites and Recent were all kept.
+      - Fixed: renaming a brush took it off Recent and Favourites, which go by name. Rename
+        now updates all three lists.
+      - Known: exporting and then importing on the same device stores a second copy of
+        each brush, which shows as one while the copies match. Renaming one then shows
+        both after a restart, under the old and the new name.
 
 **Checks for phase 8**
 - [ ] V8a. Layers: add an adjustment layer (hue, then levels), edit it later, and hide it;

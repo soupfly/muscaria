@@ -649,8 +649,7 @@ KisTouchBrushSettings::KisTouchBrushSettings(KisViewManager *viewManager, QWidge
             if (name.isEmpty() || name == oldName) return;
             if (!model.renameResource(p, name)) return;
             // The Custom list goes by name: keep the old name while another brush has it.
-            if (model.resourcesForName(oldName).isEmpty()) KisTouchBrushFiles::renameCustom(oldName, name);
-            else KisTouchBrushFiles::rememberCustom(name);
+            KisTouchBrushFiles::renameInLists(oldName, name, !model.resourcesForName(oldName).isEmpty());
         } else {
             if (!KisTouchBrushFiles::confirm(window(), i18n("Delete the brush \"%1\"?", oldName), i18n("Delete"))) return;
             const QModelIndex idx = model.indexForResource(p);
