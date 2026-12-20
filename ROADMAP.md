@@ -336,34 +336,65 @@ window (`-no-window`) and is driven over adb from the laptop, the same way as th
 installs, taps and screenshots. Do this before 7h, so phases 7 and 8 are tested on a tablet
 too.
 
-- [ ] T1. Check the Deck: `/dev/kvm` exists and the `deck` user can open it (else add a udev
+- [x] T1. Check the Deck: `/dev/kvm` exists and the `deck` user can open it (else add a udev
       rule or the `kvm` group, which survives SteamOS updates only if set up again by a
       script), and there is about 15 GB free in `/home`.
+      Done 2026-12-20: `/dev/kvm` is open to every user on SteamOS 3.9; 78 GB free.
 - [ ] T2. Install the Android command-line tools in `~/Android` on the Deck (user space,
       nothing in the read-only system): `emulator`, `platform-tools`, and an Android 16
       (API 36) x86_64 system image without Play Store, so no Google account is needed.
-- [ ] T3. Make two tablet devices (AVDs):
+      Done 2026-12-20, 5.7 GB in `~/Android`: a Java 21 runtime (Temurin) in `~/Android/jre`
+      for Google's tools, and in `~/Android/sdk` the command-line tools, the emulator,
+      platform-tools and `system-images;android-36;google_apis_tablet;x86_64`.
+- [x] T3. Make two tablet devices (AVDs):
       - 10-inch, 1200×1920 at 240 dpi (the roadmap's smallest tablet);
       - 11-inch, 2560×1600 at 320 dpi (a large tablet).
       4 GB RAM, 2 CPU cores and an 8 GB data disk each; landscape and portrait both tested.
       Both made by a script, `build/emulator/make-avds.sh`, so they can be made again.
-- [ ] T4. Run the APK on them:
+      Done 2026-12-20: `tab10` and `tab11`.
+- [x] T4. Run the APK on them:
       - our APK is arm64-v8a only; Android 11+ x86_64 images run arm64 apps through
         Google's ARM translation, so try that first;
       - if Krita is too slow or crashes under translation, add an x86_64 build to the
         Deck build script and the GitHub workflow (Krita's own Android CI builds x86_64),
         used only for the emulator and never released.
-- [ ] T5. A start and stop script, `build/emulator/tablet.sh start|stop|shot NAME`:
+      Done 2026-12-20: the arm64 APK runs on both through Google's ARM translation
+      (`libndk_translation`), so no x86_64 build is needed. It is slow: the emulator starts
+      in about 55 s, installing takes about 1 minute, the app's first start takes about 5
+      minutes (8 on `tab11`) and later starts about 45 s.
+- [x] T5. A start and stop script, `build/emulator/tablet.sh start|stop|shot NAME`:
       starts the emulator headless (`-no-window -no-audio -gpu swiftshader_indirect`, or
       `host` if the Deck's GPU works), forwards adb to the laptop
       (through an ssh tunnel to `steamdeck.local`), and keeps the
       Deck awake while it runs. Never run it during an APK build: both together could run
       out of memory.
-- [ ] T6. First tablet test pass: gallery, new canvas, every panel as a side sheet, the
+      Done 2026-12-20, with `tablet.sh adb ...` too. It refuses to start while a build runs,
+      runs the emulator as the user service `sk-emu` under `systemd-inhibit`, and reaches
+      it as `localhost:5557`. The Deck used about 6.4 GB of RAM with `tab10` running.
+- [x] T6. First tablet test pass: gallery, new canvas, every panel as a side sheet, the
       brush picker (7a), the animation strip, rotate between landscape and portrait, the
       interface size picked on first start, and the Back key. Write down what the emulator
       can't show (pen pressure and hover, real speed) for when a real tablet is found.
-- [ ] T7. From then on, every phase 7 and 8 test pass (7h, 8m) and the ibis comparison
+      Done 2026-12-20 on `tab10` (portrait and landscape) and `tab11` (landscape). All
+      worked:
+      - the gallery and the New sheet;
+      - a new canvas;
+      - brushes, colour and layers as side sheets on the right;
+      - the animation strip;
+      - turning between portrait and landscape;
+      - Back: it closes the menu, and on the canvas it opens the menu, as on the phone;
+      - the first start picks Android's own scale (1.5 at 240 dpi), not a phone-sized one.
+      Fixed:
+      - the side sheet was 360 wide, narrower than a phone, and cut brush and layer names
+        short; it is now 420–520;
+      - the New and artwork sheets stretched across a big tablet; they now keep at most 640
+        and sit in the middle.
+      Not fixed: "This screen" always offers a portrait size (1600 × 2560 on `tab11` held
+      sideways), which is on purpose.
+      The emulator can't show pen pressure, tilt or hover, or real drawing speed (ARM
+      translation makes it much slower than a real tablet). A small mark left where the
+      finger last was is Krita's brush outline, not paint.
+- [x] T7. From then on, every phase 7 and 8 test pass (7h, 8m) and the ibis comparison
       checks run on the A15 and on one tablet emulator. ibis Paint X is not installed on the
       emulator (it would need the Play Store); tablet checks compare against the phone's
       ibis and ibis's help pages.
@@ -491,8 +522,20 @@ gap. As always: our own brushes, names, tips and thumbnails, nothing taken from 
       (it can still be found in Advanced mode's resource manager) and picks G-Pen. Checked
       on the A15: a renamed brush keeps its new name after a restart, and a deleted one
       stays gone; with two brushes of the same name, deleting one keeps the other listed.
-- [ ] 7h. Test pass on the A15: every brush drawn with a finger, picker speed, and the
+- [x] 7h. Test pass on the A15: every brush drawn with a finger, picker speed, and the
       favourites and recent lists surviving a restart, plus the V7 ibis comparison checks.
+      Done 2026-12-20.
+      - All 120 brushes: each was found by search, drawn with a 0.6 s swipe and undone; the
+        panel header showed the right brush every time.
+      - Every brush drew something, except the blenders, smudge and erasers, which leave
+        nothing on an empty canvas, as they should.
+      - The worst lag after the finger stops was 0.2 s (Wet Smear). Then Oil Bristle took
+        0.1 s, and Impressionism, Watercolour Fringe, Trees and Clouds 0.08 s.
+      - The brush panel draws in a single frame.
+      - Favourites and Recent were the same after a restart.
+      - Search now lists the name typed in full first, then names that start with it
+        (typing "Pen" used to show Pencil first).
+      - The V7 checks are above (V7a to V7g), and T6 is the tablet pass.
 
 ### Phase 8 — More of ibis Paint X's features
 From a look at ibis Paint X's help pages and App Store listing (2026-12-19). ibis Premium costs
@@ -698,6 +741,10 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
           `x (2).bundle`;
         - an imported `.kpp` is now named after the brush in it.
 - [ ] V7h. All of phase 7 again on a fresh install, after a restart, in one go.
+      2026-12-20: done in one go after a restart (7h), but not on a fresh install: on the
+      A15 that would delete the art saved in the app. The tablet emulators started fresh,
+      but only the T6 pass was run there. Left for a fresh emulator, or for a phone with
+      nothing to lose.
 
 **Checks for phase 8**
 - [ ] V8a. Layers: add an adjustment layer (hue, then levels), edit it later, and hide it;

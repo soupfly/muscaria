@@ -270,9 +270,15 @@ void KisTouchBrushPanel::Private::filter()
     const QString needle = search.trimmed();
     if (!needle.isEmpty()) {
         // Search looks through every brush, whatever category is chosen.
+        // The name typed in full comes first, then names that start with it, then the rest.
+        QList<int> exact, start, rest;
         for (int i = 0; i < items.size(); ++i) {
-            if (items[i].label.contains(needle, Qt::CaseInsensitive)) shown << i;
+            const QString &label = items[i].label;
+            if (label.compare(needle, Qt::CaseInsensitive) == 0) exact << i;
+            else if (label.startsWith(needle, Qt::CaseInsensitive)) start << i;
+            else if (label.contains(needle, Qt::CaseInsensitive)) rest << i;
         }
+        shown << exact << start << rest;
     } else if (category == "recent") {
         for (const QString &name : recent) {
             for (int i = 0; i < items.size(); ++i) {

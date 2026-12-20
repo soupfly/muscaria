@@ -1024,7 +1024,8 @@ void KisTouchShell::layoutWidgets()
     d->selBar->setGeometry(8, selY, barW - 8, 50);
     d->scrim->setGeometry(0, 0, w, h - BAR_H);
     if (tablet) {
-        const int panelW = qBound(360, w * 2 / 5, 460);
+        // At least as wide as a phone, so brush names and the colour wheel fit.
+        const int panelW = qBound(420, w * 9 / 20, 520);
         d->panel->setGeometry(w - panelW, 60, panelW, h - BAR_H - 60);
     } else {
         const int panelH = qMin(h - BAR_H - 60, qMax(320, h * 11 / 20));

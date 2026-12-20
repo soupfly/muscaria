@@ -519,7 +519,9 @@ void KisTouchGallery::placeSheets()
     d->scrim->setGeometry(0, 0, width(), height() - BAR_H);
     for (QFrame *sheet : {d->sheet, d->options}) {
         const int h = qMin(sheet->sizeHint().height() + (sheet == d->sheet ? 60 : 10), height() - BAR_H - 40);
-        sheet->setGeometry(8, height() - BAR_H - h - 6, width() - 16, h);
+        // On a tablet the sheet keeps a phone-like width, in the middle.
+        const int w = qMin(width() - 16, 640);
+        sheet->setGeometry((width() - w) / 2, height() - BAR_H - h - 6, w, h);
     }
 }
 

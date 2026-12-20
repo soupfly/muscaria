@@ -54,6 +54,13 @@ The script applies them, in name order, to a clean checkout of Krita before each
   (ACTION_SEND) can hand files to the app; and the app and activity are labelled
   "Muscaria" rather than "Krita" in the share and open-with lists.
 
+`emulator/` has the tablet emulators used for testing, run on the Deck:
+`make-avds.sh` makes `tab10` (1200×1920, 240 dpi) and `tab11` (2560×1600, 320 dpi), and
+`tablet.sh start|stop|shot|adb` runs one headless and reaches it from the laptop as
+`localhost:5557` through an ssh tunnel (set `DECK` if `steamdeck.local` doesn't resolve).
+The arm64 APK runs there through Android's ARM translation. Don't run an emulator during
+a build.
+
 After the patches, `overlay/` is copied over the checkout: launcher icons, the splash
 picture, the brush bundle and the touch shell's source. One overlay file replaces a
 Krita file instead of adding one: `overlay/plugins/paintops/roundmarker/kis_roundmarkerop.*`,
