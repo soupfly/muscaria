@@ -24,8 +24,8 @@ Selection, Stabilizer, Shape, Ruler, Material), size and opacity sliders above a
 (Brush/Eraser, Tool, Properties, Colour, Full screen, Layer, Back), and dark windows that float next
 to the button that opened them.
 
-What works: 107 brushes in ten categories (pencils, inks, markers, airbrush, watercolour, paint,
-pastels, comic, patterns, blur and erase) with stroke previews, search, favourites, recent and
+What works: 115 brushes in eleven categories (pencils, inks, markers, airbrush, watercolour,
+paint, pastels, comic, patterns, stamps, blur and erase) with stroke previews, search, favourites, recent and
 simple Basic/Shape/Jitter/Texture settings; eraser;
 smudge; blur; bucket (tolerance, reference layer, expand); eyedropper (button, tool, long press);
 move layer; stabilizer (real time or after, force fade); colour circle with HSB/RGB sliders, palette

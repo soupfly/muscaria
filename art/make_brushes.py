@@ -42,10 +42,10 @@ CREAM = (251, 249, 244)
 # Categories, in the order the brush panel shows them. Each brush gets the tag
 # "Muscaria" and its category's tag, "Muscaria: <category>".
 CATEGORIES = ["Pencils", "Inks", "Markers", "Airbrush", "Watercolour", "Paint", "Pastels",
-              "Comic", "Patterns", "Blur & Erase"]
+              "Comic", "Patterns", "Stamps", "Blur & Erase"]
 COLOURS = {"Pencils": (70, 70, 84), "Inks": NAVY, "Markers": GOLD, "Airbrush": PINK,
            "Watercolour": TEAL, "Paint": RED, "Pastels": (150, 110, 190), "Comic": (20, 20, 24),
-           "Patterns": (60, 130, 90), "Blur & Erase": None}
+           "Patterns": (60, 130, 90), "Stamps": (200, 120, 40), "Blur & Erase": None}
 
 # name, source preset ("3:" Krita 3's default bundle, "4:" Krita 4's), size, thumbnail
 # style, category, extra params.
@@ -54,6 +54,29 @@ COLOURS = {"Pencils": (70, 70, 84), "Inks": NAVY, "Markers": GOLD, "Airbrush": P
 # Sizes suit a phone canvas, and nothing needs pen tilt, which a finger hasn't got.
 # Sizes were checked on a Galaxy A15: a 0.6 s swipe finishes drawing within 0.1 s of the
 # finger stopping (the hatching engine slows down as it grows, so it is kept small).
+# Option settings for brushes made from our own tips (7d).
+DRAW_ANGLE = ('<!DOCTYPE params> <params fanCornersStep="30" fanCornersEnabled="0" lockedAngleMode="0" '
+              'angleOffset="0" id="drawingangle"> <curve>0,0;1,1;</curve> </params> ')
+FUZZY = '<!DOCTYPE params> <params id="fuzzy"> <curve>0,0;1,1;</curve> </params> '
+FUZZY_SIZE = '<!DOCTYPE params> <params id="fuzzy"> <curve>0,0.5;1,1;</curve> </params> '
+EVEN = {"PressureSize": "false", "PressureOpacity": "false", "PressureScatter": "false"}
+# A strip: one repeat of the pattern per dab, turned along the stroke, end to end.
+STRIP = dict(EVEN, PressureRotation="true", RotationSensor=DRAW_ANGLE, RotationValue="1",
+             RotationUseCurve="true")
+# Stamps: scattered, each a random size and angle.
+STAMP = dict(EVEN, PressureRotation="true", RotationSensor=FUZZY, RotationValue="1",
+             RotationUseCurve="true", PressureSize="true", SizeSensor=FUZZY_SIZE,
+             SizeUseSameCurve="true", PressureScatter="true", ScatterSensor=FUZZY,
+             ScatterValue="1", **{"Scattering/AxisX": "true", "Scattering/AxisY": "true"})
+UPRIGHT = dict(STAMP, PressureRotation="false", ScatterValue="0.4",
+               **{"Scattering/AxisX": "true", "Scattering/AxisY": "false"})
+
+
+def own(tip, spacing, scale, options):
+    """Extra params for a brush with one of our own tips (TIPS)."""
+    return dict(options, tip=tip, spacing=str(spacing), tipscale=str(scale))
+
+
 # Krita 3's pastels use a pattern Krita no longer installs: use one of Krita 4's.
 ROCK = {"Texture/Pattern/PatternFileName": "14_texture-rock.png", "Texture/Pattern/Name": "14_texture-rock.png",
         "Texture/Pattern/PatternMD5": "", "Texture/Pattern/Pattern": ""}
@@ -158,25 +181,38 @@ BRUSHES = [
       "RotationSensor": '<!DOCTYPE params> <params id="fuzzy"> <curve>0,0;1,1;</curve> </params> '}),
     ("Shape Fill", "4:t)_Shapes_Fill", None, "fill", "Comic", {}),
     ("Fill Pen", "3:Fill_circle", 40, "even", "Comic", {}),
-    # -- Pattern and effect brushes (18; 7d adds our own)
-    ("Starfield", "4:y)_Texture_Starfield", None, "dots", "Patterns", {}),
-    ("Sparkles", "4:z)_Stamp_Sparkles", None, "dots", "Patterns", {}),
-    ("Hearts", "4:z)_Stamp_Hearts", None, "dots", "Patterns", {}),
-    ("Bubbles", "4:z)_Stamp_Shoujo_Bubbles", None, "dots", "Patterns", {}),
-    ("Bokeh", "4:z)_Stamp_Bokeh", None, "dots", "Patterns", {}),
-    ("Leaves", "4:z)_Stamp_Leaves", None, "dots", "Patterns", {}),
-    ("Grass", "4:z)_Stamp_Grass", None, "dots", "Patterns", {}),
-    ("Herbs", "4:z)_Stamp_Herbals", None, "dots", "Patterns", {}),
-    ("Trees", "4:z)_Stamp_Stylised_Tree", None, "dots", "Patterns", {}),
-    ("Snow", "4:y)_Texture_Snow_Pile", None, "dots", "Patterns", {}),
-    ("Splatter", "4:y)_Texture_Splat", None, "dots", "Patterns", {}),
-    ("Spray Paint", "4:y)_Texture_Spray", None, "dots", "Patterns", {}),
+    # -- Pattern brushes (13): our own strips along the stroke, then Krita's textures
+    ("Chain", "4:b)_Basic-6_Details", None, "strip", "Patterns", own("muscaria_chain.png", 1, 0.5, STRIP)),
+    ("Lace", "4:b)_Basic-6_Details", None, "strip", "Patterns", own("muscaria_lace.png", 1, 0.5, STRIP)),
+    ("Rope", "4:b)_Basic-6_Details", None, "strip", "Patterns", own("muscaria_rope.png", 1, 0.6, STRIP)),
+    ("Stitches", "4:b)_Basic-6_Details", None, "strip", "Patterns", own("muscaria_stitch.png", 1, 0.6, STRIP)),
+    ("Cross Stitch", "4:b)_Basic-6_Details", None, "strip", "Patterns", own("muscaria_cross_stitch.png", 1, 0.5, STRIP)),
+    ("Fur", "4:b)_Basic-6_Details", None, "strip", "Patterns",
+     own("muscaria_fur.png", 0.25, 0.4, dict(STRIP, PressureScatter="true", ScatterSensor=FUZZY,
+                                             ScatterValue="0.3", **{"Scattering/AxisX": "false",
+                                                                     "Scattering/AxisY": "true"}))),
     ("Hair Strands", "4:y)_Texture_Hair", None, "dots", "Patterns", {}),
-    ("Fur", "3:Sketch_fur", 60, "dots", "Patterns", {}),
-    ("Pointillism", "4:v)_Texture_Pointillism", 80, "dots", "Patterns", {}),
-    ("Impressionism", "4:v)_Texture_Impressionism", 0.2, "dots", "Patterns", {}),
     ("Wood Grain", "4:y)_Texture_Wood_Fiber", None, "dots", "Patterns", {}),
     ("Scales", "4:y)_Texture_Reptile", 80, "dots", "Patterns", {}),
+    ("Pointillism", "4:v)_Texture_Pointillism", 80, "dots", "Patterns", {}),
+    ("Impressionism", "4:v)_Texture_Impressionism", 0.2, "dots", "Patterns", {}),
+    ("Splatter", "4:y)_Texture_Splat", None, "dots", "Patterns", {}),
+    ("Spray Paint", "4:y)_Texture_Spray", None, "dots", "Patterns", {}),
+    # -- Stamps (13): our own, then Krita's. Mono tips take the current colour; Flowers and
+    # Leaves keep their own colours.
+    ("Stars", "4:z)_Stamp_Sparkles", None, "stamp", "Stamps", own("muscaria_star.png", 1.2, 0.35, STAMP)),
+    ("Sparkles", "4:z)_Stamp_Sparkles", None, "stamp", "Stamps", own("muscaria_sparkle.png", 1.2, 0.35, STAMP)),
+    ("Hearts", "4:z)_Stamp_Sparkles", None, "stamp", "Stamps", own("muscaria_heart.png", 1.2, 0.35, STAMP)),
+    ("Bubbles", "4:z)_Stamp_Sparkles", None, "stamp", "Stamps", own("muscaria_bubble.png", 1.1, 0.35, STAMP)),
+    ("Snowflakes", "4:z)_Stamp_Sparkles", None, "stamp", "Stamps", own("muscaria_snowflake.png", 1.3, 0.35, STAMP)),
+    ("Clouds", "4:z)_Stamp_Sparkles", None, "stamp", "Stamps", own("muscaria_cloud.png", 0.5, 0.6, STAMP)),
+    ("Flowers", "4:z)_Stamp_Sparkles", None, "stamp", "Stamps", own("muscaria_flower.png", 1.2, 0.35, STAMP)),
+    ("Leaves", "4:z)_Stamp_Sparkles", None, "stamp", "Stamps", own("muscaria_leaf.png", 0.8, 0.35, STAMP)),
+    ("Grass", "4:b)_Basic-6_Details", None, "stamp", "Stamps", own("muscaria_grass.png", 0.35, 0.6, UPRIGHT)),
+    ("Herbs", "4:z)_Stamp_Herbals", None, "dots", "Stamps", {}),
+    ("Trees", "4:z)_Stamp_Stylised_Tree", None, "dots", "Stamps", {}),
+    ("Starfield", "4:y)_Texture_Starfield", None, "dots", "Stamps", {}),
+    ("Bokeh", "4:z)_Stamp_Bokeh", None, "dots", "Stamps", {}),
     # -- Blur, smudge and erasers (7)
     ("Blender", "4:k)_Blender_Basic", 60, "blend", "Blur & Erase", {"Texture/Pattern/Enabled": "false"}),
     ("Soft Blender", "4:k)_Blender_Blur", 60, "blend", "Blur & Erase", {}),
@@ -217,7 +253,226 @@ def tip_flash():
     return big.resize((200, 200), Image.LANCZOS)
 
 
-TIPS = {"muscaria_speed_line.png": tip_speed_line, "muscaria_flash.png": tip_flash}
+SS = 4  # tips are drawn this many times bigger, then made smaller for smooth edges
+
+
+def canvas(w, h):
+    im = Image.new("L", (w * SS, h * SS), 255)
+    return im, ImageDraw.Draw(im)
+
+
+def done(im):
+    return im.resize((im.width // SS, im.height // SS), Image.LANCZOS)
+
+
+def tip_chain():
+    """One face-on ring and two half side links: end to end they make a chain."""
+    w, h = 200, 80
+    im, d = canvas(w, h)
+    k = SS
+    d.ellipse((54 * k, 8 * k, 146 * k, 72 * k), outline=0, width=13 * k)
+    for x0, x1 in ((-60, 62), (138, 260)):  # the side link, split across the repeat
+        d.rounded_rectangle((x0 * k, 30 * k, x1 * k, 50 * k), radius=10 * k, fill=0)
+        d.rounded_rectangle((x0 * k + 14 * k, 37 * k, x1 * k - 14 * k, 43 * k), radius=3 * k, fill=200)
+    return done(im)
+
+
+def tip_lace():
+    """A scalloped lace edge with eyelets."""
+    w, h = 120, 90
+    im, d = canvas(w, h)
+    k = SS
+    d.rectangle((0, 6 * k, w * k, 13 * k), fill=0)
+    d.arc((4 * k, -40 * k, 116 * k, 84 * k), 0, 180, fill=0, width=6 * k)
+    d.arc((22 * k, -20 * k, 98 * k, 62 * k), 0, 180, fill=0, width=4 * k)
+    for cx, cy in ((60, 52), (36, 38), (84, 38)):
+        d.ellipse(((cx - 6) * k, (cy - 6) * k, (cx + 6) * k, (cy + 6) * k), outline=0, width=3 * k)
+    for x in range(10, 120, 20):
+        d.ellipse(((x - 3) * k, 20 * k, (x + 3) * k, 26 * k), fill=0)
+    return done(im)
+
+
+def tip_rope():
+    """Twisted strands, shaded by opacity."""
+    w, h = 60, 40
+    im, d = canvas(w, h)
+    k = SS
+    for off in (-60, 0, 60):
+        pts = [((off + 10) * k, 40 * k), ((off + 40) * k, 0), ((off + 70) * k, 0), ((off + 40) * k, 40 * k)]
+        d.polygon(pts, fill=110)
+        d.line([pts[0], pts[1]], fill=0, width=4 * k)
+        d.line([pts[3], pts[2]], fill=0, width=4 * k)
+        d.line([((off + 30) * k, 34 * k), ((off + 52) * k, 6 * k)], fill=40, width=2 * k)
+    d.line((0, 1 * k, w * k, 1 * k), fill=0, width=3 * k)
+    d.line((0, 39 * k, w * k, 39 * k), fill=0, width=3 * k)
+    return done(im)
+
+
+def tip_stitch():
+    w, h = 48, 12
+    im, d = canvas(w, h)
+    k = SS
+    d.rounded_rectangle((8 * k, 3 * k, 36 * k, 9 * k), radius=3 * k, fill=0)
+    return done(im)
+
+
+def tip_cross_stitch():
+    w, h = 40, 40
+    im, d = canvas(w, h)
+    k = SS
+    d.line((8 * k, 8 * k, 32 * k, 32 * k), fill=0, width=6 * k)
+    d.line((32 * k, 8 * k, 8 * k, 32 * k), fill=0, width=6 * k)
+    return done(im)
+
+
+def tip_fur():
+    """A few thin hairs lying along the stroke."""
+    w, h = 120, 40
+    im, d = canvas(w, h)
+    k = SS
+    rnd = random.Random(11)
+    for i in range(9):
+        y = rnd.uniform(6, 34)
+        x0 = rnd.uniform(0, 30)
+        x1 = x0 + rnd.uniform(60, 90)
+        bend = rnd.uniform(-6, 6)
+        pts = [(x0 + (x1 - x0) * t, y + bend * math.sin(math.pi * t)) for t in (j / 20 for j in range(21))]
+        for j in range(20):
+            wid = max(1, int(3.2 * k * (1 - j / 20)))
+            d.line(((pts[j][0]) * k, pts[j][1] * k, pts[j + 1][0] * k, pts[j + 1][1] * k), fill=0, width=wid)
+    return done(im)
+
+
+def star_points(cx, cy, r0, r1, n, rot=-math.pi / 2):
+    return [(cx + (r1 if i % 2 == 0 else r0) * math.cos(rot + math.pi * i / n),
+             cy + (r1 if i % 2 == 0 else r0) * math.sin(rot + math.pi * i / n)) for i in range(2 * n)]
+
+
+def tip_star():
+    im, d = canvas(200, 200)
+    d.polygon(star_points(100 * SS, 104 * SS, 38 * SS, 96 * SS, 5), fill=0)
+    return done(im)
+
+
+def tip_sparkle():
+    """A four-point twinkle with four short rays between the points."""
+    im, d = canvas(200, 200)
+    k = SS
+    d.polygon(star_points(100 * k, 100 * k, 14 * k, 96 * k, 4), fill=0)
+    d.polygon(star_points(100 * k, 100 * k, 10 * k, 44 * k, 4, rot=-math.pi / 4), fill=0)
+    return done(im)
+
+
+def tip_heart():
+    im, d = canvas(200, 200)
+    k = SS
+    pts = []
+    for i in range(200):
+        t = 2 * math.pi * i / 200
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((100 * k + x * 5.6 * k, 96 * k - y * 5.6 * k))
+    d.polygon(pts, fill=0)
+    return done(im)
+
+
+def tip_bubble():
+    im, d = canvas(200, 200)
+    k = SS
+    d.ellipse((8 * k, 8 * k, 192 * k, 192 * k), outline=0, width=9 * k)
+    d.arc((34 * k, 34 * k, 166 * k, 166 * k), 200, 250, fill=0, width=12 * k)
+    d.ellipse((128 * k, 52 * k, 144 * k, 68 * k), fill=0)
+    return done(im)
+
+
+def tip_snowflake():
+    im, d = canvas(200, 200)
+    k = SS
+    c = 100 * k
+    for i in range(6):
+        a = math.pi / 3 * i
+        ca, sa = math.cos(a), math.sin(a)
+        d.line((c, c, c + 92 * k * ca, c + 92 * k * sa), fill=0, width=9 * k)
+        for r, ln in ((48, 26), (72, 18)):
+            bx, by = c + r * k * ca, c + r * k * sa
+            for side in (-1, 1):
+                b = a + side * math.pi / 4
+                d.line((bx, by, bx + ln * k * math.cos(b), by + ln * k * math.sin(b)), fill=0, width=7 * k)
+    d.ellipse((c - 12 * k, c - 12 * k, c + 12 * k, c + 12 * k), fill=0)
+    return done(im)
+
+
+def tip_cloud():
+    """A soft puffy cloud."""
+    im, d = canvas(240, 160)
+    k = SS
+    for cx, cy, r in ((70, 96, 42), (112, 70, 54), (160, 88, 46), (196, 108, 30), (40, 116, 26), (118, 112, 40)):
+        d.ellipse(((cx - r) * k, (cy - r) * k, (cx + r) * k, (cy + r) * k), fill=0)
+    return done(im).filter(ImageFilter.GaussianBlur(4))
+
+
+def tip_grass():
+    """Blades growing up from the middle line, so the stroke is the ground."""
+    w, h = 120, 160
+    im, d = canvas(w, h)
+    k = SS
+    rnd = random.Random(4)
+    for i in range(9):
+        x = rnd.uniform(14, 106)
+        top = rnd.uniform(4, 40)
+        lean = rnd.uniform(-22, 22)
+        base_w = rnd.uniform(5, 9)
+        d.polygon([((x - base_w) * k, 82 * k), ((x + base_w) * k, 82 * k),
+                   ((x + lean) * k, top * k)], fill=0)
+    return done(im)
+
+
+def colour_tip(w, h, draw):
+    big = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    draw(ImageDraw.Draw(big), SS)
+    return big.resize((w, h), Image.LANCZOS)
+
+
+def tip_flower():
+    def draw(d, k):
+        for i in range(5):
+            a = 2 * math.pi * i / 5 - math.pi / 2
+            cx, cy = 100 + 50 * math.cos(a), 100 + 50 * math.sin(a)
+            d.ellipse(((cx - 44) * k, (cy - 44) * k, (cx + 44) * k, (cy + 44) * k),
+                      fill=(244, 150, 180, 255), outline=(196, 80, 120, 255), width=4 * k)
+        d.ellipse((72 * k, 72 * k, 128 * k, 128 * k), fill=(250, 204, 60, 255),
+                  outline=(214, 150, 30, 255), width=4 * k)
+    return colour_tip(200, 200, draw)
+
+
+def tip_leaf():
+    def draw(d, k):
+        pts = []
+        for i in range(41):
+            t = i / 40
+            pts.append(((16 + 168 * t) * k, (100 - 60 * math.sin(math.pi * t) ** 0.8) * k))
+        for i in range(41):
+            t = 1 - i / 40
+            pts.append(((16 + 168 * t) * k, (100 + 60 * math.sin(math.pi * t) ** 0.8) * k))
+        d.polygon(pts, fill=(84, 160, 70, 255), outline=(40, 100, 40, 255))
+        d.line((16 * k, 100 * k, 184 * k, 100 * k), fill=(40, 100, 40, 255), width=5 * k)
+        for x in range(50, 170, 28):
+            d.line((x * k, 100 * k, (x + 22) * k, 66 * k), fill=(40, 100, 40, 255), width=3 * k)
+            d.line((x * k, 100 * k, (x + 22) * k, 134 * k), fill=(40, 100, 40, 255), width=3 * k)
+    return colour_tip(200, 200, draw)
+
+
+TIPS = {"muscaria_speed_line.png": tip_speed_line, "muscaria_flash.png": tip_flash,
+        "muscaria_chain.png": tip_chain, "muscaria_lace.png": tip_lace,
+        "muscaria_rope.png": tip_rope, "muscaria_stitch.png": tip_stitch,
+        "muscaria_cross_stitch.png": tip_cross_stitch, "muscaria_fur.png": tip_fur,
+        "muscaria_star.png": tip_star, "muscaria_sparkle.png": tip_sparkle,
+        "muscaria_heart.png": tip_heart, "muscaria_bubble.png": tip_bubble,
+        "muscaria_snowflake.png": tip_snowflake, "muscaria_cloud.png": tip_cloud,
+        "muscaria_grass.png": tip_grass, "muscaria_flower.png": tip_flower,
+        "muscaria_leaf.png": tip_leaf}
+# Colour tips keep their own colours (an image stamp); the rest take the current colour.
+COLOUR_TIPS = {"muscaria_flower.png", "muscaria_leaf.png"}
 
 
 # ---- reading and writing .kpp files (a PNG with the settings in a text chunk)
@@ -330,8 +585,27 @@ def draw_stroke(canvas, colour, rmax, hardness, alpha, taper=True, grain=0.0, st
     canvas.paste(Image.new("RGB", canvas.size, colour), (0, 0), layer)
 
 
-def thumbnail(style, colour):
+def thumbnail(style, colour, tip=None):
     im = Image.new("RGB", (200, 200), CREAM)
+    if style in ("strip", "stamp") and tip:
+        t = TIPS[tip]()
+        rnd = random.Random(2)
+        pts = stroke_points(60)
+        for i, (x, y, _) in enumerate(pts[::3] if style == "strip" else pts[::7]):
+            dab = t.resize((max(1, t.width * 40 // max(t.size)), max(1, t.height * 40 // max(t.size))))
+            if style == "strip":
+                j = min(i * 3 + 1, len(pts) - 1)
+                ang = -math.degrees(math.atan2(pts[j][1] - pts[max(0, j - 2)][1], pts[j][0] - pts[max(0, j - 2)][0]))
+                dab = dab.rotate(ang, expand=True, fillcolor=255 if dab.mode == "L" else (0, 0, 0, 0))
+            else:
+                dab = dab.rotate(rnd.uniform(0, 360), expand=True, fillcolor=255 if dab.mode == "L" else (0, 0, 0, 0))
+                x += rnd.uniform(-12, 12); y += rnd.uniform(-12, 12)
+            pos = (int(x - dab.width / 2), int(y - dab.height / 2))
+            if dab.mode == "RGBA":
+                im.paste(dab, pos, dab)
+            else:
+                im.paste(Image.new("RGB", dab.size, colour), pos, dab.point(lambda v: 255 - v))
+        return im
     if style == "hard":
         draw_stroke(im, colour, 9, .9, 1)
     elif style == "even":
@@ -481,9 +755,12 @@ def main():
         extra = dict(extra)
         tip = extra.pop("tip", None)
         if tip:
-            bd = get_param(xml, "brush_definition")
-            bd = re.sub(r'filename="[^"]*"', 'filename="%s"' % tip, bd, count=1)
-            bd = re.sub(r'type="\w+_brush"', 'type="png_brush"', bd, count=1)
+            scale = extra.pop("tipscale", None) or size or 1
+            spacing = extra.pop("spacing", "0.1")
+            size = None
+            bd = ('<Brush type="png_brush" filename="%s" scale="%s" spacing="%s" useAutoSpacing="0" '
+                  'autoSpacingCoeff="1" angle="0" BrushVersion="2" brushApplication="%d"/>'
+                  % (tip, scale, spacing, 1 if tip in COLOUR_TIPS else 0))
             xml = set_param(xml, "brush_definition", bd)
             xml = set_param(xml, "requiredBrushFile", tip)
             xml = set_param(xml, "requiredBrushFilesList", tip)
@@ -500,7 +777,7 @@ def main():
                 tips.setdefault(t, which)
         colour = COLOURS[category] or NAVY
         fname = "paintoppresets/Muscaria_%s.kpp" % re.sub(r"[^A-Za-z0-9-]+", "_", name)
-        entries.append(("paintoppresets", fname, write_kpp(thumbnail(style, colour), xml),
+        entries.append(("paintoppresets", fname, write_kpp(thumbnail(style, colour, tip), xml),
                         [TAG, "%s: %s" % (TAG, category)]))
     for t, which in sorted(tips.items()):
         for w in (which, "4", "3"):

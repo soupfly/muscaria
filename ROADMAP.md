@@ -432,9 +432,17 @@ gap. As always: our own brushes, names, tips and thumbnails, nothing taken from 
       and from Android's unpacked assets, which keep files an older version shipped).
       Nothing needs pen tilt. Krita 3's pastels used a pattern Krita no longer installs:
       they use Krita 4's rock texture.
-- [ ] 7d. Pattern and effect brushes with our own tip art: chain, lace, rope, stitches,
+- [x] 7d. Pattern and effect brushes with our own tip art: chain, lace, rope, stitches,
       grass, leaves, flowers, stars, sparkles, hearts, bubbles, snow, clouds, fur. Mono tips
       take the current colour; colour tips keep their own.
+      Done 2026-12-20: 15 tips drawn by `art/make_brushes.py` (TIPS), plus the two comic
+      ones from 7c. Strips (Chain, Lace, Rope, Stitches, Cross Stitch, Fur) hold one repeat
+      per dab, turn with the stroke (drawing angle, no fan corners) and sit end to end
+      (spacing 1). Stamps (Stars, Sparkles, Hearts, Bubbles, Snowflakes, Clouds, Flowers,
+      Leaves) are scattered with a random size and angle; Grass stands upright on the
+      stroke. Flowers and Leaves are colour tips (an image stamp); the rest take the current
+      colour. They replace the Krita-made Sparkles, Hearts, Bubbles, Leaves, Grass, Snow and
+      Fur. Patterns is split into Patterns (13) and Stamps (13): 115 brushes in all.
 - [ ] 7e. Two-colour outline brush, for body and outline in one stroke. Research first. One
       option is to paint onto a temporary layer with Krita's stroke layer style and merge
       down when the stroke ends; another is a small new paint-op. Pick the one that stays
@@ -588,9 +596,22 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
         or given wider spacing, and then finished within about 0.1 s of the finger
         stopping. Impressionism varied (0.05–0.15 s) and was made smaller again: recheck it
         in 7h. ibis's own lag wasn't measured.
-- [ ] V7d. Pattern brushes: chain, lace, stitches, stars and leaves drawn along a curve in
+- [x] V7d. Pattern brushes: chain, lace, stitches, stars and leaves drawn along a curve in
       both apps. Pass when ours follow the curve without gaps or overlaps at the corners,
       and mono tips take the current colour as ibis's do.
+      Result 2026-12-20 (A15): passes except on tight bends. ibis was compared from its
+      search previews, not by drawing, because ibis keeps each artwork's drawing history.
+      - All of ours follow an S-curve, with no gaps between repeats.
+      - Where the curve bends tighter than one repeat (a chain link), the straight links
+        stick out at the bend, also on a smooth 72-point path. Stamped strips always do
+        this; drawing a bigger curve or a smaller brush avoids it.
+      - In red, Stars and Chain draw red, and Flowers keep their own pink.
+      - ibis has several chains, an ornate lace, stitches in five widths (two-colour
+        "lighter colour" ones), leaves, leaf outlines and flower stamps, but no rope. Its
+        pattern brushes start at 120 px; ours started too small to read, so they were
+        made about 1.5 times bigger. Chain, Rope, Stars and Clouds lag 0.03 s.
+      - Not matched yet: two-colour stitches (7e's two-colour brushes) and outline
+        versions of the stamps.
 - [ ] V7e. Outline brush: the same stroke over a coloured background and over an older
       stroke in both apps. Pass when the outline stays round in tight turns, crossings join
       the way ibis's do, and drawing keeps up with a fast finger.
