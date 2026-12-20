@@ -334,15 +334,19 @@ grid. Krita's engines (pixel, colour smudge, bristle, particle, spray, hatching,
 do everything ibis's four brush types do except the two-colour outline pen. Phase 7 closes the
 gap. As always: our own brushes, names, tips and thumbnails, nothing taken from ibis.
 
-- [ ] 7a. Touch brush picker (`KisTouchBrushPanel.cpp`) in place of Krita's preset chooser:
+- [x] 7a. Touch brush picker (`KisTouchBrushPanel.cpp`) in place of Krita's preset chooser:
       - a category rail on the left: All, Favourites, Recent, then our categories, then
         Krita's own sets;
       - a row per brush with a stroke preview drawn by the brush itself, the size, a
         favourite button and a › for its settings;
       - the current brush as a big stroke preview with its name at the top;
       - size and opacity sliders with −/+ at the bottom;
-      - search with the box at the top, so the phone keyboard doesn't cover the results;
+      - search with the box under the list: Android slides the app up until the box sits
+        on the keyboard, so the results above it stay in sight (moving the box closes the
+        keyboard, and Qt here can't tell how tall the keyboard is);
       - stroke previews rendered once and cached, so the panel opens fast.
+      Done 2026-12-19. The › opens Krita's brush editor until 7b; Back closes it. Krita's
+      "a) " name prefixes are hidden, and its "My Favorites" tag is left out of the rail.
 - [ ] 7b. Simple brush settings behind the ›, on a few tabs:
       - Basic: size, opacity, start and end taper;
       - Shape: tip, spacing, angle, follow the stroke, hardness;

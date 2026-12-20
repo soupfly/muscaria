@@ -14,6 +14,7 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QDialog>
+#include <QDebug>
 #include <QPointer>
 #include <QElapsedTimer>
 #include <QApplication>
@@ -89,6 +90,7 @@
 #include <widgets/kis_preset_chooser.h>
 
 #include "KisTouchWidgets.h"
+#include "KisTouchBrushPanel.h"
 #include "KisTouchColorPanel.h"
 #include "KisTouchFilterPanel.h"
 #include "KisTouchGenerators.h"
@@ -185,7 +187,7 @@ struct KisTouchShell::Private
     TouchButton *openBarButton {nullptr};
     QPointer<QWidget> toolGrid;
     QList<TouchButton *> toolTiles;
-    QPointer<KisPresetChooser> presetChooser;
+    QPointer<KisTouchBrushPanel> brushPanel;
 
     QTimer *timer {nullptr};
 
@@ -476,23 +478,15 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
     });
 
     d->brushBtn = addBar(QString(), i18n("Brushes"), [this](TouchButton *b) {
-        if (!d->presetChooser) {
-            d->presetChooser = new KisPresetChooser();
-            d->presetChooser->showTaggingBar(true);
-            d->presetChooser->setViewModeToThumbnail();
-            connect(d->presetChooser, &KisPresetChooser::resourceClicked, this, [this](KoResourceSP resource) {
-                if (!resource) return;
-                if (KoToolManager::instance()->activeToolId() != "KritaShape/KisToolBrush") {
-                    KoToolManager::instance()->switchToolRequested("KritaShape/KisToolBrush");
-                }
-                d->vm()->paintOpBox()->resourceSelected(resource);
+        if (!d->brushPanel) {
+            d->brushPanel = new KisTouchBrushPanel(d->vm());
+            // Until the simple settings (7b) exist, the › opens Krita's brush editor.
+            d->brushPanel->openSettings = [this]() {
                 hidePanel();
-            });
+                d->trigger("show_brush_editor");
+            };
         }
-        if (d->provider()->currentPreset()) {
-            d->presetChooser->setCurrentResource(d->provider()->currentPreset());
-        }
-        showPanel(d->presetChooser, i18n("Brushes"), b);
+        showPanel(d->brushPanel, i18n("Brushes"), b);
     });
     d->brushBtn->painter = [this](QPainter &p, const QRectF &r) {
         const qreal radius = 18;
@@ -770,7 +764,7 @@ KisTouchShell::~KisTouchShell()
     }
     // Once shown, the panel contents belong to the panel, which the window deletes.
     if (d->toolGrid && !d->toolGrid->parent()) delete d->toolGrid;
-    if (d->presetChooser && !d->presetChooser->parent()) delete d->presetChooser;
+    if (d->brushPanel && !d->brushPanel->parent()) delete d->brushPanel;
     if (d->colorPanel && !d->colorPanel->parent()) delete d->colorPanel;
     if (d->layerPanel && !d->layerPanel->parent()) delete d->layerPanel;
     if (d->filterPanel && !d->filterPanel->parent()) delete d->filterPanel;
@@ -830,8 +824,20 @@ void KisTouchShell::handleBack()
     static QElapsedTimer last;
     if (last.isValid() && last.elapsed() < 300) return;
     last.start();
-    // One step back: a menu, a dialog, a panel, full screen, then the back menu.
-    if (QWidget *popup = QApplication::activePopupWidget()) {
+    // One step back: a menu, a dialog, Krita's brush editor, a panel, full screen, then
+    // the back menu.
+    QWidget *brushEditor = nullptr;
+    if (!QApplication::activePopupWidget() && !QApplication::activeModalWidget()) {
+        for (QWidget *w : QApplication::allWidgets()) {
+            if (w->isVisible() && w->inherits("KisPaintOpPresetsEditor")) {
+                brushEditor = w;
+                break;
+            }
+        }
+    }
+    if (brushEditor) {
+        d->trigger("show_brush_editor"); // the editor's own toggle, so its button stays in step
+    } else if (QWidget *popup = QApplication::activePopupWidget()) {
         popup->close();
     } else if (QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
         dialog->reject();
@@ -1024,7 +1030,6 @@ void KisTouchShell::layoutWidgets()
         const int panelH = qMin(h - BAR_H - 60, qMax(320, h * 11 / 20));
         d->panel->setGeometry(0, h - BAR_H - panelH, w, panelH);
     }
-
     for (QWidget *wd : canvasWidgets()) {
         wd->raise();
     }
