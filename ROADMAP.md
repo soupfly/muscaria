@@ -443,10 +443,20 @@ gap. As always: our own brushes, names, tips and thumbnails, nothing taken from 
       stroke. Flowers and Leaves are colour tips (an image stamp); the rest take the current
       colour. They replace the Krita-made Sparkles, Hearts, Bubbles, Leaves, Grass, Snow and
       Fur. Patterns is split into Patterns (13) and Stamps (13): 115 brushes in all.
-- [ ] 7e. Two-colour outline brush, for body and outline in one stroke. Research first. One
+- [x] 7e. Two-colour outline brush, for body and outline in one stroke. Research first. One
       option is to paint onto a temporary layer with Krita's stroke layer style and merge
       down when the stroke ends; another is a small new paint-op. Pick the one that stays
       fast on the A15.
+      Done 2026-12-20, as an outline mode in Krita's quick brush (roundmarker), the fastest
+      round engine. Layer styles were not used: they would need a layer per stroke. Each
+      dab adds to two coverage masks, the body and the body plus the outline, and the
+      stroke's pixels are made from both. A stroke is painted on Krita's temporary stroke
+      layer, so its crossings join and its outline covers older strokes. Files:
+      `build/overlay/plugins/paintops/roundmarker/kis_roundmarkerop.*` (the
+      `MuscariaOutline/Mode`, `Width` and `Color` settings). Five brushes in a new Outlines
+      category: Outline Pen, Thick Outline, White Outline, Even Outline (no pressure) and
+      Only Outline. The brush page shows Outline (round body or only the outline), Outline
+      width, and Outline colour (black, white or the colour picked now): 120 brushes.
 - [ ] 7f. Custom brush from a picture: pick a photo or a selection, and it becomes a tip,
       with the new brush saved under Custom.
 - [ ] 7g. Import and export: open a `.bundle` or `.kpp` from Files or the share sheet, and
@@ -612,9 +622,18 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
         made about 1.5 times bigger. Chain, Rope, Stars and Clouds lag 0.03 s.
       - Not matched yet: two-colour stitches (7e's two-colour brushes) and outline
         versions of the stamps.
-- [ ] V7e. Outline brush: the same stroke over a coloured background and over an older
+- [x] V7e. Outline brush: the same stroke over a coloured background and over an older
       stroke in both apps. Pass when the outline stays round in tight turns, crossings join
       the way ibis's do, and drawing keeps up with a fast finger.
+      Result 2026-12-20 (A15): pass. ibis was looked at in its search previews only.
+      - A curl with three loops keeps a round, even outline, and its crossings join with no
+        outline inside.
+      - A second stroke's outline goes over the first.
+      - White Outline shows on a pink fill.
+      - Lag is 0.02 s for Outline Pen, 0.05 s for Thick Outline and 0.03 s for Only Outline.
+      - ibis has Outline, Outline (Fade), Only Outline (Connect), Only Outline (Part) and
+        Blurring Outline. Ours match Outline and Only Outline (Connect). Not matched:
+        Fade (a tapering outline), Part (crossings that don't join) and Blurring.
 - [ ] V7f. Custom brush: make a brush from a photo and from a selection in both apps.
       Compare the taps and how the tip looks (size, edges, the colour or mono choice).
 - [ ] V7g. Import and export: open a brush file from Files and from the share sheet, then

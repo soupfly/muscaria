@@ -50,7 +50,10 @@ The script applies them, in name order, to a clean checkout of Krita before each
   in kritarc remembers whether the user switched to Advanced mode.
 
 After the patches, `overlay/` is copied over the checkout: launcher icons, the splash
-picture, the brush bundle and the touch shell's source. Remake them with `python3 art/make_android_assets.py` and
+picture, the brush bundle and the touch shell's source. One overlay file replaces a
+Krita file instead of adding one: `overlay/plugins/paintops/roundmarker/kis_roundmarkerop.*`,
+Krita's quick brush with our outline mode. When Krita is updated, take its new copies of
+those two files and add the outline parts again (marked "Muscaria"). Remake them with `python3 art/make_android_assets.py` and
 `python3 art/make_brushes.py KRITA/krita/data/bundles` (the folder in Krita's source that
 holds Krita 3's and 4's default bundles). An installed app keeps its copy of the brush
 bundle, so a changed bundle that is released needs a new file name (`Muscaria_Brushes_3.bundle`

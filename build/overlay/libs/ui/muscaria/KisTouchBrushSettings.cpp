@@ -18,6 +18,7 @@
 
 #include <klocalizedstring.h>
 
+#include <KoColor.h>
 #include <KisPaintOpPresetUpdateProxy.h>
 #include <KisResourceModel.h>
 #include <KisResourceTypes.h>
@@ -161,6 +162,7 @@ struct KisTouchBrushSettings::Private
     ChoiceRow *tabs {nullptr};
     QLabel *notice {nullptr};
     QList<QWidget *> fullOnly; // hidden for engines without the simple options
+    QList<QWidget *> outlineOnly; // shown for the two-colour outline brushes
     QList<QWidget *> repaint;  // everything showing a value
     KisResourceModel *patterns {nullptr};
     DragList *patternList {nullptr};
@@ -190,7 +192,9 @@ struct KisTouchBrushSettings::Private
         read();
         const bool f = full();
         for (QWidget *w : fullOnly) w->setVisible(f);
-        notice->setVisible(!f);
+        const bool o = opts.value("outline").toInt() > 0;
+        for (QWidget *w : outlineOnly) w->setVisible(o);
+        notice->setVisible(!f && !o);
         tabs->setVisible(f);
         if (!f) pages->setCurrentIndex(0);
         for (QWidget *w : repaint) w->update();
@@ -298,6 +302,30 @@ KisTouchBrushSettings::KisTouchBrushSettings(KisViewManager *viewManager, QWidge
         for (QWidget *r : rows) {
             l->addWidget(r);
             d->fullOnly << r;
+        }
+        // The outline brushes: body and outline in one stroke.
+        QWidget *outlineRows[] = {
+            labelled(i18n("Outline"), d->choice({i18n("Round body"), i18n("Only outline")},
+                [this]() { return d->opts.value("outline").toInt() == 2 ? 1 : 0; },
+                [this](int i) { d->apply("outline", i + 1); }), this),
+            labelled(i18n("Outline width"), d->slider("outlineWidth", 0.02, 0.6, percent), this),
+            labelled(i18n("Outline colour"), d->choice({i18n("Black"), i18n("White"), i18n("Current")},
+                [this]() {
+                    const QString c = d->opts.value("outlineColor").toString().toLower();
+                    return c == "#000000" ? 0 : c == "#ffffff" ? 1 : 2;
+                },
+                [this](int i) {
+                    QString c = i == 0 ? "#000000" : "#ffffff";
+                    if (i == 2) {
+                        // Take the colour picked now; the body then uses the next colour picked.
+                        c = d->vm->canvasResourceProvider()->fgColor().toQColor().name();
+                    }
+                    d->apply("outlineColor", c);
+                }), this),
+        };
+        for (QWidget *r : outlineRows) {
+            l->addWidget(r);
+            d->outlineOnly << r;
         }
         l->addStretch(1);
     }

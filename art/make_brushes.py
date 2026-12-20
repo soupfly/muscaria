@@ -42,10 +42,17 @@ CREAM = (251, 249, 244)
 # Categories, in the order the brush panel shows them. Each brush gets the tag
 # "Muscaria" and its category's tag, "Muscaria: <category>".
 CATEGORIES = ["Pencils", "Inks", "Markers", "Airbrush", "Watercolour", "Paint", "Pastels",
-              "Comic", "Patterns", "Stamps", "Blur & Erase"]
+              "Comic", "Outlines", "Patterns", "Stamps", "Blur & Erase"]
 COLOURS = {"Pencils": (70, 70, 84), "Inks": NAVY, "Markers": GOLD, "Airbrush": PINK,
            "Watercolour": TEAL, "Paint": RED, "Pastels": (150, 110, 190), "Comic": (20, 20, 24),
+           "Outlines": (150, 175, 215),
            "Patterns": (60, 130, 90), "Stamps": (200, 120, 40), "Blur & Erase": None}
+
+def outline(diameter, mode, width, colour="#000000", pressure=True):
+    return {"diameter": str(diameter), "MuscariaOutline/Mode": str(mode),
+            "MuscariaOutline/Width": str(width), "MuscariaOutline/Color": colour,
+            "PressureSize": "true" if pressure else "false", "spacing": "0.05"}
+
 
 # name, source preset ("3:" Krita 3's default bundle, "4:" Krita 4's), size, thumbnail
 # style, category, extra params.
@@ -181,6 +188,14 @@ BRUSHES = [
       "RotationSensor": '<!DOCTYPE params> <params id="fuzzy"> <curve>0,0;1,1;</curve> </params> '}),
     ("Shape Fill", "4:t)_Shapes_Fill", None, "fill", "Comic", {}),
     ("Fill Pen", "3:Fill_circle", 40, "even", "Comic", {}),
+    # -- Outline brushes (5): body and outline in one stroke, Krita's quick brush with
+    #    our outline mode (build/overlay/plugins/paintops/roundmarker). The body takes the
+    #    current colour; the outline its own (black or white, or set on the brush's page).
+    ("Outline Pen", "3:Quick_circle_big", None, "outline", "Outlines", outline(24, 1, 0.2)),
+    ("Thick Outline", "3:Quick_circle_big", None, "outline", "Outlines", outline(40, 1, 0.35)),
+    ("White Outline", "3:Quick_circle_big", None, "outline_white", "Outlines", outline(30, 1, 0.25, "#ffffff")),
+    ("Even Outline", "3:Quick_circle_big", None, "outline_even", "Outlines", outline(24, 1, 0.2, pressure=False)),
+    ("Only Outline", "3:Quick_circle_big", None, "outline_only", "Outlines", outline(24, 2, 0.15)),
     # -- Pattern brushes (13): our own strips along the stroke, then Krita's textures
     ("Chain", "4:b)_Basic-6_Details", None, "strip", "Patterns", own("muscaria_chain.png", 1, 0.5, STRIP)),
     ("Lace", "4:b)_Basic-6_Details", None, "strip", "Patterns", own("muscaria_lace.png", 1, 0.5, STRIP)),
@@ -673,6 +688,13 @@ def thumbnail(style, colour, tip=None):
     elif style == "flash":
         tip = tip_flash().resize((180, 180), Image.LANCZOS)
         im.paste(colour, (10, 10), tip.point(lambda v: 255 - v))
+    elif style.startswith("outline"):
+        edge = (255, 255, 255) if style == "outline_white" else (20, 20, 24)
+        if style == "outline_white":
+            ImageDraw.Draw(im).rectangle((0, 0, 200, 200), fill=(70, 80, 100))
+        even = style == "outline_even"
+        draw_stroke(im, edge, 16, .95, 1, taper=not even)
+        draw_stroke(im, CREAM if style == "outline_only" else colour, 11, .95, 1, taper=not even)
     elif style == "fill":
         d = ImageDraw.Draw(im)
         d.polygon([(40, 150), (60, 50), (120, 40), (165, 90), (150, 160), (90, 170)], fill=colour)
@@ -767,7 +789,7 @@ def main():
             own.add(tip)
         xml = fix_pattern_path(resize(xml, size))
         for k, v in extra.items():
-            if k == "spacing":  # an attribute of the brush tip, not a param
+            if k == "spacing" and get_param(xml, "brush_definition"):  # an attribute of the brush tip, not a param
                 bd = re.sub(r' spacing="[\d.]+"', ' spacing="%s"' % v, get_param(xml, "brush_definition"), count=1)
                 xml = set_param(xml, "brush_definition", bd)
             else:

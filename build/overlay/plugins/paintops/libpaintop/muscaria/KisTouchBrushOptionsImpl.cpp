@@ -108,6 +108,13 @@ QVariantMap readOptions(KisPaintOpSettingsSP settings)
     m["engine"] = settings->getString("paintop");
     const bool full = hasFullOptions(settings);
     m["full"] = full;
+    // The two-colour outline brushes (7e) are quick brushes with these extra keys.
+    const int outline = settings->getInt("MuscariaOutline/Mode", 0);
+    m["outline"] = outline;
+    if (outline > 0) {
+        m["outlineWidth"] = settings->getDouble("MuscariaOutline/Width", 0.2);
+        m["outlineColor"] = settings->getString("MuscariaOutline/Color", "#000000");
+    }
     if (!full) return m;
 
     KisSizeOptionData size;
@@ -163,6 +170,13 @@ QVariantMap readOptions(KisPaintOpSettingsSP settings)
 
 void writeOption(KisPaintOpSettingsSP settings, const QString &key, const QVariant &value)
 {
+    if (key == "outline" || key == "outlineWidth" || key == "outlineColor") {
+        if (settings->getInt("MuscariaOutline/Mode", 0) == 0) return; // not an outline brush
+        if (key == "outline") settings->setProperty("MuscariaOutline/Mode", qBound(1, value.toInt(), 2));
+        if (key == "outlineWidth") settings->setProperty("MuscariaOutline/Width", qBound(0.02, value.toDouble(), 1.0));
+        if (key == "outlineColor") settings->setProperty("MuscariaOutline/Color", value.toString());
+        return;
+    }
     if (!hasFullOptions(settings)) return;
     KisPaintOpSettings *s = settings.data();
     const qreal v = value.toDouble();

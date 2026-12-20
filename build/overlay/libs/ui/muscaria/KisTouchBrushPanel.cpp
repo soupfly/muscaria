@@ -233,7 +233,7 @@ void KisTouchBrushPanel::Private::load()
     // "Muscaria" first, then the categories in this order, then any other of ours.
     static const QStringList order = {"Muscaria", "Muscaria: Pencils", "Muscaria: Inks",
         "Muscaria: Markers", "Muscaria: Airbrush", "Muscaria: Watercolour", "Muscaria: Paint",
-        "Muscaria: Pastels", "Muscaria: Comic", "Muscaria: Patterns", "Muscaria: Stamps",
+        "Muscaria: Pastels", "Muscaria: Comic", "Muscaria: Outlines", "Muscaria: Patterns", "Muscaria: Stamps",
         "Muscaria: Blur & Erase"};
     std::sort(ours.begin(), ours.end(), [&](const QString &a, const QString &b) {
         const int ia = order.indexOf(a), ib = order.indexOf(b);
