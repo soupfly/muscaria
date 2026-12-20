@@ -24,7 +24,9 @@ Selection, Stabilizer, Shape, Ruler, Material), size and opacity sliders above a
 (Brush/Eraser, Tool, Properties, Colour, Full screen, Layer, Back), and dark windows that float next
 to the button that opened them.
 
-What works: 10 brushes in categories with favourites and Basic/Fade/Shape/Dynamic settings; eraser;
+What works: 107 brushes in ten categories (pencils, inks, markers, airbrush, watercolour, paint,
+pastels, comic, patterns, blur and erase) with stroke previews, search, favourites, recent and
+simple Basic/Shape/Jitter/Texture settings; eraser;
 smudge; blur; bucket (tolerance, reference layer, expand); eyedropper (button, tool, long press);
 move layer; stabilizer (real time or after, force fade); colour circle with HSB/RGB sliders, palette
 and 100-colour history; layers with drag to reorder, blend modes, clipping, alpha lock, opacity,
@@ -42,5 +44,6 @@ works; none of ibis Paint's code, icons or artwork is used, and it is not connec
 Muscaria is free software under the GNU General Public License, version 3 or later (see
 [LICENSE](LICENSE)), the same licence as Krita.
 
-The Muscaria Brushes are made from Krita 4's default brushes (CC0), by David Revoy (Deevad)
-with brushes derived from Ramon Miranda, Razvanc, Radian, Wolthera, Storm, Scottyp and others.
+The Muscaria Brushes are made from Krita 3's and 4's default brushes (CC0), by David Revoy
+(Deevad), Timothée Giet and Ramon Miranda, with brushes derived from Razvanc, Radian, Wolthera,
+Storm, Scottyp and others, plus a few brush tips of our own.

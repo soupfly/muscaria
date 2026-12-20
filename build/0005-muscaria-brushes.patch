@@ -6,7 +6,7 @@ index bcce740..9ee4ae5 100644
       Krita_4_Default_Resources.bundle
       Krita_Artists_SeExpr_examples.bundle
       RGBA_brushes.bundle
-+     Muscaria_Brushes.bundle
++     Muscaria_Brushes_2.bundle
  )
  
  if (NOT ANDROID)
@@ -14,20 +14,33 @@ diff --git a/libs/resources/KisResourceLocator.cpp b/libs/resources/KisResourceL
 index 6409af1..af0ec2b 100644
 --- a/libs/resources/KisResourceLocator.cpp
 +++ b/libs/resources/KisResourceLocator.cpp
-@@ -132,6 +132,21 @@ KisResourceLocator::LocatorError KisResourceLocator::initialize(const QString &i
+@@ -132,6 +132,34 @@ KisResourceLocator::LocatorError KisResourceLocator::initialize(const QString &i
          }
      }
  
 +    // Muscaria: Krita only copies the bundles it ships when its version number
 +    // goes up. Copy Muscaria's own bundles whenever they are missing, so an
-+    // update that adds one brings it in. (A changed bundle gets a new file name.)
++    // update that adds one brings it in. A changed bundle gets a new file name,
++    // and the old name goes in `replaced`: it is removed from the user's
++    // resources (the database then drops its brushes) and from the unpacked
++    // install folder, which keeps files an older version shipped.
 +    if (initializationStatus == InitializationStatus::Initialized) {
++        static const QStringList replaced = {"Muscaria_Brushes.bundle"};
++        Q_FOREACH (const QString &old, replaced) {
++            Q_FOREACH (const QString &dir, QStringList() << d->resourceLocation << installationResourcesLocation + "/bundles") {
++                const QString path = dir + '/' + old;
++                if (QFileInfo(path).exists() && !QFile::remove(path)) {
++                    qWarning() << "Could not remove" << path;
++                }
++            }
++        }
 +        QDirIterator museIter(installationResourcesLocation, QStringList() << "Muscaria_*.bundle",
 +                              QDir::Files, QDirIterator::Subdirectories);
 +        while (museIter.hasNext()) {
 +            museIter.next();
 +            const QString target = d->resourceLocation + '/' + museIter.fileName();
-+            if (!QFileInfo(target).exists() && !QFile::copy(museIter.filePath(), target)) {
++            if (!replaced.contains(museIter.fileName()) && !QFileInfo(target).exists()
++                    && !QFile::copy(museIter.filePath(), target)) {
 +                qWarning() << "Could not copy" << museIter.filePath() << "to" << target;
 +            }
 +        }

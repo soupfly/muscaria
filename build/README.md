@@ -38,9 +38,11 @@ The script applies them, in name order, to a clean checkout of Krita before each
 - `0003-muscaria-no-donation-popups.patch`: hides Krita's Google Play support offers,
   which can't work under our package name.
 - `0004-muscaria-phone-interface-scale.patch`: first-start interface size for phones.
-- `0005-muscaria-brushes.patch`: ships `Muscaria_Brushes.bundle`, copies it into an
-  existing install if it's missing (Krita only does that when its version goes up), starts
-  with our G-Pen and Eraser, and opens the brush panel on the Muscaria tag.
+- `0005-muscaria-brushes.patch`: ships `Muscaria_Brushes_2.bundle`, copies it into an
+  existing install if it's missing (Krita only does that when its version goes up), removes
+  the bundles it replaced (the list `replaced`; Android's unpacked assets keep old files, so
+  they're removed there too), starts with our G-Pen and Eraser, and opens the brush panel on
+  the Muscaria tag.
 - `0006-muscaria-touch-shell.patch`: adds every `.cpp` in `libs/ui/muscaria/` to the build
   (a glob, so new panels need no patch change), creates the touch shell with the main window, and makes the four-finger tap hide its bars. The shell's code is in
   `overlay/libs/ui/muscaria/`: the shell, the gallery, the colour, layer and filter panels,
@@ -49,9 +51,11 @@ The script applies them, in name order, to a clean checkout of Krita before each
 
 After the patches, `overlay/` is copied over the checkout: launcher icons, the splash
 picture, the brush bundle and the touch shell's source. Remake them with `python3 art/make_android_assets.py` and
-`python3 art/make_brushes.py PATH/TO/Krita_4_Default_Resources.bundle` (that bundle is in
-Krita's source at `krita/data/bundles/`). An installed app keeps its copy of the brush
-bundle, so a changed bundle needs a new file name, such as `Muscaria_Brushes_2.bundle`. Copy it to the Deck with
+`python3 art/make_brushes.py KRITA/krita/data/bundles` (the folder in Krita's source that
+holds Krita 3's and 4's default bundles). An installed app keeps its copy of the brush
+bundle, so a changed bundle that is released needs a new file name (`Muscaria_Brushes_3.bundle`
+next), and the old name goes in patch 0005's `replaced` list. The Deck's build folder keeps
+installed files too: delete the old bundle from `wd/` there. Copy it to the Deck with
 the rest: `scp -r build/overlay deck@steamdeck.local:Projects/muscaria-build/bin/`.
 
 ## Signing key

@@ -229,9 +229,23 @@ void KisTouchBrushPanel::Private::load()
     auto byName = [&](const QString &a, const QString &b) {
         return QString::localeAwareCompare(tagNames.value(a), tagNames.value(b)) < 0;
     };
-    std::sort(ours.begin(), ours.end(), byName);
+    // Our bundle tags each brush "Muscaria" and "Muscaria: <category>" (art/make_brushes.py):
+    // "Muscaria" first, then the categories in this order, then any other of ours.
+    static const QStringList order = {"Muscaria", "Muscaria: Pencils", "Muscaria: Inks",
+        "Muscaria: Markers", "Muscaria: Airbrush", "Muscaria: Watercolour", "Muscaria: Paint",
+        "Muscaria: Pastels", "Muscaria: Comic", "Muscaria: Patterns", "Muscaria: Blur & Erase"};
+    std::sort(ours.begin(), ours.end(), [&](const QString &a, const QString &b) {
+        const int ia = order.indexOf(a), ib = order.indexOf(b);
+        if (ia != ib) return (ia < 0 ? order.size() : ia) < (ib < 0 ? order.size() : ib);
+        return byName(a, b);
+    });
     std::sort(theirs.begin(), theirs.end(), byName);
-    for (const QString &url : ours + theirs) categories << Category{"tag:" + url, tagNames.value(url)};
+    static const QRegularExpression ourPrefix("^Muscaria: ");
+    for (const QString &url : ours + theirs) {
+        QString label = tagNames.value(url);
+        label.remove(ourPrefix);
+        categories << Category{"tag:" + url, label};
+    }
 
     favourites = readList("MuscariaFavouriteBrushes");
     recent = readList("MuscariaRecentBrushes");

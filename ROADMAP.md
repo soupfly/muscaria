@@ -407,7 +407,7 @@ gap. As always: our own brushes, names, tips and thumbnails, nothing taken from 
       spray, …) show a notice, size, opacity and More…. Not doable in Krita's engine: an end
       taper (a stroke doesn't know where it will end); count, which only the spray engine has.
       Picking a picture tip waits for 7f. Done 2026-12-20.
-- [ ] 7c. Grow the library to about 100 brushes in these categories (rough targets):
+- [x] 7c. Grow the library to about 100 brushes in these categories (rough targets):
       - Pencils and sketching (10): hard, soft, mechanical, coloured, charcoal, chalk;
       - Inking pens (15): nib pens with different tapers, brush pens, fineliners, a rough
         ink, a bleeding ink;
@@ -422,6 +422,16 @@ gap. As always: our own brushes, names, tips and thumbnails, nothing taken from 
       Built by `art/make_brushes.py` from Krita's CC0 brushes and our own tips, with sizes
       for a phone canvas and fixes for finger drawing. The bundle needs a new file name so
       patch 0005 copies it into existing installs.
+      Done 2026-12-20: 107 brushes in `Muscaria_Brushes_2.bundle`, from Krita 3's and 4's CC0
+      bundles: pencils 10, inks 16, markers 8, airbrush 8, watercolour 12, paint 10, pastels
+      8, comic 10 (hatching, three tones, a tone eraser, speed lines and a flash burst with
+      our own tips, shape fill), patterns 18 (stamps, plants, hair, fur, pointillism, wood,
+      scales), blur and erase 7. Each brush has the tag "Muscaria" and "Muscaria: <category>";
+      the panel's rail shows the categories in that order. The 13 first brushes keep their
+      names, so favourites stay. Patch 0005 removes the old bundle (from the user's folder
+      and from Android's unpacked assets, which keep files an older version shipped).
+      Nothing needs pen tilt. Krita 3's pastels used a pattern Krita no longer installs:
+      they use Krita 4's rock texture.
 - [ ] 7d. Pattern and effect brushes with our own tip art: chain, lace, rope, stitches,
       grass, leaves, flowers, stars, sparkles, hearts, bubbles, snow, clouds, fur. Mono tips
       take the current colour; colour tips keep their own.
@@ -558,10 +568,26 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
         Reset brought the brush back; Save as new kept the copy and reset the original.
       - Gaps left: ibis has end thickness and start/end opacity (Krita can't end-taper),
         hue/colour jitter, and a tip picker on its Shape tab (for 7f).
-- [ ] V7c. Library: for each category in 7c, draw the same S-curve with ibis's closest brush
+- [x] V7c. Library: for each category in 7c, draw the same S-curve with ibis's closest brush
       and ours, and put the screenshots side by side. Pass when each ibis category has at
       least one Muscaria brush of the same kind (pencil, nib pen, watercolour that mixes,
       and so on), and no Muscaria brush lags behind a finger on the A15.
+      Result 2026-12-20 (ibis 14.1.8, A15): passes, with three ibis categories left to later
+      steps. ibis's stroke previews (from its search, so nothing was drawn in ibis) were put
+      beside ours for pencil, pen, marker, airbrush, watercolour, oil, pastel, star, blur and
+      hair.
+      - ibis's 22 categories: Simple, Sketch, Comic, Ink, Airbrush, Watercolor (Flat and
+        Texture), Paint, Markers, Pastel, Brushes, Hair, Light, Digital, Pointillism, Plants,
+        Materials, Stamps and Special each have Muscaria brushes of the same kind. Hair,
+        Pointillism and Materials were missing, so six brushes were added for them.
+      - Left: Outlines (7e), Chains (7d), solid star stamps (7d) and Vector (vector layers,
+        phase 8).
+      - Lag: a 0.6 s swipe with 39 of the heaviest brushes (colour smudge, bristles, big
+        airbrushes, hatching, spray, stamps, filters). Four lagged by 0.15–0.5 s
+        (Cross Hatching, Hatching, Watercolour Fringe, Detail Paint); they were made smaller
+        or given wider spacing, and then finished within about 0.1 s of the finger
+        stopping. Impressionism varied (0.05–0.15 s) and was made smaller again: recheck it
+        in 7h. ibis's own lag wasn't measured.
 - [ ] V7d. Pattern brushes: chain, lace, stitches, stars and leaves drawn along a curve in
       both apps. Pass when ours follow the curve without gaps or overlaps at the corners,
       and mono tips take the current colour as ibis's do.
