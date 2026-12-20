@@ -40,6 +40,16 @@ KRITAUI_EXPORT void exportCustom(QWidget *parent);
 /// Puts a brush at the top of the Custom list.
 KRITAUI_EXPORT void rememberCustom(const QString &name);
 
+/// True when the brush is listed under Custom.
+KRITAUI_EXPORT bool isCustom(const QString &name);
+
+/// Takes a brush off the Custom list, or gives it a new name there.
+KRITAUI_EXPORT void forgetCustom(const QString &name);
+KRITAUI_EXPORT void renameCustom(const QString &oldName, const QString &newName);
+
+/// A question with Cancel and a button for yes, sized for a finger.
+KRITAUI_EXPORT bool confirm(QWidget *parent, const QString &text, const QString &yes);
+
 /// A short message with an OK button, sized for a finger.
 KRITAUI_EXPORT void tell(QWidget *parent, const QString &text);
 }

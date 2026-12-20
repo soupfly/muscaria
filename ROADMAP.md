@@ -485,8 +485,12 @@ gap. As always: our own brushes, names, tips and thumbnails, nothing taken from 
         hands it to the share sheet (Files, Drive, Quick Share, email).
       - Patch 0013 also renames the app's and the activity's label from "Krita" to
         "Muscaria", which the share and open-with lists showed.
-- [ ] 7i. Delete and rename your own brushes under Custom (ibis has Delete and Edit there).
-      Found in V7f.
+- [x] 7i. Delete and rename your own brushes under Custom (ibis has Delete and Edit there).
+      Found in V7f. Done 2026-12-20: a brush listed under Custom gets Rename and Delete
+      buttons on its settings page. Delete asks first, hides the brush the way Krita does
+      (it can still be found in Advanced mode's resource manager) and picks G-Pen. Checked
+      on the A15: a renamed brush keeps its new name after a restart, and a deleted one
+      stays gone; with two brushes of the same name, deleting one keeps the other listed.
 - [ ] 7h. Test pass on the A15: every brush drawn with a finger, picker speed, and the
       favourites and recent lists surviving a restart, plus the V7 ibis comparison checks.
 

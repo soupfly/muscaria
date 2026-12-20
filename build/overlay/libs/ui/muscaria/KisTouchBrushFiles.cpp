@@ -11,6 +11,7 @@
 #include <QDialog>
 #include <QDir>
 #include <QFileInfo>
+#include <QHBoxLayout>
 #include <QFile>
 #include <QLabel>
 #include <QMap>
@@ -274,12 +275,74 @@ void exportCustom(QWidget *parent)
 
 void rememberCustom(const QString &name)
 {
-    KisConfig cfg(false);
-    const QString s = cfg.readEntry<QString>("MuscariaCustomBrushes", QString());
+    const QString s = KisConfig(true).readEntry<QString>("MuscariaCustomBrushes", QString());
     QStringList list = s.isEmpty() ? QStringList() : s.split('\n');
     list.removeAll(name);
     list.prepend(name);
-    cfg.writeEntry<QString>("MuscariaCustomBrushes", list.join('\n'));
+    KisConfig(false).writeEntry<QString>("MuscariaCustomBrushes", list.join('\n'));
+}
+
+namespace
+{
+QStringList customList()
+{
+    const QString s = KisConfig(true).readEntry<QString>("MuscariaCustomBrushes", QString());
+    return s.isEmpty() ? QStringList() : s.split('\n');
+}
+void writeCustomList(const QStringList &list)
+{
+    KisConfig(false).writeEntry<QString>("MuscariaCustomBrushes", list.join('\n'));
+}
+} // namespace
+
+bool isCustom(const QString &name)
+{
+    return customList().contains(name);
+}
+
+void forgetCustom(const QString &name)
+{
+    QStringList list = customList();
+    list.removeAll(name);
+    writeCustomList(list);
+}
+
+void renameCustom(const QString &oldName, const QString &newName)
+{
+    QStringList list = customList();
+    const int i = list.indexOf(oldName);
+    if (i >= 0) list[i] = newName;
+    list.removeDuplicates();
+    writeCustomList(list);
+}
+
+bool confirm(QWidget *parent, const QString &text, const QString &yes)
+{
+    QDialog dlg(parent);
+    dlg.setStyleSheet("QDialog { background: #46484d; } QLabel { color: white; font-size: 18px; }"
+                      "QPushButton { background: #5b5d63; color: white; border: none; border-radius: 8px;"
+                      " font-size: 17px; min-height: 44px; min-width: 110px; }"
+                      "QPushButton#yes { background: #b5484d; }");
+    QVBoxLayout *l = new QVBoxLayout(&dlg);
+    l->setContentsMargins(18, 16, 18, 16);
+    l->setSpacing(14);
+    QLabel *label = new QLabel(text, &dlg);
+    label->setWordWrap(true);
+    l->addWidget(label);
+    QHBoxLayout *buttons = new QHBoxLayout;
+    buttons->addStretch(1);
+    QPushButton *cancel = new QPushButton(i18n("Cancel"), &dlg);
+    QPushButton *ok = new QPushButton(yes, &dlg);
+    ok->setObjectName("yes");
+    cancel->setAutoDefault(false);
+    ok->setAutoDefault(false);
+    buttons->addWidget(cancel);
+    buttons->addWidget(ok);
+    l->addLayout(buttons);
+    QObject::connect(cancel, &QPushButton::clicked, &dlg, &QDialog::reject);
+    QObject::connect(ok, &QPushButton::clicked, &dlg, &QDialog::accept);
+    dlg.setMinimumWidth(qMin(460, parent ? parent->width() - 32 : 460));
+    return dlg.exec() == QDialog::Accepted;
 }
 
 void tell(QWidget *parent, const QString &text)

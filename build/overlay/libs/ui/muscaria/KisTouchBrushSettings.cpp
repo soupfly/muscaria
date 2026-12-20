@@ -265,6 +265,7 @@ struct KisTouchBrushSettings::Private
     QLabel *notice {nullptr};
     QList<QWidget *> fullOnly; // hidden for engines without the simple options
     QList<QWidget *> outlineOnly; // shown for the two-colour outline brushes
+    QWidget *ownRow {nullptr};    // Rename and Delete, for the brushes under Custom
     QList<QWidget *> repaint;  // everything showing a value
     KisResourceModel *patterns {nullptr};
     DragList *patternList {nullptr};
@@ -297,6 +298,8 @@ struct KisTouchBrushSettings::Private
         const bool o = opts.value("outline").toInt() > 0;
         for (QWidget *w : outlineOnly) w->setVisible(o);
         notice->setVisible(!f && !o);
+        KisPaintOpPresetSP p = preset();
+        if (ownRow) ownRow->setVisible(p && KisTouchBrushFiles::isCustom(p->name()));
         tabs->setVisible(f);
         if (!f) pages->setCurrentIndex(0);
         for (QWidget *w : repaint) w->update();
@@ -632,6 +635,49 @@ KisTouchBrushSettings::KisTouchBrushSettings(KisViewManager *viewManager, QWidge
         d->refreshAll();
         if (brushChanged) brushChanged();
     };
+    // ---- Rename and Delete, for your own brushes (the ones under Custom)
+    ChoiceRow *own = new ChoiceRow(this);
+    own->momentary = true;
+    own->options = QStringList() << i18n("Rename") << i18n("Delete");
+    own->chosen = [this](int i) {
+        KisPaintOpPresetSP p = d->preset();
+        if (!p) return;
+        KisResourceModel model(ResourceType::PaintOpPresets);
+        const QString oldName = p->name();
+        if (i == 0) {
+            const QString name = askName(window(), i18n("Rename the brush"), oldName);
+            if (name.isEmpty() || name == oldName) return;
+            if (!model.renameResource(p, name)) return;
+            // The Custom list goes by name: keep the old name while another brush has it.
+            if (model.resourcesForName(oldName).isEmpty()) KisTouchBrushFiles::renameCustom(oldName, name);
+            else KisTouchBrushFiles::rememberCustom(name);
+        } else {
+            if (!KisTouchBrushFiles::confirm(window(), i18n("Delete the brush \"%1\"?", oldName), i18n("Delete"))) return;
+            const QModelIndex idx = model.indexForResource(p);
+            if (!idx.isValid() || !model.setResourceInactive(idx)) return;
+            if (KisResourceModel(ResourceType::PaintOpPresets).resourcesForName(oldName).isEmpty()) {
+                KisTouchBrushFiles::forgetCustom(oldName);
+            }
+            // Carry on with the first brush of ours, as a fresh start would.
+            KisResourceModel all(ResourceType::PaintOpPresets);
+            const QVector<KoResourceSP> pen = all.resourcesForName("G-Pen");
+            KoResourceSP next = !pen.isEmpty() ? pen.first() : (all.rowCount() ? all.resourceForIndex(all.index(0, 0)) : KoResourceSP());
+            if (next) d->vm->paintOpBox()->resourceSelected(next);
+            d->refreshAll();
+            if (brushChanged) brushChanged();
+            if (back) back();
+            return;
+        }
+        d->refreshAll();
+        if (brushChanged) brushChanged();
+    };
+    d->ownRow = new QWidget(this);
+    QHBoxLayout *ol = new QHBoxLayout(d->ownRow);
+    ol->setContentsMargins(8, 0, 8, 6);
+    ol->addWidget(own);
+    layout->addWidget(d->ownRow);
+    d->ownRow->hide();
+
     QWidget *buttonRow = new QWidget(this);
     QHBoxLayout *bl = new QHBoxLayout(buttonRow);
     bl->setContentsMargins(8, 0, 8, 0);
