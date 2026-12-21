@@ -1,0 +1,20 @@
+diff --git a/libs/ui/KisApplication.cpp b/libs/ui/KisApplication.cpp
+--- a/libs/ui/KisApplication.cpp
++++ b/libs/ui/KisApplication.cpp
+@@ -48,6 +48,7 @@
+ 
+ #include <KoDockRegistry.h>
+ #include <KoToolRegistry.h>
++#include "muscaria/KisTouchShapeTool.h"
+ #include <KoColorSpaceRegistry.h>
+ #include <KoPluginLoader.h>
+ #include <KoShapeRegistry.h>
+@@ -506,6 +507,8 @@
+     KisGeneratorRegistry::instance();
+     KisPaintOpRegistry::instance();
+     KoToolRegistry::instance();
++    // Muscaria: the live shape tool (phase 9), before the tool manager reads the registry.
++    MuscariaShapes::registerTool();
+     KoDockRegistry::instance();
+     KisMetadataBackendRegistry::instance();
+ }

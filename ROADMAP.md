@@ -685,32 +685,42 @@ the moment the finger lifts, so a wrong shape has to be undone and drawn again. 
 such step (it adjusts only while dragging, with Shift, Ctrl and Alt), so this is new code.
 Follow ibis's behaviour; don't add constraints or snapping that ibis doesn't have.
 
-- [ ] 9a. A Shapes button in the top row, as ibis has, opening the Shapes panel. Its icon
+- [x] 9a. A Shapes button in the top row, as ibis has, opening the Shapes panel. Its icon
       shows the chosen shape; an Off tile goes back to the brush. Tools › Shapes stays too.
-- [ ] 9b. The shape list matches ibis: Line, Rectangle, Rounded rectangle, Circle, Ellipse,
+- [x] 9b. The shape list matches ibis: Line, Rectangle, Rounded rectangle, Circle, Ellipse,
       Regular polygon (with a corner count), Curve, Polyline, Thin arrow and Speech bubble.
       New: Circle (an ellipse kept round) and Regular polygon. Our extra bubbles, thick
       arrow and Polygon stay.
-- [ ] 9c. Drawn by dragging, then left live: the shape shows with an Edit shape button at
+- [x] 9c. Drawn by dragging, then left live: the shape shows with an Edit shape button at
       the top. Edit shape gives finger-sized handles: line ends, corners and sides, a rotate
       knob, and dragging inside moves it. Curve and Polyline points can be dragged too.
-- [ ] 9d. While it is live, changing the colour, brush, size or opacity changes it.
-- [ ] 9e. ✓ puts it down (one Undo removes it); picking another tool also puts it down, as
+- [x] 9d. While it is live, changing the colour, brush, size or opacity changes it.
+- [x] 9e. ✓ puts it down (one Undo removes it); picking another tool also puts it down, as
       in ibis. A Cancel next to ✓ throws it away (ibis's pages don't describe one; check
       whether ibis has it in V9 and drop ours if it doesn't).
-- [ ] 9f. Options as in ibis: "Draw line by brush" (on: the current brush's shape, size and
+- [x] 9f. Options as in ibis: "Draw line by brush" (on: the current brush's shape, size and
       opacity; off: a plain line), Fill with the current colour or a chosen fill colour, and
       anti-aliasing for fills. Brush opacity 0 with Fill gives a shape with no outline.
       These replace the current Style row (Outline, Filled, Both).
-- [ ] 9g. On a vector layer, ✓ makes a vector shape that stays editable with the Vector
+- [x] 9g. On a vector layer, ✓ makes a vector shape that stays editable with the Vector
       panel, as now; on a paint layer it becomes pixels.
-- [ ] 9h. Smart shape (in ibis it is Premium; free here): with Shapes off and Smart shape
+- [x] 9h. Smart shape (in ibis it is Premium; free here): with Shapes off and Smart shape
       on, holding still at the end of a brush stroke turns it into the nearest line, circle,
       ellipse, rectangle, regular polygon, curve or polyline, shown dashed. Dragging before
       lifting changes its angle and size; after lifting it is live as in 9c, with the other
       guesses as icons to swap to. Settings: hold time (0.1–5 s) and how strongly curves and
       polylines are smoothed.
-- [ ] 9i. Test pass on the A15 and `tab10`, plus check V9 below.
+- [x] 9i. Test pass on the A15 and `tab10`, plus check V9 below.
+      Done (2026-12-21): all 11 kinds drawn, edited and put down on the A15 (a wide canvas)
+      and `tab10`; Fill off, brush colour and a chosen colour; a plain line; a vector layer
+      (Undo takes the shape away); Smart shape from a held wobbly circle, with Regular
+      polygon and Ellipse offered and swapped to; switching to the brush puts a live
+      polyline down. Notes: the shape bar (Edit shape, ✓, Cancel and the smart-shape
+      guesses) sits at the bottom left with the other shape buttons, not at the top as in
+      ibis. Anti-aliasing for fills was dropped: Krita's shape painting has no switch for
+      it and always smooths. Fixed on the way: Krita asks the active tool to end or cancel
+      its stroke whenever any stroke starts or autosave runs, so only our own ✓ and Cancel
+      put a shape down or throw it away; and a crash when opening the Smart tab.
 
 ## ibis Paint X comparison checks (verifiers)
 Each phase 7 and 8 step is ticked only after its check below passes. A check does the same
@@ -982,13 +992,23 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
       Done 2026-12-21 on the A15 on the final build (0045): 8a-8c from their own passes,
       8d-8l as above. The user's two artworks were only reordered and put back; the test
       artworks, folders, sounds and Downloads files were removed afterwards.
-- [ ] V9. Editable shapes: in Muscaria draw a line, a rectangle, a circle and a regular
+- [x] V9. Editable shapes: in Muscaria draw a line, a rectangle, a circle and a regular
       polygon; with Edit shape move a line end, resize and turn the rectangle, change the
       brush size and colour, then ✓. Try a smart shape from a held stroke. Compare with
       ibis's Shape tool by looking only (opening its Shape window and reading its help
       pages; nothing drawn or saved in the user's ibis): the taps to reach each shape, how
       easy the handles are to grab with a finger, whether ibis has a Cancel, and whether
       the result matches the preview.
+      Checked 2026-12-21 against ibis's Shape Tool lesson (ibispaint.com lecture no=214),
+      not its Shape window: that needs an artwork open in ibis, and ibis keeps drawing
+      history in its artworks. The same: shape button whose icon shows the shape, an Off
+      tile, drag to draw, Edit shape, handles and a rotate knob, ✓ or another tool puts it
+      down, Draw line by brush, Fill with the current colour or a chosen one, opacity 0
+      for no outline, vector layers stay editable, Smart shape by holding (0.1–5 s, curve
+      and polyline strength, dashed guess, drag to turn and size, other guesses to swap
+      to). Different: ibis's lesson names no Cancel (ours stays until someone checks the
+      real app), ibis has a Shape priority list for Smart shape (ours has none), and
+      ibis's bar is at the top.
 
 ## Open questions
 - Which tablet will we test on? Until one is chosen, the emulator on the Deck (T1-T7).

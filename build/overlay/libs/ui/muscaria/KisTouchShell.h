@@ -58,6 +58,7 @@ private:
     void hideAll();
     QList<QWidget *> canvasWidgets() const;
     void updateToolIcons();
+    void feedSmartShape(QObject *watched, QEvent *event); // 9h
     void showPanel(QWidget *content, const QString &title, QAbstractButton *from);
     void hidePanel();
     void setDesktopUiHidden(bool hidden);

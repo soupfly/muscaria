@@ -14,13 +14,12 @@
 class KisViewManager;
 
 /**
- * The Shapes panel (roadmap 8b), from the Shapes tile in the Tools panel.
- * - Draw: Krita's shape tools (rectangle, rounded rectangle, ellipse, line, polyline,
- *   polygon, Bézier curve), with an outline / filled / both choice. On a paint layer they
- *   paint; on a vector layer they make shapes.
- * - Add: speech bubbles (round, cloud, spiky) and arrows (thin, thick), made as vector
- *   shapes on a vector layer in the middle of the view. The move tool then moves and
- *   sizes them, and the point tool drags the bubble's tail.
+ * The Shapes panel (8b, phase 9), from the Shapes button in the top row or the Shapes
+ * tile in the Tools panel. Tabs:
+ * - Draw: Off and the live shapes (KisTouchShapeTool.h), as in ibis Paint X's Shape window.
+ * - Settings: line by brush or plain, fill, fill colour, polygon corners.
+ * - Smart: smart shape, its hold time and smoothing.
+ * - Bubbles: speech bubbles and arrows made as vector shapes on a vector layer.
  */
 class KisTouchShapePanel : public QWidget
 {
@@ -31,8 +30,9 @@ public:
     std::function<void()> back;       // ‹ Tools
     std::function<void()> closePanel; // after a choice, so the canvas can be used
     std::function<void(const QString &)> message;
+    std::function<void()> shapeChosen; // a Draw tile was picked
 
-    /// Krita tool ids the panel's Draw tiles use.
+    /// Krita tool ids the panel's Draw tiles use (ours, and Krita's own shape tools).
     static bool isShapeTool(const QString &toolId);
 
 protected:

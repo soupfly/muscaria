@@ -12,6 +12,8 @@
 #include <QPainterPath>
 #include <QPointer>
 #include <QSpinBox>
+#include <QStackedWidget>
+#include <QPainter>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QtMath>
@@ -42,6 +44,8 @@
 #include <kis_image.h>
 #include <kis_node_manager.h>
 
+#include "KisTouchColorPanel.h"
+#include "KisTouchShapeTool.h"
 #include "KisTouchWidgets.h"
 
 using namespace MuscariaTouch;
@@ -278,46 +282,6 @@ void addShape(KisViewManager *vm, Addable kind, std::function<void()> after)
     addToVectorLayer(vm, shape, kundo2_i18n("Add a shape"), after);
 }
 
-/**
- * Puts the saved outline, fill and corner settings in the active shape tool's options,
- * which pass them to the tool. Only for the active tool: Krita's tools open their
- * settings when activated, and making their options earlier crashes.
- */
-void syncActiveToolOptions(KisViewManager *vm)
-{
-    KisCanvas2 *canvas = canvasOf(vm);
-    const QString id = KoToolManager::instance()->activeToolId();
-    KoToolBase *tool = canvas ? KoToolManager::instance()->toolById(canvas, id) : nullptr;
-    if (!tool || !KisTouchShapePanel::isShapeTool(id)) return;
-    KConfigGroup cfg = KSharedConfig::openConfig()->group(id);
-    for (const QPointer<QWidget> &w : tool->optionWidgets()) {
-        if (!w) continue;
-        if (QComboBox *combo = w->findChild<QComboBox *>("cmbOutline")) {
-            const int i = cfg.readEntry("outlineType", 1);
-            if (i < combo->count()) combo->setCurrentIndex(i);
-        }
-        if (QComboBox *combo = w->findChild<QComboBox *>("cmbFill")) {
-            const int i = cfg.readEntry("fillType", 0);
-            if (i < combo->count()) combo->setCurrentIndex(i);
-        }
-        if (id == RECT_TOOL) {
-            const int radius = cfg.readEntry("roundCornersX", 0);
-            QSpinBox *x = w->findChild<QSpinBox *>("intRoundCornersX");
-            QSpinBox *y = w->findChild<QSpinBox *>("intRoundCornersY");
-            if (x && y) {
-                x->setMaximum(qMax(x->maximum(), radius));
-                y->setMaximum(qMax(y->maximum(), radius));
-                x->setValue(radius);
-                y->setValue(radius);
-            }
-        }
-    }
-    if (id == RECT_TOOL) {
-        const int radius = cfg.readEntry("roundCornersX", 0);
-        QMetaObject::invokeMethod(tool, "roundCornersChanged", Q_ARG(int, radius), Q_ARG(int, radius));
-    }
-}
-
 /// A grid of icon tiles.
 class TileGrid : public QWidget
 {
@@ -426,108 +390,270 @@ struct KisTouchShapePanel::Private
     KisViewManager *vm {nullptr};
     TileGrid *draw {nullptr};
     TileGrid *add {nullptr};
-    ChoiceRow *style {nullptr};
+    QStackedWidget *pages {nullptr};
+    ChoiceRow *tabs {nullptr};
+    QList<QWidget *> refreshers;
+    KisTouchColorPanel *colour {nullptr};
+    int lastTab {0};
 };
 
 bool KisTouchShapePanel::isShapeTool(const QString &toolId)
 {
-    return QStringList({RECT_TOOL, ELLIPSE_TOOL, LINE_TOOL, POLYLINE_TOOL, POLYGON_TOOL, BEZIER_TOOL}).contains(toolId);
+    return toolId == QLatin1String(MuscariaShapes::TOOL_ID)
+        || QStringList({RECT_TOOL, ELLIPSE_TOOL, LINE_TOOL, POLYLINE_TOOL, POLYGON_TOOL, BEZIER_TOOL}).contains(toolId);
 }
+
+namespace {
+
+/// A round sample of the fill colour.
+class FillSwatch : public QWidget
+{
+public:
+    explicit FillSwatch(QWidget *parent) : QWidget(parent) { setFixedSize(40, 40); }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QPen(Qt::white, 2));
+        p.setBrush(MuscariaShapes::fillColour());
+        p.drawEllipse(QRectF(rect()).adjusted(4, 4, -4, -4));
+    }
+};
+
+TouchSlider *slider(QWidget *parent, qreal lo, qreal hi, qreal stepBy, std::function<qreal()> get,
+                    std::function<void(qreal)> set, std::function<QString(qreal)> format)
+{
+    TouchSlider *s = new TouchSlider(parent);
+    s->setFixedHeight(ROW);
+    s->value = get;
+    s->setValue = [s, set, lo, hi](qreal v) {
+        set(qBound(lo, v, hi));
+        s->update();
+    };
+    s->toT = [lo, hi](qreal v) { return (v - lo) / (hi - lo); };
+    s->fromT = [lo, hi](qreal t) { return lo + t * (hi - lo); };
+    s->step = [stepBy](qreal v, int dir) { return v + dir * stepBy; };
+    s->format = format;
+    return s;
+}
+
+} // namespace
 
 KisTouchShapePanel::KisTouchShapePanel(KisViewManager *viewManager, QWidget *parent)
     : QWidget(parent)
     , d(new Private)
 {
+    using namespace MuscariaShapes;
     d->vm = viewManager;
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(4);
     layout->addWidget(backRow(this, &back));
 
-    layout->addWidget(heading(i18n("Draw"), this));
-    d->draw = new TileGrid({{RECT_TOOL, "rect", i18n("Rectangle")},
-                            {"rounded", "roundrect", i18n("Rounded")},
-                            {ELLIPSE_TOOL, "ellipse", i18n("Ellipse")},
-                            {LINE_TOOL, "line", i18n("Line")},
-                            {POLYLINE_TOOL, "polyline", i18n("Polyline")},
-                            {POLYGON_TOOL, "polygon", i18n("Polygon")},
-                            {BEZIER_TOOL, "bezier", i18n("Curve")}},
-                           this);
-    d->draw->isOpen = [](const QString &key) {
-        const QString active = KoToolManager::instance()->activeToolId();
-        const bool rounded = KSharedConfig::openConfig()->group(RECT_TOOL).readEntry("roundCornersX", 0) > 0;
-        if (key == "rounded") return active == RECT_TOOL && rounded;
-        if (key == RECT_TOOL) return active == RECT_TOOL && !rounded;
-        return active == key;
+    d->tabs = new ChoiceRow(this);
+    d->tabs->options = QStringList() << i18n("Draw") << i18n("Settings") << i18n("Smart") << i18n("Bubbles");
+    d->tabs->current = [this]() { return qMin(d->pages->currentIndex(), 3); };
+    d->tabs->chosen = [this](int i) {
+        d->pages->setCurrentIndex(i);
+        d->lastTab = i;
+        d->tabs->update();
     };
-    d->draw->chosen = [this](const QString &key) {
-        QString tool = key;
-        if (key == "rounded" || key == RECT_TOOL) {
-            tool = RECT_TOOL;
-            int radius = 0;
-            if (key == "rounded") {
-                KisImageSP image = d->vm->image().toStrongRef();
-                radius = image ? qMax(8, qMin(image->width(), image->height()) / 25) : 40;
+    QWidget *tabRow = new QWidget(this);
+    QHBoxLayout *tl = new QHBoxLayout(tabRow);
+    tl->setContentsMargins(8, 0, 8, 0);
+    tl->addWidget(d->tabs);
+    layout->addWidget(tabRow);
+
+    d->pages = new QStackedWidget(this);
+    layout->addWidget(d->pages, 1);
+
+    // ---- Draw: the shapes, as in ibis Paint X's Shape window (9a, 9b)
+    QWidget *drawPage = new QWidget(d->pages);
+    {
+        QVBoxLayout *l = new QVBoxLayout(drawPage);
+        l->setContentsMargins(0, 0, 0, 0);
+        l->setSpacing(4);
+        QList<TileGrid::Tile> tiles;
+        tiles << TileGrid::Tile{"off", "brush", i18n("Off")};
+        for (int k = 0; k < KindCount; ++k) {
+            tiles << TileGrid::Tile{kindKey(Kind(k)), kindIcon(Kind(k)), kindName(Kind(k))};
+        }
+        d->draw = new TileGrid(tiles, drawPage);
+        d->draw->isOpen = [](const QString &key) {
+            const bool ours = KoToolManager::instance()->activeToolId() == QLatin1String(TOOL_ID);
+            if (key == "off") return !ours;
+            return ours && kindKey(currentKind()) == key;
+        };
+        d->draw->chosen = [this](const QString &key) {
+            if (key == "off") {
+                KoToolManager::instance()->switchToolRequested("KritaShape/KisToolBrush");
+            } else {
+                for (int k = 0; k < KindCount; ++k) {
+                    if (kindKey(Kind(k)) == key) setCurrentKind(Kind(k));
+                }
+                MuscariaShapes::applyHandleSize(d->vm);
+                KoToolManager::instance()->switchToolRequested(TOOL_ID);
+                if (message) {
+                    message(byPoints(currentKind()) ? i18n("Tap the points, then Done.")
+                                                    : i18n("Drag to draw the shape."));
+                }
             }
-            KConfigGroup cfg = KSharedConfig::openConfig()->group(RECT_TOOL);
-            cfg.writeEntry("roundCornersX", radius);
-            cfg.writeEntry("roundCornersY", radius);
-        }
-        KoToolManager::instance()->switchToolRequested(tool);
-        KisViewManager *vm = d->vm;
-        QTimer::singleShot(300, vm, [vm]() { syncActiveToolOptions(vm); });
-        if (tool == POLYLINE_TOOL || tool == POLYGON_TOOL || tool == BEZIER_TOOL) {
-            if (message) message(i18n("Tap the points, then Done."));
-        }
-        if (closePanel) closePanel();
-    };
-    layout->addWidget(d->draw);
+            d->draw->refresh();
+            if (shapeChosen) shapeChosen();
+            if (closePanel) closePanel();
+        };
+        l->addWidget(d->draw);
+        l->addWidget(note(i18n("A shape stays live after drawing: Edit shape changes it, ✓ puts it down."), drawPage));
+        l->addStretch(1);
+    }
+    d->pages->addWidget(drawPage);
 
-    d->style = new ChoiceRow(this);
-    d->style->options = QStringList() << i18n("Outline") << i18n("Filled") << i18n("Both");
-    d->style->current = []() {
-        KConfigGroup g = KSharedConfig::openConfig()->group(RECT_TOOL);
-        const bool outline = g.readEntry("outlineType", 1) != 0;
-        const bool filled = g.readEntry("fillType", 0) != 0;
-        return outline && filled ? 2 : filled ? 1 : 0;
-    };
-    d->style->chosen = [this](int i) {
-        const int outline = i == 1 ? 0 : 1;
-        const int fill = i == 0 ? 0 : 1; // the brush colour
-        for (const QString &tool : {RECT_TOOL, ELLIPSE_TOOL, POLYGON_TOOL, BEZIER_TOOL}) {
-            KConfigGroup g = KSharedConfig::openConfig()->group(tool);
-            g.writeEntry("outlineType", outline);
-            g.writeEntry("fillType", fill);
-        }
-        syncActiveToolOptions(d->vm);
-        d->style->update();
-    };
-    layout->addWidget(labelled(i18n("Style"), d->style, this));
+    // ---- Settings (9f)
+    QWidget *setPage = new QWidget(d->pages);
+    {
+        QVBoxLayout *l = new QVBoxLayout(setPage);
+        l->setContentsMargins(0, 0, 0, 0);
+        l->setSpacing(4);
+        ChoiceRow *line = new ChoiceRow(setPage);
+        line->options = QStringList() << i18n("By brush") << i18n("Plain");
+        line->current = []() { return lineByBrush() ? 0 : 1; };
+        line->chosen = [line](int i) { setLineByBrush(i == 0); line->update(); };
+        l->addWidget(labelled(i18n("Line"), line, setPage));
+        d->refreshers << line;
 
-    layout->addWidget(heading(i18n("Add"), this));
-    d->add = new TileGrid({{"round", "bubble", i18n("Bubble")},
-                           {"cloud", "cloud", i18n("Cloud")},
-                           {"spiky", "spiky", i18n("Spiky")},
-                           {"arrow", "arrow", i18n("Arrow")},
-                           {"thick", "thickarrow", i18n("Thick arrow")}},
-                          this);
-    d->add->chosen = [this](const QString &key) {
-        const Addable kind = key == "round" ? RoundBubble : key == "cloud" ? CloudBubble : key == "spiky" ? SpikyBubble
-                           : key == "arrow" ? ThinArrow : ThickArrow;
-        const bool bubble = kind == RoundBubble || kind == CloudBubble || kind == SpikyBubble;
-        auto after = [this, bubble]() {
-            if (message) {
-                message(bubble ? i18n("Drag to move, corners to size. Points drags the tail; Text adds words.")
-                               : i18n("Drag to move, corners to size and turn."));
+        ChoiceRow *fill = new ChoiceRow(setPage);
+        fill->options = QStringList() << i18n("Off") << i18n("Brush colour") << i18n("Chosen");
+        fill->current = []() { return int(fillMode()); };
+        fill->chosen = [fill](int i) { setFillMode(FillMode(i)); fill->update(); };
+        l->addWidget(labelled(i18n("Fill"), fill, setPage));
+        d->refreshers << fill;
+
+        QWidget *colourRow = new QWidget(setPage);
+        QHBoxLayout *cl = new QHBoxLayout(colourRow);
+        cl->setContentsMargins(0, 0, 0, 0);
+        cl->setSpacing(4);
+        FillSwatch *swatch = new FillSwatch(colourRow);
+        cl->addWidget(swatch);
+        ChoiceRow *choose = new ChoiceRow(colourRow);
+        choose->momentary = true;
+        choose->options = QStringList() << i18n("Choose the fill colour");
+        choose->chosen = [this, fill](int) {
+            d->colour->open(fillColour());
+            d->pages->setCurrentIndex(4);
+            if (fillMode() != FillChosenColour) {
+                setFillMode(FillChosenColour);
+                fill->update();
             }
         };
-        MuscariaShapes::applyHandleSize(d->vm);
-        addShape(d->vm, kind, after);
-        if (closePanel) closePanel();
-    };
-    layout->addWidget(d->add);
-    layout->addWidget(note(i18n("Bubbles and arrows go on a vector layer, so they stay editable."), this));
-    layout->addStretch(1);
+        cl->addWidget(choose, 1);
+        l->addWidget(labelled(i18n("Colour"), colourRow, setPage));
+        d->refreshers << swatch;
+
+        TouchSlider *corners = slider(setPage, 3, 12, 1, []() -> qreal { return polygonCorners(); },
+                                      [](qreal v) { setPolygonCorners(qRound(v)); },
+                                      [](qreal v) { return QString::number(qRound(v)); });
+        l->addWidget(labelled(i18n("Corners"), corners, setPage));
+        d->refreshers << corners;
+        l->addWidget(note(i18n("Size and opacity come from the brush; opacity 0 with Fill gives a shape with no outline. Corners is for Regular polygon."), setPage));
+        l->addStretch(1);
+    }
+    d->pages->addWidget(setPage);
+
+    // ---- Smart shape (9h)
+    QWidget *smartPage = new QWidget(d->pages);
+    {
+        QVBoxLayout *l = new QVBoxLayout(smartPage);
+        l->setContentsMargins(0, 0, 0, 0);
+        l->setSpacing(4);
+        ChoiceRow *on = new ChoiceRow(smartPage);
+        on->options = QStringList() << i18n("Off") << i18n("On");
+        on->current = []() { return smartShape() ? 1 : 0; };
+        on->chosen = [on](int i) { setSmartShape(i == 1); on->update(); };
+        l->addWidget(labelled(i18n("Smart shape"), on, smartPage));
+        d->refreshers << on;
+        TouchSlider *hold = slider(smartPage, 0.1, 5.0, 0.1, []() { return smartHoldSeconds(); },
+                                   [](qreal v) { setSmartHoldSeconds(v); },
+                                   [](qreal v) -> QString { return QString::number(v, 'f', 1) + " s"; });
+        l->addWidget(labelled(i18n("Hold"), hold, smartPage));
+        d->refreshers << hold;
+        TouchSlider *curve = slider(smartPage, 0, 100, 5, []() -> qreal { return smartCurveStrength(); },
+                                    [](qreal v) { setSmartCurveStrength(qRound(v)); },
+                                    [](qreal v) { return QString::number(qRound(v)); });
+        l->addWidget(labelled(i18n("Curves"), curve, smartPage));
+        d->refreshers << curve;
+        TouchSlider *poly = slider(smartPage, 0, 100, 5, []() -> qreal { return smartPolylineStrength(); },
+                                   [](qreal v) { setSmartPolylineStrength(qRound(v)); },
+                                   [](qreal v) { return QString::number(qRound(v)); });
+        l->addWidget(labelled(i18n("Polylines"), poly, smartPage));
+        d->refreshers << poly;
+        l->addWidget(note(i18n("With Smart shape on, hold still at the end of a brush stroke: it becomes a line, circle, "
+                               "ellipse, rectangle, polygon, curve or polyline. Drag before lifting to turn and size it. "
+                               "Curves and Polylines set how much they are smoothed."), smartPage));
+        l->addStretch(1);
+    }
+    d->pages->addWidget(smartPage);
+
+    // ---- Bubbles: placed as vector shapes (8b)
+    QWidget *addPage = new QWidget(d->pages);
+    {
+        QVBoxLayout *l = new QVBoxLayout(addPage);
+        l->setContentsMargins(0, 0, 0, 0);
+        l->setSpacing(4);
+        d->add = new TileGrid({{"round", "bubble", i18n("Bubble")},
+                               {"cloud", "cloud", i18n("Cloud")},
+                               {"spiky", "spiky", i18n("Spiky")},
+                               {"arrow", "arrow", i18n("Arrow")},
+                               {"thick", "thickarrow", i18n("Thick arrow")}},
+                              addPage);
+        d->add->chosen = [this](const QString &key) {
+            const Addable kind = key == "round" ? RoundBubble : key == "cloud" ? CloudBubble : key == "spiky" ? SpikyBubble
+                               : key == "arrow" ? ThinArrow : ThickArrow;
+            const bool bubble = kind == RoundBubble || kind == CloudBubble || kind == SpikyBubble;
+            auto after = [this, bubble]() {
+                if (message) {
+                    message(bubble ? i18n("Drag to move, corners to size. Points drags the tail; Text adds words.")
+                                   : i18n("Drag to move, corners to size and turn."));
+                }
+            };
+            MuscariaShapes::applyHandleSize(d->vm);
+            addShape(d->vm, kind, after);
+            if (closePanel) closePanel();
+        };
+        l->addWidget(d->add);
+        l->addWidget(note(i18n("These go on a vector layer, so they stay editable."), addPage));
+        l->addStretch(1);
+    }
+    d->pages->addWidget(addPage);
+
+    // ---- the fill colour (from Settings)
+    QWidget *colourPage = new QWidget(d->pages);
+    {
+        QVBoxLayout *l = new QVBoxLayout(colourPage);
+        l->setContentsMargins(0, 0, 0, 0);
+        l->setSpacing(4);
+        ChoiceRow *done = new ChoiceRow(colourPage);
+        done->momentary = true;
+        done->options = QStringList() << i18n("‹ Settings");
+        done->chosen = [this](int) {
+            d->colour->remember();
+            d->pages->setCurrentIndex(1);
+            for (QWidget *w : d->refreshers) w->update();
+            d->tabs->update();
+        };
+        QWidget *row = new QWidget(colourPage);
+        QHBoxLayout *rl = new QHBoxLayout(row);
+        rl->setContentsMargins(8, 0, 8, 0);
+        rl->addWidget(done);
+        rl->addStretch(1);
+        done->setFixedWidth(150);
+        l->addWidget(row);
+        d->colour = new KisTouchColorPanel(colourPage);
+        d->colour->colorChanged = [](const QColor &c) { setFillColour(c); };
+        l->addWidget(d->colour, 1);
+    }
+    d->pages->addWidget(colourPage);
 }
 
 KisTouchShapePanel::~KisTouchShapePanel()
@@ -538,8 +664,10 @@ KisTouchShapePanel::~KisTouchShapePanel()
 void KisTouchShapePanel::showEvent(QShowEvent *e)
 {
     QWidget::showEvent(e);
+    if (d->pages->currentIndex() > 3) d->pages->setCurrentIndex(1);
     d->draw->refresh();
-    d->style->update();
+    for (QWidget *w : d->refreshers) w->update();
+    d->tabs->update();
 }
 
 // ================= Vector panel (8a)

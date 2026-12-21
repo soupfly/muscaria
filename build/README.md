@@ -68,6 +68,9 @@ The script applies them, in name order, to a clean checkout of Krita before each
 - `0016-muscaria-android-file-proxy.patch`: `KisAndroidFileProxy` returns a plain file path
   as it is. Before, it took the whole path as a file name and deleted it while "removing
   the old cached copy", so a sound track given as a file vanished when it was attached.
+- `0017-muscaria-live-shape-tool.patch`: registers Muscaria's live shape tool
+  (`MuscariaShapes::registerTool`, in `KisTouchShapeTool`) in `KisApplication::loadPlugins`,
+  before the tool manager first reads the tool registry (it reads it only once).
 
 `emulator/` has the tablet emulators used for testing, run on the Deck:
 `make-avds.sh` makes `tab10` (1200×1920, 240 dpi) and `tab11` (2560×1600, 320 dpi), and

@@ -31,6 +31,8 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
+#include <QTabletEvent>
+#include <QTouchEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
@@ -102,6 +104,7 @@
 #include "KisTouchMaterials.h"
 #include "KisTouchFillPanel.h"
 #include "KisTouchShapes.h"
+#include "KisTouchShapeTool.h"
 #include "KisTouchText.h"
 #include <kis_image_config.h>
 #include <KoColorSpace.h>
@@ -187,6 +190,10 @@ struct KisTouchShell::Private
     PaintedWidget *shapeBar {nullptr};
     QList<TouchButton *> shapeEditButtons; // with the move and point tools
     QList<TouchButton *> shapeDrawButtons; // with polyline, polygon and curve
+    QList<TouchButton *> shapeLiveButtons; // a live shape (phase 9): Edit shape, Done, Cancel
+    QList<TouchButton *> shapeAltButtons;  // smart shape's other guesses
+    TouchButton *shapeTopBtn {nullptr};
+    std::function<void(QAbstractButton *)> openShapes;
     KisTouchTextPanel *textPanel {nullptr};
     std::function<void(KisTouchGeneratorPanel::Kind, TouchButton *)> showGenerator;
     std::function<void(const QString &)> showLayerStyle;
@@ -417,6 +424,18 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         }
         menu.exec(b->mapToGlobal(QPoint(0, b->height() + 4)));
     });
+    // Shapes (9a): in the top row, as in ibis Paint X; its icon shows the chosen shape.
+    d->openShapes = [this](QAbstractButton *from) {
+        if (!d->shapePanel) {
+            d->shapePanel = new KisTouchShapePanel(d->vm());
+            d->shapePanel->back = [this]() { d->toolBtn->click(); };
+            d->shapePanel->closePanel = [this]() { hidePanel(); };
+            d->shapePanel->message = [this](const QString &text) { showBanner(text, 5000); };
+            d->shapePanel->shapeChosen = [this]() { updateToolIcons(); };
+        }
+        showPanel(d->shapePanel, i18n("Shapes"), from);
+    };
+    d->shapeTopBtn = addTop("shape", i18n("Shapes"), [this](TouchButton *b) { d->openShapes(b); });
 
     d->animStrip = new KisTouchAnimationStrip(d->vm(), host);
     d->animStrip->hide();
@@ -515,13 +534,7 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                         return;
                     }
                     if (QString(t.id) == "muscaria:shapes") {
-                        if (!d->shapePanel) {
-                            d->shapePanel = new KisTouchShapePanel(d->vm());
-                            d->shapePanel->back = [this]() { d->toolBtn->click(); };
-                            d->shapePanel->closePanel = [this]() { hidePanel(); };
-                            d->shapePanel->message = [this](const QString &text) { showBanner(text, 5000); };
-                        }
-                        showPanel(d->shapePanel, i18n(t.label), d->toolBtn);
+                        d->openShapes(d->toolBtn);
                         return;
                     }
                     if (QString(t.id) == "muscaria:vector") {
@@ -859,8 +872,48 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         }
         KoToolManager::instance()->switchToolRequested("KritaShape/KisToolBrush");
     });
-    d->shapeDrawButtons << shapeButton("check", i18n("Done"), [activeTool]() { if (KoToolBase *t = activeTool()) t->requestStrokeEnd(); });
-    d->shapeDrawButtons << shapeButton("close", i18n("Cancel"), [activeTool]() { if (KoToolBase *t = activeTool()) t->requestStrokeCancellation(); });
+    // Done and Cancel while tapping points: Krita's polyline tools, or our live shapes (9c).
+    auto ours = []() { return KoToolManager::instance()->activeToolId() == QLatin1String(MuscariaShapes::TOOL_ID); };
+    d->shapeDrawButtons << shapeButton("check", i18n("Done"), [activeTool, ours]() {
+        if (ours()) MuscariaShapes::finishLive();
+        else if (KoToolBase *t = activeTool()) t->requestStrokeEnd();
+    });
+    d->shapeDrawButtons << shapeButton("close", i18n("Cancel"), [activeTool, ours]() {
+        if (ours()) MuscariaShapes::cancelLive();
+        else if (KoToolBase *t = activeTool()) t->requestStrokeCancellation();
+    });
+    d->shapeLiveButtons << shapeButton("points", i18n("Edit shape"), []() { MuscariaShapes::setEditing(!MuscariaShapes::editing()); });
+    d->shapeLiveButtons << shapeButton("check", i18n("Done"), []() { MuscariaShapes::finishLive(); });
+    d->shapeLiveButtons << shapeButton("close", i18n("Cancel"), []() { MuscariaShapes::cancelLive(); });
+    for (int i = 0; i < 2; ++i) {
+        TouchButton *b = new TouchButton(d->shapeBar, TouchButton::Bar, "shape", QString());
+        b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        b->painter = [b](QPainter &p, const QRectF &r) {
+            drawIcon(p, QRectF(r.left(), r.top() + 2, r.width(), r.height() * 0.58), b->property("icon").toString(), 0.62, b->devicePixelRatioF());
+            QFont f = p.font();
+            f.setPixelSize(12);
+            p.setFont(f);
+            p.setPen(QColor(0xb8, 0xd4, 0xff));
+            p.drawText(QRectF(r.left(), r.top() + r.height() * 0.58, r.width(), r.height() * 0.42), Qt::AlignHCenter | Qt::AlignTop,
+                       b->property("label").toString());
+        };
+        connect(b, &QAbstractButton::clicked, this, [i]() {
+            const QVector<MuscariaShapes::Kind> alts = MuscariaShapes::alternatives();
+            if (i < alts.size()) MuscariaShapes::chooseAlternative(alts[i]);
+        });
+        shapeLayout->addWidget(b);
+        d->shapeAltButtons << b;
+    }
+    {
+        QPointer<KisTouchShell> self(this);
+        MuscariaShapes::stateChanged = [self]() {
+            if (!self) return;
+            self->refresh();
+            self->updateToolIcons();
+        };
+        MuscariaShapes::message = [self](const QString &text) { if (self) self->showBanner(text, 4000); };
+        MuscariaShapes::undoLastStroke = [self]() { if (self) self->d->trigger("edit_undo"); };
+    }
     d->shapeBar->hide();
 
     // ---- home: the gallery, shown while no canvas is open
@@ -1100,10 +1153,57 @@ bool KisTouchShell::eventFilter(QObject *watched, QEvent *event)
         handleBack();
         return true;
     }
+    if (d->active && MuscariaShapes::smartShape()) feedSmartShape(watched, event);
     if (watched == d->mw && event->type() == QEvent::Resize) {
         QTimer::singleShot(0, this, [this]() { layoutWidgets(); });
     }
     return QObject::eventFilter(watched, event);
+}
+
+void KisTouchShell::feedSmartShape(QObject *watched, QEvent *event)
+{
+    const QEvent::Type t = event->type();
+    const bool pointer = t == QEvent::TouchBegin || t == QEvent::TouchUpdate || t == QEvent::TouchEnd || t == QEvent::TouchCancel
+                         || t == QEvent::TabletPress || t == QEvent::TabletMove || t == QEvent::TabletRelease
+                         || t == QEvent::MouseButtonPress || t == QEvent::MouseMove || t == QEvent::MouseButtonRelease;
+    if (!pointer || !d->hasView()) return;
+    KisCanvas2 *canvas = d->vm()->canvasBase();
+    if (!canvas || watched != canvas->canvasWidget()) return;
+    KisViewManager *vm = d->vm();
+    if (KoToolManager::instance()->activeToolId() != "KritaShape/KisToolBrush" || d->provider()->eraserMode()) {
+        MuscariaShapes::smartAbort(vm);
+        return;
+    }
+    switch (t) {
+    case QEvent::TouchBegin:
+    case QEvent::TouchUpdate:
+    case QEvent::TouchEnd: {
+        const QList<QTouchEvent::TouchPoint> points = static_cast<QTouchEvent *>(event)->touchPoints();
+        if (points.size() != 1) {
+            MuscariaShapes::smartAbort(vm);
+            return;
+        }
+        const QPointF pos = points.first().pos();
+        if (t == QEvent::TouchBegin) MuscariaShapes::smartPress(vm, pos);
+        else if (t == QEvent::TouchUpdate) MuscariaShapes::smartMove(vm, pos);
+        else MuscariaShapes::smartRelease(vm, pos);
+        return;
+    }
+    case QEvent::TouchCancel:
+        MuscariaShapes::smartAbort(vm);
+        return;
+    case QEvent::TabletPress: MuscariaShapes::smartPress(vm, static_cast<QTabletEvent *>(event)->posF()); return;
+    case QEvent::TabletMove: MuscariaShapes::smartMove(vm, static_cast<QTabletEvent *>(event)->posF()); return;
+    case QEvent::TabletRelease: MuscariaShapes::smartRelease(vm, static_cast<QTabletEvent *>(event)->posF()); return;
+    default: {
+        QMouseEvent *m = static_cast<QMouseEvent *>(event);
+        if (m->source() != Qt::MouseEventNotSynthesized) return; // already seen as touch
+        if (t == QEvent::MouseButtonPress && m->button() == Qt::LeftButton) MuscariaShapes::smartPress(vm, m->localPos());
+        else if (t == QEvent::MouseMove && (m->buttons() & Qt::LeftButton)) MuscariaShapes::smartMove(vm, m->localPos());
+        else if (t == QEvent::MouseButtonRelease && m->button() == Qt::LeftButton) MuscariaShapes::smartRelease(vm, m->localPos());
+        return;
+    }
+    }
 }
 
 void KisTouchShell::hideAll()
@@ -1178,13 +1278,29 @@ void KisTouchShell::refresh()
         if (showSel != d->selBar->isVisible()) d->selBar->setVisible(showSel);
         const QString tool = KoToolManager::instance()->activeToolId();
         const bool editing = tool == "InteractionTool" || tool == "PathTool";
-        const bool drawing = tool == "KisToolPolyline" || tool == "KisToolPolygon" || tool == "KisToolPath";
-        const bool showShape = (editing || drawing) && !d->fullScreen && !d->panel->isVisible();
+        const bool ours = tool == QLatin1String(MuscariaShapes::TOOL_ID);
+        const MuscariaShapes::State liveState = ours ? MuscariaShapes::liveState() : MuscariaShapes::Idle;
+        const bool drawing = tool == "KisToolPolyline" || tool == "KisToolPolygon" || tool == "KisToolPath"
+                             || liveState == MuscariaShapes::Collecting;
+        const bool live = liveState == MuscariaShapes::Live;
+        const QVector<MuscariaShapes::Kind> alts = live ? MuscariaShapes::alternatives() : QVector<MuscariaShapes::Kind>();
+        const bool showShape = (editing || drawing || live) && !d->fullScreen && !d->panel->isVisible();
         for (TouchButton *b : d->shapeEditButtons) b->setVisible(editing);
         for (TouchButton *b : d->shapeDrawButtons) b->setVisible(drawing);
+        for (TouchButton *b : d->shapeLiveButtons) b->setVisible(live);
+        d->shapeLiveButtons[0]->setOpen(MuscariaShapes::editing());
+        for (int i = 0; i < d->shapeAltButtons.size(); ++i) {
+            TouchButton *b = d->shapeAltButtons[i];
+            b->setVisible(i < alts.size());
+            if (i < alts.size()) {
+                b->setProperty("icon", MuscariaShapes::kindIcon(alts[i]));
+                b->setProperty("label", MuscariaShapes::kindName(alts[i]));
+                b->update();
+            }
+        }
         d->shapeEditButtons[0]->setOpen(tool == "InteractionTool");
         d->shapeEditButtons[1]->setOpen(tool == "PathTool");
-        const int mode = editing ? 1 : drawing ? 2 : 0;
+        const int mode = editing ? 1 : drawing ? 2 : live ? 3 + 10 * int(alts.size()) : 0;
         if (showShape != d->shapeBar->isVisible() || showSel != d->shapeBarAboveSel || mode != d->shapeBarMode) {
             d->shapeBarAboveSel = showSel;
             d->shapeBarMode = mode;
@@ -1236,7 +1352,7 @@ void KisTouchShell::layoutWidgets()
     const int selY = d->animStrip->isVisible() ? stripY - 54 : h - BAR_H - 2 * SLIDER_H - 6 - 54;
     d->selBar->setGeometry(8, selY, barW - 8, 50);
     int shown = 0;
-    for (TouchButton *b : d->shapeEditButtons + d->shapeDrawButtons) shown += b->isVisibleTo(d->shapeBar) ? 1 : 0;
+    for (TouchButton *b : d->shapeEditButtons + d->shapeDrawButtons + d->shapeLiveButtons + d->shapeAltButtons) shown += b->isVisibleTo(d->shapeBar) ? 1 : 0;
     const int shapeW = qMin(barW - 8, qMax(2, shown) * 84);
     d->shapeBar->setGeometry(8, (d->selBar->isVisible() ? selY - 54 : selY) - 6, shapeW, 56);
     d->scrim->setGeometry(0, 0, w, h - BAR_H);
@@ -1277,6 +1393,10 @@ void KisTouchShell::updateToolIcons()
         icon = "lassoerase";
     }
     d->toolBtn->setIconName(icon);
+    if (d->shapeTopBtn) {
+        d->shapeTopBtn->setIconName(active == QLatin1String(MuscariaShapes::TOOL_ID)
+                                        ? MuscariaShapes::kindIcon(MuscariaShapes::currentKind()) : QString("shape"));
+    }
     // A fill has its own opacity, in the fill settings, and no size (8c).
     const bool filling = KisTouchFillPanel::isFillTool(active);
     d->sizeSlider->setVisible(!filling);
