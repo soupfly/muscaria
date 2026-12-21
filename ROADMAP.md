@@ -340,7 +340,7 @@ too.
       rule or the `kvm` group, which survives SteamOS updates only if set up again by a
       script), and there is about 15 GB free in `/home`.
       Done 2026-12-20: `/dev/kvm` is open to every user on SteamOS 3.9; 78 GB free.
-- [ ] T2. Install the Android command-line tools in `~/Android` on the Deck (user space,
+- [x] T2. Install the Android command-line tools in `~/Android` on the Deck (user space,
       nothing in the read-only system): `emulator`, `platform-tools`, and an Android 16
       (API 36) x86_64 system image without Play Store, so no Google account is needed.
       Done 2026-12-20, 5.7 GB in `~/Android`: a Java 21 runtime (Temurin) in `~/Android/jre`
@@ -673,6 +673,8 @@ extras stay out of scope. Everything is free and works offline.
 - [x] 8m. Test pass on the A15 for everything above, plus the V8 ibis comparison checks.
   - Still open: pen-only drawing and the hover crosshair need a real stylus; the copy pen
     from 8c is left for later; a file shared from Muscaria to itself doesn't open.
+- [x] Release APK on GitHub: v0.2.0 (pre-release), the signed arm64-v8a APK from the
+      003a9af build, with phases 7 and 8.
 
 ## ibis Paint X comparison checks (verifiers)
 Each phase 7 and 8 step is ticked only after its check below passes. A check does the same
