@@ -1006,8 +1006,8 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
       down, Draw line by brush, Fill with the current colour or a chosen one, opacity 0
       for no outline, vector layers stay editable, Smart shape by holding (0.1–5 s, curve
       and polyline strength, dashed guess, drag to turn and size, other guesses to swap
-      to). Different: ibis's lesson names no Cancel (ours stays until someone checks the
-      real app), ibis has a Shape priority list for Smart shape (ours has none), and
+      to). Different: ibis's lesson names no Cancel (ours is kept: the user chose to keep
+      it on 2026-12-21), ibis has a Shape priority list for Smart shape (ours has none), and
       ibis's bar is at the top.
 
 ## Open questions
