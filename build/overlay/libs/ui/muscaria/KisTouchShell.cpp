@@ -61,6 +61,8 @@
 #include <KoColor.h>
 #include <KoColorSpaceRegistry.h>
 #include <KoResource.h>
+#include <KoSelectedShapesProxy.h>
+#include <KoSelection.h>
 #include <KoToolBase.h>
 #include <KoToolManager.h>
 #include <KisResourceLocator.h>
@@ -96,6 +98,7 @@
 #include "KisTouchGenerators.h"
 #include "KisTouchMaterials.h"
 #include "KisTouchFillPanel.h"
+#include "KisTouchShapes.h"
 #include "KisTouchText.h"
 #include <kis_image_config.h>
 #include <KoColorSpace.h>
@@ -126,8 +129,8 @@ const QList<ToolInfo> &tools()
         {"KritaTransform/KisToolMove", "move", "Move"},
         {"KisToolTransform", "fit", "Transform"},
         {"muscaria:text", "text", "Text"},
-        {"KritaShape/KisToolRectangle", "shape", "Shapes"},
-        {"KritaShape/KisToolLine", "vector", "Line"},
+        {"muscaria:shapes", "shape", "Shapes"},
+        {"muscaria:vector", "vector", "Vector"},
         {"KisToolSelectRectangular", "select", "Select"},
         {"KisToolSelectOutline", "lasso", "Lasso"},
         {"KisToolSelectContiguous", "wand", "Magic wand"},
@@ -167,9 +170,16 @@ struct KisTouchShell::Private
     KisTouchColorPanel *colorPanel {nullptr};
     KisTouchLayerPanel *layerPanel {nullptr};
     KisTouchFilterPanel *filterPanel {nullptr};
+    KisTouchFilterPanel *adjustPanel {nullptr}; // for adjustment layers and filter masks
+    bool adjustMask {false};
     QHash<int, KisTouchGeneratorPanel *> generators;
     KisTouchMaterialPanel *materialPanel {nullptr};
     KisTouchFillPanel *fillPanel {nullptr};
+    KisTouchShapePanel *shapePanel {nullptr};
+    KisTouchVectorPanel *vectorPanel {nullptr};
+    PaintedWidget *shapeBar {nullptr};
+    QList<TouchButton *> shapeEditButtons; // with the move and point tools
+    QList<TouchButton *> shapeDrawButtons; // with polyline, polygon and curve
     KisTouchTextPanel *textPanel {nullptr};
     std::function<void(KisTouchGeneratorPanel::Kind, TouchButton *)> showGenerator;
     PaintedWidget *selBar {nullptr};
@@ -182,6 +192,8 @@ struct KisTouchShell::Private
     int ticks {0};
     bool animOn {false};
     bool selectionShown {false};
+    bool shapeBarAboveSel {false};
+    int shapeBarMode {0};
 
     PaintedWidget *scrim {nullptr};
     QFrame *panel {nullptr};
@@ -288,6 +300,7 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
 {
     s_instance = this;
     KisTouchFillPanel::applyDefaultsOnce(); // line-art friendly fills (8c)
+    MuscariaShapes::applyDefaultsOnce();    // finger-sized shape handles (8a, 8b)
     d->mw = mainWindow;
 
     KisConfig cfg(true);
@@ -462,6 +475,26 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                         showPanel(d->materialPanel, i18n("Materials"), d->toolBtn);
                         return;
                     }
+                    if (QString(t.id) == "muscaria:shapes") {
+                        if (!d->shapePanel) {
+                            d->shapePanel = new KisTouchShapePanel(d->vm());
+                            d->shapePanel->back = [this]() { d->toolBtn->click(); };
+                            d->shapePanel->closePanel = [this]() { hidePanel(); };
+                            d->shapePanel->message = [this](const QString &text) { showBanner(text, 5000); };
+                        }
+                        showPanel(d->shapePanel, i18n(t.label), d->toolBtn);
+                        return;
+                    }
+                    if (QString(t.id) == "muscaria:vector") {
+                        if (!d->vectorPanel) {
+                            d->vectorPanel = new KisTouchVectorPanel(d->vm());
+                            d->vectorPanel->back = [this]() { d->toolBtn->click(); };
+                            d->vectorPanel->closePanel = [this]() { hidePanel(); };
+                            d->vectorPanel->trigger = [this](const QString &name) { d->trigger(name); };
+                        }
+                        showPanel(d->vectorPanel, i18n(t.label), d->toolBtn);
+                        return;
+                    }
                     // The fill tools open their settings (8c) rather than closing the panel.
                     const QString id(t.id);
                     if (id == "muscaria:lassoeraser" || KisTouchFillPanel::isFillTool(id)) {
@@ -500,6 +533,8 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
             QString id = tile->property("toolId").toString();
             if (id == "muscaria:lassoeraser") id = erasing ? KisTouchFillPanel::toolId(KisTouchFillPanel::LassoFill) : QString();
             else if (id == KisTouchFillPanel::toolId(KisTouchFillPanel::LassoFill) && erasing) id.clear();
+            else if (id == "muscaria:shapes" && KisTouchShapePanel::isShapeTool(active)) id = active;
+            else if (id == "muscaria:vector" && KisTouchVectorPanel::isVectorTool(active)) id = active;
             tile->setOpen(id == active);
         }
         showPanel(d->toolGrid, i18n("Tools"), b);
@@ -575,6 +610,17 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                     };
                 }
                 showPanel(d->filterPanel, i18n("Filters"), d->layerBtn);
+            };
+            d->layerPanel->showAdjustments = [this](bool mask) {
+                if (!d->adjustPanel) {
+                    d->adjustPanel = new KisTouchFilterPanel(d->vm(), nullptr, true);
+                    d->adjustPanel->chosen = [this](const QString &id) {
+                        hidePanel();
+                        d->layerPanel->addAdjustment(id, KisTouchFilterPanel::filterLabel(id), d->adjustMask);
+                    };
+                }
+                d->adjustMask = mask;
+                showPanel(d->adjustPanel, mask ? i18n("Filter mask") : i18n("Adjustment layer"), d->layerBtn);
             };
         }
         showPanel(d->layerPanel, i18np("Layers (1)", "Layers (%1)", d->layerCount), b);
@@ -699,6 +745,55 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         selLayout->addWidget(b);
     }
 
+    // ---- shape bar: with the move and point tools (move, points, delete, done), and
+    // with the polyline, polygon and curve tools (done, cancel)
+    d->shapeBar = new PaintedWidget(host);
+    d->shapeBar->painter = [](QPainter &p, const QRect &r) {
+        QPainterPath path;
+        path.addRoundedRect(r, 10, 10);
+        p.fillPath(path, QColor(0x34, 0x36, 0x3b, 235));
+    };
+    QHBoxLayout *shapeLayout = new QHBoxLayout(d->shapeBar);
+    shapeLayout->setContentsMargins(4, 2, 4, 2);
+    shapeLayout->setSpacing(0);
+    auto shapeButton = [this, shapeLayout](const QString &icon, const QString &label, std::function<void()> onClick) {
+        TouchButton *b = new TouchButton(d->shapeBar, TouchButton::Bar, icon, label);
+        b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        b->painter = [b, icon, label](QPainter &p, const QRectF &r) {
+            drawIcon(p, QRectF(r.left(), r.top() + 2, r.width(), r.height() * 0.58), icon, 0.62, b->devicePixelRatioF());
+            QFont f = p.font();
+            f.setPixelSize(12);
+            p.setFont(f);
+            p.setPen(Qt::white);
+            p.drawText(QRectF(r.left(), r.top() + r.height() * 0.58, r.width(), r.height() * 0.42), Qt::AlignHCenter | Qt::AlignTop, label);
+        };
+        connect(b, &QAbstractButton::clicked, this, [onClick]() { onClick(); });
+        shapeLayout->addWidget(b);
+        return b;
+    };
+    auto activeTool = [this]() -> KoToolBase * {
+        KisCanvas2 *canvas = d->vm()->canvasBase();
+        return canvas ? KoToolManager::instance()->toolById(canvas, KoToolManager::instance()->activeToolId()) : nullptr;
+    };
+    d->shapeEditButtons << shapeButton("move", i18n("Move"), [this]() {
+        MuscariaShapes::applyHandleSize(d->vm());
+        KoToolManager::instance()->switchToolRequested("InteractionTool");
+    });
+    d->shapeEditButtons << shapeButton("points", i18n("Points"), [this]() {
+        MuscariaShapes::applyHandleSize(d->vm());
+        KoToolManager::instance()->switchToolRequested("PathTool");
+    });
+    d->shapeEditButtons << shapeButton("trash", i18n("Delete"), [this]() { MuscariaShapes::deleteSelectedShapes(d->vm()); });
+    d->shapeEditButtons << shapeButton("check", i18n("Done"), [this]() {
+        if (KisCanvas2 *canvas = d->vm()->canvasBase()) {
+            if (KoSelection *selection = canvas->selectedShapesProxy()->selection()) selection->deselectAll();
+        }
+        KoToolManager::instance()->switchToolRequested("KritaShape/KisToolBrush");
+    });
+    d->shapeDrawButtons << shapeButton("check", i18n("Done"), [activeTool]() { if (KoToolBase *t = activeTool()) t->requestStrokeEnd(); });
+    d->shapeDrawButtons << shapeButton("close", i18n("Cancel"), [activeTool]() { if (KoToolBase *t = activeTool()) t->requestStrokeCancellation(); });
+    d->shapeBar->hide();
+
     // ---- home: the gallery, shown while no canvas is open
     d->gallery = new KisTouchGallery(host);
     d->gallery->openFile = [this](const QString &path) { d->mw->openDocument(path, KisMainWindow::None); };
@@ -796,6 +891,9 @@ KisTouchShell::~KisTouchShell()
     if (d->colorPanel && !d->colorPanel->parent()) delete d->colorPanel;
     if (d->layerPanel && !d->layerPanel->parent()) delete d->layerPanel;
     if (d->filterPanel && !d->filterPanel->parent()) delete d->filterPanel;
+    if (d->adjustPanel && !d->adjustPanel->parent()) delete d->adjustPanel;
+    if (d->shapePanel && !d->shapePanel->parent()) delete d->shapePanel;
+    if (d->vectorPanel && !d->vectorPanel->parent()) delete d->vectorPanel;
     if (d->materialPanel && !d->materialPanel->parent()) delete d->materialPanel;
     if (d->textPanel && !d->textPanel->parent()) delete d->textPanel;
     for (KisTouchGeneratorPanel *g : d->generators) {
@@ -1007,6 +1105,21 @@ void KisTouchShell::refresh()
         const bool selection = image && image->globalSelection();
         const bool showSel = selection && !d->fullScreen && !d->panel->isVisible();
         if (showSel != d->selBar->isVisible()) d->selBar->setVisible(showSel);
+        const QString tool = KoToolManager::instance()->activeToolId();
+        const bool editing = tool == "InteractionTool" || tool == "PathTool";
+        const bool drawing = tool == "KisToolPolyline" || tool == "KisToolPolygon" || tool == "KisToolPath";
+        const bool showShape = (editing || drawing) && !d->fullScreen && !d->panel->isVisible();
+        for (TouchButton *b : d->shapeEditButtons) b->setVisible(editing);
+        for (TouchButton *b : d->shapeDrawButtons) b->setVisible(drawing);
+        d->shapeEditButtons[0]->setOpen(tool == "InteractionTool");
+        d->shapeEditButtons[1]->setOpen(tool == "PathTool");
+        const int mode = editing ? 1 : drawing ? 2 : 0;
+        if (showShape != d->shapeBar->isVisible() || showSel != d->shapeBarAboveSel || mode != d->shapeBarMode) {
+            d->shapeBarAboveSel = showSel;
+            d->shapeBarMode = mode;
+            d->shapeBar->setVisible(showShape);
+            layoutWidgets();
+        }
         const bool showAnim = d->animOn && !d->fullScreen;
         if (showAnim != d->animStrip->isVisible()) {
             d->animStrip->setVisible(showAnim);
@@ -1014,6 +1127,7 @@ void KisTouchShell::refresh()
         }
     } else {
         if (d->selBar->isVisible()) d->selBar->hide();
+        if (d->shapeBar->isVisible()) d->shapeBar->hide();
         if (d->animStrip->isVisible()) d->animStrip->hide();
     }
 }
@@ -1050,6 +1164,10 @@ void KisTouchShell::layoutWidgets()
     d->animStrip->setGeometry(6, stripY, tablet ? qMin(w - 12, 900) : w - 12, KisTouchAnimationStrip::HEIGHT);
     const int selY = d->animStrip->isVisible() ? stripY - 54 : h - BAR_H - 2 * SLIDER_H - 6 - 54;
     d->selBar->setGeometry(8, selY, barW - 8, 50);
+    int shown = 0;
+    for (TouchButton *b : d->shapeEditButtons + d->shapeDrawButtons) shown += b->isVisibleTo(d->shapeBar) ? 1 : 0;
+    const int shapeW = qMin(barW - 8, qMax(2, shown) * 84);
+    d->shapeBar->setGeometry(8, (d->selBar->isVisible() ? selY - 54 : selY) - 6, shapeW, 56);
     d->scrim->setGeometry(0, 0, w, h - BAR_H);
     if (tablet) {
         // At least as wide as a phone, so brush names and the colour wheel fit.
@@ -1063,6 +1181,7 @@ void KisTouchShell::layoutWidgets()
         wd->raise();
     }
     d->selBar->raise();
+    d->shapeBar->raise();
     d->animStrip->raise();
     d->restoreBtn->raise();
     d->touchModeBtn->raise();
@@ -1081,6 +1200,8 @@ void KisTouchShell::updateToolIcons()
             icon = t.icon;
         }
     }
+    if (KisTouchShapePanel::isShapeTool(active)) icon = "shape";
+    if (KisTouchVectorPanel::isVectorTool(active)) icon = "vector";
     if (active == KisTouchFillPanel::toolId(KisTouchFillPanel::LassoFill) && KisTouchFillPanel::lassoErases()) {
         icon = "lassoerase";
     }
@@ -1289,7 +1410,7 @@ void KisTouchShell::newCanvas(int w, int h)
     const bool tight = free > 0 && free < 8 * layer;
     KisDocument *doc = KisPart::instance()->createDocument();
     const KoColorSpace *cs = KoColorSpaceRegistry::instance()->rgb8();
-    if (!doc->newImage(i18n("Untitled"), w, h, cs, KoColor(Qt::white, cs), KisConfig::CANVAS_COLOR, 1, QString(), 300.0)) {
+    if (!doc->newImage(i18n("Untitled"), w, h, cs, KoColor(Qt::white, cs), KisConfig::CANVAS_COLOR, 1, QString(), 300.0 / 72.0)) {
         delete doc;
         return;
     }

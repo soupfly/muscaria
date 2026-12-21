@@ -26,6 +26,13 @@ public:
 
     std::function<void(const QString &)> trigger; ///< runs a Krita action by name
     std::function<void()> showFilters;          ///< the FX button
+    /// The + menu's "Adjustment layer" (false) and "Filter mask" (true): pick a filter,
+    /// then call addAdjustment.
+    std::function<void(bool mask)> showAdjustments;
+
+    /// Adds an adjustment layer above the current layer, or a filter mask on it, with
+    /// the filter's default settings, then opens its settings (8a).
+    void addAdjustment(const QString &filterId, const QString &label, bool mask);
     std::function<void()> closePanel;           ///< for actions that need the canvas (move)
     std::function<void(const QString &)> setTitle;
 

@@ -77,12 +77,12 @@ Status key:
 | Symmetry rulers (mirror, kaleidoscope, rotation) | Built in | Krita multibrush / mirror tools |
 | Frame divider (comic panels) | New | Krita's comics manager is a Python plugin, not on Android; write a panel tool in C++ |
 | Canvas flip and rotate | Built in | |
-| Speech bubbles, arrows, rounded rectangle, Bézier curve, polyline | Adapt | Krita has Bézier and polyline tools; bubbles and arrows are new shapes |
+| Speech bubbles, arrows, rounded rectangle, Bézier curve, polyline | Done | Shapes panel: Krita's shape tools plus our bubbles and arrows as vector shapes (8b) |
 | Array rulers (repeat a stroke in a row or in perspective) | New | Krita's multibrush copies strokes, but not in a row or in perspective |
 | Surrounding fill and eraser, eraser bucket | Adapt | Krita's Enclose and Fill tool, and fill in the Erase blend mode |
 | Copy pen, lasso eraser | Adapt | Krita clone brush; lasso fill in erase mode |
 | Select by colour range, grow and shrink selection | Built in | Touch controls needed |
-| Vector layer and vector tool | Adapt | Krita vector layers; touch editing is new |
+| Vector layer and vector tool | Done | Vector panel and shape bar: draw, select, drag points, width, colour (8a) |
 
 ### Layers
 | Feature | Status | Notes |
@@ -94,7 +94,7 @@ Status key:
 | Layer folders | Built in | |
 | Layer opacity | Built in | |
 | Import photo as layer, camera | Adapt | Android picker; Krita Android can already import |
-| Adjustment layers (filters that stay editable) | Adapt | Krita filter layers and filter masks; touch UI needed |
+| Adjustment layers (filters that stay editable) | Done | + › Adjustment layer… / Filter mask…, edited by tapping them again (8a) |
 | Line extraction (photo/sketch to clean lines) | Adapt | Chain of Krita filters (desaturate, levels, colour-to-alpha) as one action |
 | Layer limit by memory | New | Show a warning before memory runs out, not a crash |
 
@@ -545,11 +545,37 @@ animations of any size, audio) is free in Krita, so Muscaria only needs touch co
 those. Cloud storage, the online gallery, rankings, AI features, 3D materials, ads and paid
 extras stay out of scope. Everything is free and works offline.
 
-- [ ] 8a. Layers: adjustment layers (Krita filter layers and filter masks, editable later) and
+- [x] 8a. Layers: adjustment layers (Krita filter layers and filter masks, editable later) and
       vector layers with a touch vector tool (move points, change width and colour). Both
-      added from the layer panel's + menu.
-- [ ] 8b. Shapes: speech bubbles (round, cloud, spiky, with a tail you drag), thin and thick
+      added from the layer panel's + menu. Done 2026-12-20:
+  - [x] The Layers panel's + opens a menu: Paint layer, Vector layer, Adjustment layer…,
+        Filter mask on this layer…. The last two show the filter tiles (without the comic
+        generators), add the layer or mask with the filter's defaults and open Krita's
+        settings for it, which show on the canvas while dragging.
+  - [x] Adjustment layers and filter masks show an FX tile in the list (masks indented under
+        their layer); tap the current one again, or More › Edit the adjustment…, to change
+        it later. The eye hides it. Vector layers show a pen-path mark.
+  - [x] Vector tile in the Tools panel: Draw (Krita's freehand path tool), Select (move,
+        size, turn) and Points (drag single points), Width (the chosen shapes' lines, and the
+        brush size for new ones), Colour: Line / Fill / No fill from the brush colour, and
+        Delete chosen. Offers "Add a vector layer" when the layer isn't one.
+  - [x] A shape bar over the canvas with the select and point tools: Move, Points, Delete,
+        Done. Handles and grab distance are bigger for fingers (Misc HandleRadius 9,
+        GrabSensitivity 24, set once).
+- [x] 8b. Shapes: speech bubbles (round, cloud, spiky, with a tail you drag), thin and thick
       arrows, rounded rectangle, Bézier curve and polyline, in the Shapes tool panel.
+      Done 2026-12-20:
+  - [x] Shapes tile opens the Shapes panel. Draw: Rectangle, Rounded, Ellipse, Line,
+        Polyline, Polygon, Curve (Bézier), with Style Outline / Filled / Both. On a paint
+        layer they paint with the brush; on a vector layer they make shapes. Polyline,
+        polygon and curve get a Done / Cancel bar, since a finger can't shift-click.
+  - [x] Add: Bubble, Cloud, Spiky (white with a black line), Arrow and Thick arrow (brush
+        colour), made as vector shapes on the vector layer (a new one if needed) in the
+        middle of the view, selected for moving and sizing. The tail tip is a single point,
+        so Points drags it with one finger; Text then adds the words.
+  - Fixed on the way: new canvases were made at 21,600 dpi (Krita takes pixels per point,
+    and the gallery passed 300), so shapes' and text's physical sizes were off. They're
+    300 dpi now; older pictures keep theirs (Image › Properties changes it in Advanced mode).
 - [x] 8c. Fill and erase tools (compared with ibis Paint's Bucket, 2026-12-19). Done
       2026-12-20; the copy pen is left for later (see below).
   - [x] Fill settings panel, opened from the Fill tile in the Tools panel (it switches the
@@ -781,12 +807,23 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
         both after a restart, under the old and the new name.
 
 **Checks for phase 8**
-- [ ] V8a. Layers: add an adjustment layer (hue, then levels), edit it later, and hide it;
+- [x] V8a. Layers: add an adjustment layer (hue, then levels), edit it later, and hide it;
       add a vector layer, draw, then move a point and change its width. Compare the taps and
       whether the change shows while dragging.
-- [ ] V8b. Shapes: a round, a cloud and a spiky speech bubble with a dragged tail, a thick
+      Passed 2026-12-20 on the A15 (ibis only looked at): Layers › + › Adjustment layer… ›
+      Hue / Saturation (3 taps, like ibis's add-layer menu) opened its settings, and the
+      canvas changed while dragging Lightness; tapping the layer again showed 70; the eye hid
+      it. Levels fits the phone and also shows while dragging. A filter mask (Invert) went
+      under its layer. A vector line drawn with Draw took 84 px from Width; the bubble tail
+      point dragged with one finger. Saved and reopened, all three layer kinds came back.
+- [x] V8b. Shapes: a round, a cloud and a spiky speech bubble with a dragged tail, a thick
       arrow, a rounded rectangle and a Bézier curve. Compare the taps and how easy the tail
       and handles are to grab with a finger.
+      Passed 2026-12-20 on the A15 and tab10: each bubble or arrow is 3 taps (Tools, Shapes,
+      the tile) and lands selected in the middle; Points, then a drag, moves the tail. Rounded,
+      Rectangle, Ellipse, Filled style, Polyline and Curve (with Done) all drew. Unlike ibis,
+      a bubble is placed and then sized rather than dragged out, and the tail is dragged in
+      Points rather than with its own handle.
 - [x] V8c. Fill: on one line-art drawing (with soft edges and a few small gaps), fill five
       closed areas, one gapped area and a group of areas with swipe-to-fill or a surrounding
       fill, then erase one fill with the eraser bucket. Zoom to 400% on the edges. Pass when

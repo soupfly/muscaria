@@ -19,7 +19,12 @@ class KisViewManager;
 class KisTouchFilterPanel : public QWidget
 {
 public:
-    KisTouchFilterPanel(KisViewManager *viewManager, QWidget *parent = nullptr);
+    /// With adjustmentsOnly, Krita's filters without our comic generators: for
+    /// adjustment layers and filter masks (8a).
+    KisTouchFilterPanel(KisViewManager *viewManager, QWidget *parent = nullptr, bool adjustmentsOnly = false);
+
+    /// The name the panel shows for a filter.
+    static QString filterLabel(const QString &filterId);
     ~KisTouchFilterPanel() override;
 
     std::function<void(const QString &filterId)> chosen;

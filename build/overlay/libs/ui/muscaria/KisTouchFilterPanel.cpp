@@ -211,7 +211,17 @@ struct KisTouchFilterPanel::Private
     QTimer *worker {nullptr};
 };
 
-KisTouchFilterPanel::KisTouchFilterPanel(KisViewManager *viewManager, QWidget *parent)
+QString KisTouchFilterPanel::filterLabel(const QString &filterId)
+{
+    for (const auto &group : filterGroups()) {
+        for (const FilterInfo &f : group.second) {
+            if (f.id == filterId) return f.label;
+        }
+    }
+    return filterId;
+}
+
+KisTouchFilterPanel::KisTouchFilterPanel(KisViewManager *viewManager, QWidget *parent, bool adjustmentsOnly)
     : QWidget(parent)
     , d(new Private)
 {
@@ -222,7 +232,7 @@ KisTouchFilterPanel::KisTouchFilterPanel(KisViewManager *viewManager, QWidget *p
     for (const auto &group : filterGroups()) {
         bool first = true;
         for (const FilterInfo &f : group.second) {
-            if (!f.id.startsWith("muscaria:") && !KisFilterRegistry::instance()->contains(f.id)) continue;
+            if (f.id.startsWith("muscaria:") ? adjustmentsOnly : !KisFilterRegistry::instance()->contains(f.id)) continue;
             FilterGrid::Item it;
             it.id = f.id;
             it.label = f.label;

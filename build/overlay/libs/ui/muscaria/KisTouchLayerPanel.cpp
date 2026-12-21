@@ -30,6 +30,14 @@
 #include <kis_node_manager.h>
 #include <kis_paint_device.h>
 #include <kis_paint_layer.h>
+#include <kis_adjustment_layer.h>
+#include <kis_filter_mask.h>
+#include <kis_selection.h>
+#include <kis_node_commands_adapter.h>
+#include <KisGlobalResourcesInterface.h>
+#include <filter/kis_filter.h>
+#include <filter/kis_filter_configuration.h>
+#include <filter/kis_filter_registry.h>
 
 #include "KisTouchWidgets.h"
 
@@ -44,6 +52,13 @@ struct Row {
     KisNodeSP node;
     int depth {0};
 };
+
+/// Adjustment layers and filter masks: shown with an FX tile, and edited by tapping them.
+bool isAdjustment(KisNodeSP node)
+{
+    return node && (qobject_cast<KisAdjustmentLayer *>(node.data()) || qobject_cast<KisFilterMask *>(node.data()));
+}
+
 
 void drawChecker(QPainter &p, const QRectF &r, int cell = 5)
 {
@@ -170,13 +185,21 @@ protected:
 
         const int indent = row.depth * 12;
         const QRectF thumbBox(r.left() + 6 + indent, r.top() + 5, 44, ROW_H - 10);
-        const QImage img = thumbs.value(node.data());
-        const QRectF t = fitInto(img.size(), thumbBox);
-        drawChecker(p, t, 4);
-        if (!img.isNull()) p.drawImage(t, img);
-        p.setPen(QColor(0x9a, 0x9c, 0xa3));
-        p.setBrush(Qt::NoBrush);
-        p.drawRect(t);
+        if (isAdjustment(node)) {
+            const QRectF t = thumbBox.adjusted(0, 6, 0, -6);
+            QPainterPath tile;
+            tile.addRoundedRect(t, 6, 6);
+            p.fillPath(tile, QColor(0x5b, 0x5d, 0x63));
+            p.drawPixmap(QPointF(t.center().x() - 14, t.center().y() - 14), iconPixmap("adjust", 28, dpr, Qt::white));
+        } else {
+            const QImage img = thumbs.value(node.data());
+            const QRectF t = fitInto(img.size(), thumbBox);
+            drawChecker(p, t, 4);
+            if (!img.isNull()) p.drawImage(t, img);
+            p.setPen(QColor(0x9a, 0x9c, 0xa3));
+            p.setBrush(Qt::NoBrush);
+            p.drawRect(t);
+        }
 
         KisLayer *layer = qobject_cast<KisLayer *>(node.data());
         const bool group = qobject_cast<KisGroupLayer *>(node.data());
@@ -202,14 +225,19 @@ protected:
         if (node->colorLabelIndex() == KisTouchFillPanel::lineArtLabel()) {
             p.drawPixmap(QPointF(eye.right() + 58, eye.top() + 6), iconPixmap("lineart", 22, dpr, QColor(0x2a, 0x2b, 0x30)));
         }
+        if (node->inherits("KisShapeLayer")) {
+            p.drawPixmap(QPointF(eye.right() + 84, eye.top() + 6), iconPixmap("vector", 22, dpr, QColor(0x2a, 0x2b, 0x30)));
+        }
 
         f.setBold(false);
         f.setPixelSize(13);
         p.setFont(f);
         p.setPen(QColor(0x3a, 0x3b, 0x40));
         const QRectF info(r.right() - HANDLE_W - 110, r.top() + 4, 104, ROW_H - 8);
-        p.drawText(info, Qt::AlignRight | Qt::AlignVCenter,
-                   QString("%1%\n%2").arg(qRound(node->opacity() * 100.0 / 255.0)).arg(blendName(node->compositeOpId())));
+        if (qobject_cast<KisLayer *>(node.data())) { // masks have no opacity or blend of their own
+            p.drawText(info, Qt::AlignRight | Qt::AlignVCenter,
+                       QString("%1%\n%2").arg(qRound(node->opacity() * 100.0 / 255.0)).arg(blendName(node->compositeOpId())));
+        }
         p.drawPixmap(QPointF(r.right() - HANDLE_W + 6, r.center().y() - 14), iconPixmap("handle", 28, dpr, QColor(0x6a, 0x6c, 0x73)));
     }
 
@@ -392,7 +420,21 @@ KisTouchLayerPanel::KisTouchLayerPanel(KisViewManager *viewManager, QWidget *par
     for (int i = 0; i < leftButtons.size(); ++i) {
         const B b = leftButtons[i];
         TouchButton *btn = sideButton(leftBox, b.icon, b.label);
-        connect(btn, &QAbstractButton::clicked, this, [run, b]() { run(b.action); });
+        if (QString(b.icon) == "plus") {
+            // Which kind of layer (8a).
+            connect(btn, &QAbstractButton::clicked, this, [this, btn, run]() {
+                QMenu menu(this);
+                menu.setStyleSheet(MENU_STYLE);
+                KAcceleratorManager::setNoAccel(&menu);
+                menu.addAction(i18n("Paint layer"), [run]() { run("add_new_paint_layer"); });
+                menu.addAction(i18n("Vector layer"), [run]() { run("add_new_shape_layer"); });
+                menu.addAction(i18n("Adjustment layer…"), [this]() { if (showAdjustments) showAdjustments(false); });
+                menu.addAction(i18n("Filter mask on this layer…"), [this]() { if (showAdjustments) showAdjustments(true); });
+                menu.exec(btn->mapToGlobal(QPoint(btn->width(), 0)));
+            });
+        } else {
+            connect(btn, &QAbstractButton::clicked, this, [run, b]() { run(b.action); });
+        }
         lg->addWidget(btn, i / 2, i % 2);
     }
     left->addWidget(leftBox);
@@ -403,6 +445,11 @@ KisTouchLayerPanel::KisTouchLayerPanel(KisViewManager *viewManager, QWidget *par
     d->list = new LayerList(this);
     d->list->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     d->list->activate = [this](KisNodeSP node) {
+        if (node == d->activeNode() && isAdjustment(node)) {
+            d->vm->nodeManager()->nodeProperties(node);
+            d->refreshTimer->start();
+            return;
+        }
         d->vm->nodeManager()->slotUiActivatedNode(node);
         d->refreshTimer->start();
     };
@@ -414,7 +461,8 @@ KisTouchLayerPanel::KisTouchLayerPanel(KisViewManager *viewManager, QWidget *par
         if (rowIndex < 0 || rowIndex >= d->list->rows.size()) return;
         KisNodeSP target = d->list->rows[rowIndex].node;
         KisNodeSP parent = target->parent();
-        if (!parent) return;
+        // Masks stay on their layer.
+        if (!parent || !qobject_cast<KisLayer *>(node.data()) || !qobject_cast<KisLayer *>(target.data())) return;
         // The dragged layer takes the target's place among the target's siblings.
         const int index = parent->index(target);
         d->vm->nodeManager()->moveNodeAt(node, parent, index);
@@ -469,6 +517,9 @@ KisTouchLayerPanel::KisTouchLayerPanel(KisViewManager *viewManager, QWidget *par
         QMenu menu(this);
         menu.setStyleSheet(MENU_STYLE);
         KAcceleratorManager::setNoAccel(&menu);
+        if (isAdjustment(d->activeNode())) {
+            menu.addAction(i18n("Edit the adjustment…"), [this]() { d->vm->nodeManager()->nodeProperties(d->activeNode()); });
+        }
         menu.addAction(i18n("Rename layer"), [run]() { run("RenameCurrentLayer"); });
         menu.addAction(i18n("Layer properties…"), [run]() { run("layer_properties"); });
         menu.addSeparator();
@@ -649,9 +700,12 @@ void KisTouchLayerPanel::refresh()
     std::function<void(KisNodeSP, int)> walk = [&](KisNodeSP parent, int depth) {
         for (int i = int(parent->childCount()) - 1; i >= 0; --i) {
             KisNodeSP child = parent->at(i);
-            if (!qobject_cast<KisLayer *>(child.data())) continue; // masks are not shown
+            if (!qobject_cast<KisLayer *>(child.data())) continue; // masks: under their layer
             rows << Row{child, depth};
             if (qobject_cast<KisGroupLayer *>(child.data())) walk(child, depth + 1);
+            for (int m = int(child->childCount()) - 1; m >= 0; --m) {
+                if (qobject_cast<KisFilterMask *>(child->at(m).data())) rows << Row{child->at(m), depth + 1};
+            }
         }
     };
     walk(image->rootLayer(), 0);
@@ -659,6 +713,10 @@ void KisTouchLayerPanel::refresh()
     int layerCount = 0;
     for (const Row &r : rows) {
         KisNodeSP node = r.node;
+        if (isAdjustment(node)) {
+            if (!qobject_cast<KisFilterMask *>(node.data())) ++layerCount;
+            continue;
+        }
         if (!d->list->thumbs.contains(node.data())) {
             d->list->thumbs.insert(node.data(), canvasThumbnail(node, image->bounds(), QSize(88, 112)));
         }
@@ -684,4 +742,46 @@ void KisTouchLayerPanel::refresh()
     d->blendBtn->update();
     d->opacity->update();
     if (setTitle) setTitle(i18np("Layers (1)", "Layers (%1)", layerCount));
+}
+
+void KisTouchLayerPanel::addAdjustment(const QString &filterId, const QString &label, bool mask)
+{
+    KisImageSP image = d->image.toStrongRef();
+    if (!image) image = d->vm->image().toStrongRef();
+    KisFilterSP filter = KisFilterRegistry::instance()->value(filterId);
+    if (!image || !filter) return;
+    KisFilterConfigurationSP config = filter->defaultConfiguration(KisGlobalResourcesInterface::instance());
+    if (!config) return;
+
+    KisNodeSP active = d->activeNode();
+    if (active && !qobject_cast<KisLayer *>(active.data())) active = active->parent(); // a mask: its layer
+    KisNodeCommandsAdapter adapter(d->vm);
+    KisNodeSP added;
+    if (mask) {
+        KisLayerSP layer = qobject_cast<KisLayer *>(active.data());
+        if (!layer || layer.data() == image->rootLayer().data()) return;
+        KisFilterMaskSP m = new KisFilterMask(image, label);
+        m->setFilter(config->cloneWithResourcesSnapshot());
+        m->initSelection(layer);
+        adapter.addNode(m, layer, layer->childCount());
+        added = m;
+    } else {
+        KisNodeSP parent = active ? active->parent() : KisNodeSP();
+        KisNodeSP above = active;
+        if (!parent) {
+            parent = image->rootLayer();
+            above = parent->lastChild();
+        }
+        KisAdjustmentLayerSP layer = new KisAdjustmentLayer(image, label, config->cloneWithResourcesSnapshot(), nullptr);
+        adapter.addNode(layer, parent, above);
+        added = layer;
+    }
+    d->vm->nodeManager()->slotNonUiActivatedNode(added);
+    // Its settings right away, as when a filter is chosen; later, tap it again.
+    QPointer<KisTouchLayerPanel> guard(this);
+    QTimer::singleShot(150, this, [guard, added]() {
+        if (!guard) return;
+        guard->d->vm->nodeManager()->nodeProperties(added);
+        guard->refresh();
+    });
 }
