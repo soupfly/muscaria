@@ -72,7 +72,7 @@ Status key:
 | Move / transform / free transform / perspective / mesh | Built in | Touch handles need checking |
 | Liquify | Built in | Krita transform tool's liquify mode |
 | Text tool with fonts | Adapt | Krita's text tool is weak on touch; bundle OFL fonts; on-screen keyboard testing needed. One of the harder items |
-| Shapes (line, rectangle, ellipse, polygon) | Built in | |
+| Shapes (line, rectangle, ellipse, polygon) | Built in | Krita's tools paint at once; editable before Done is phase 9 |
 | Rulers: straight, circle, ellipse, radial, perspective | Adapt | Krita painting assistants; ibis-style quick ruler buttons are new |
 | Symmetry rulers (mirror, kaleidoscope, rotation) | Built in | Krita multibrush / mirror tools |
 | Frame divider (comic panels) | New | Krita's comics manager is a Python plugin, not on Android; write a panel tool in C++ |
@@ -676,6 +676,26 @@ extras stay out of scope. Everything is free and works offline.
 - [x] Release APK on GitHub: v0.2.0 (pre-release), the signed arm64-v8a APK from the
       003a9af build, with phases 7 and 8.
 
+### Phase 9 — Editable shapes
+In ibis Paint X a line or shape can be adjusted before it is put down. In Muscaria the Line,
+Rectangle, Ellipse and Polygon tools paint the moment the finger lifts, so a wrong line has to
+be undone and drawn again (only a vector layer keeps it editable).
+
+- [ ] 9a. Editable line: after the drag, the line stays as a preview with a round handle at
+      each end. Dragging a handle moves that end; dragging the line moves the whole line.
+      Done (in the bar that appears, like Polyline's) paints it with the current brush;
+      Cancel, or picking another tool, throws it away. Undo after Done removes it in one step.
+- [ ] 9b. The same for Rectangle, Rounded and Ellipse: corner and side handles to resize, the
+      middle to move, and a turn handle; Style (Outline, Filled, Both) can still be changed
+      before Done.
+- [ ] 9c. Polyline, Polygon and Curve: after Done, their points stay draggable until Finish,
+      so a corner can be fixed without starting again.
+- [ ] 9d. Changing the brush, size, opacity or colour while a shape is waiting changes the
+      preview, so the look is chosen before it is painted.
+- [ ] 9e. On a vector layer, Done makes a vector shape as now (still editable with Vector ›
+      Points); the preview handles are the same finger-sized ones as the Vector panel's.
+- [ ] 9f. Test pass on the A15 and `tab10`, plus check V9 below.
+
 ## ibis Paint X comparison checks (verifiers)
 Each phase 7 and 8 step is ticked only after its check below passes. A check does the same
 task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and compares them.
@@ -946,6 +966,11 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
       Done 2026-12-21 on the A15 on the final build (0045): 8a-8c from their own passes,
       8d-8l as above. The user's two artworks were only reordered and put back; the test
       artworks, folders, sounds and Downloads files were removed afterwards.
+- [ ] V9. Editable shapes: in Muscaria draw a line, a rectangle and an ellipse; move one end
+      of the line, resize and turn the rectangle, change the brush size before Done, then
+      Done. Compare with ibis's Shape tool by looking only (its menus and help pages; nothing
+      drawn or saved in the user's ibis). Compare the taps, how easy the handles are to grab
+      with a finger, and whether the result matches the preview.
 
 ## Open questions
 - Which tablet will we test on? Until one is chosen, the emulator on the Deck (T1-T7).
