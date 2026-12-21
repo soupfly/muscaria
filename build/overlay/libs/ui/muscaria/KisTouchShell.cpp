@@ -95,6 +95,7 @@
 #include "KisTouchFilterPanel.h"
 #include "KisTouchGenerators.h"
 #include "KisTouchMaterials.h"
+#include "KisTouchFillPanel.h"
 #include "KisTouchText.h"
 #include <kis_image_config.h>
 #include <KoColorSpace.h>
@@ -118,6 +119,8 @@ const QList<ToolInfo> &tools()
     static const QList<ToolInfo> list = {
         {"KritaShape/KisToolBrush", "brush", "Brush"},
         {"KritaFill/KisToolFill", "fill", "Fill"},
+        {"KisToolEncloseAndFill", "lassofill", "Lasso fill"},
+        {"muscaria:lassoeraser", "lassoerase", "Lasso eraser"},
         {"KritaFill/KisToolGradient", "hsbic", "Gradient"},
         {"KritaSelected/KisToolColorSampler", "drop", "Eyedropper"},
         {"KritaTransform/KisToolMove", "move", "Move"},
@@ -166,6 +169,7 @@ struct KisTouchShell::Private
     KisTouchFilterPanel *filterPanel {nullptr};
     QHash<int, KisTouchGeneratorPanel *> generators;
     KisTouchMaterialPanel *materialPanel {nullptr};
+    KisTouchFillPanel *fillPanel {nullptr};
     KisTouchTextPanel *textPanel {nullptr};
     std::function<void(KisTouchGeneratorPanel::Kind, TouchButton *)> showGenerator;
     PaintedWidget *selBar {nullptr};
@@ -283,6 +287,7 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
     , d(new Private)
 {
     s_instance = this;
+    KisTouchFillPanel::applyDefaultsOnce(); // line-art friendly fills (8c)
     d->mw = mainWindow;
 
     KisConfig cfg(true);
@@ -457,6 +462,25 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                         showPanel(d->materialPanel, i18n("Materials"), d->toolBtn);
                         return;
                     }
+                    // The fill tools open their settings (8c) rather than closing the panel.
+                    const QString id(t.id);
+                    if (id == "muscaria:lassoeraser" || KisTouchFillPanel::isFillTool(id)) {
+                        const KisTouchFillPanel::Tool tool = id == "muscaria:lassoeraser" ? KisTouchFillPanel::LassoEraser
+                                : id == KisTouchFillPanel::toolId(KisTouchFillPanel::Fill) ? KisTouchFillPanel::Fill
+                                : KisTouchFillPanel::LassoFill;
+                        if (!d->fillPanel) {
+                            d->fillPanel = new KisTouchFillPanel(d->vm());
+                            d->fillPanel->back = [this]() { d->toolBtn->click(); };
+                        }
+                        d->fillPanel->setTool(tool); // before the tool starts, so it reads them
+                        const QString krita = KisTouchFillPanel::toolId(tool);
+                        if (KoToolManager::instance()->activeToolId() != krita) {
+                            KoToolManager::instance()->switchToolRequested(krita);
+                        }
+                        updateToolIcons();
+                        showPanel(d->fillPanel, i18n(t.label), d->toolBtn);
+                        return;
+                    }
                     if (QString(t.id) == "muscaria:frames") {
                         d->showGenerator(KisTouchGeneratorPanel::Frames, d->toolBtn);
                         return;
@@ -471,8 +495,12 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
             grid->setRowStretch(grid->rowCount(), 1);
         }
         const QString active = KoToolManager::instance()->activeToolId();
+        const bool erasing = KisTouchFillPanel::lassoErases();
         for (TouchButton *tile : d->toolTiles) {
-            tile->setOpen(tile->property("toolId").toString() == active);
+            QString id = tile->property("toolId").toString();
+            if (id == "muscaria:lassoeraser") id = erasing ? KisTouchFillPanel::toolId(KisTouchFillPanel::LassoFill) : QString();
+            else if (id == KisTouchFillPanel::toolId(KisTouchFillPanel::LassoFill) && erasing) id.clear();
+            tile->setOpen(id == active);
         }
         showPanel(d->toolGrid, i18n("Tools"), b);
     });
@@ -1053,7 +1081,14 @@ void KisTouchShell::updateToolIcons()
             icon = t.icon;
         }
     }
+    if (active == KisTouchFillPanel::toolId(KisTouchFillPanel::LassoFill) && KisTouchFillPanel::lassoErases()) {
+        icon = "lassoerase";
+    }
     d->toolBtn->setIconName(icon);
+    // A fill has its own opacity, in the fill settings, and no size (8c).
+    const bool filling = KisTouchFillPanel::isFillTool(active);
+    d->sizeSlider->setVisible(!filling);
+    d->opacitySlider->setVisible(!filling);
     const bool erasing = d->provider()->eraserMode() && active == "KritaShape/KisToolBrush";
     d->brushEraserBtn->setIconName(erasing ? "eraser" : "brush");
 }

@@ -1,0 +1,134 @@
+diff --git a/plugins/tools/basictools/kis_tool_fill.cc b/plugins/tools/basictools/kis_tool_fill.cc
+index 466144b..5d76f18 100644
+--- a/plugins/tools/basictools/kis_tool_fill.cc
++++ b/plugins/tools/basictools/kis_tool_fill.cc
+@@ -860,6 +860,47 @@ QWidget* KisToolFill::createOptionWidget()
+     return m_optionWidget;
+ }
+ 
++void KisToolFill::muscariaReloadConfiguration()
++{
++    // The group is opened when the tool is first activated, which may not have happened yet.
++    m_configGroup = KSharedConfig::openConfig()->group(toolId());
++    loadConfiguration();
++    if (!m_optionWidget) {
++        return;
++    }
++    // Setting the widgets runs their slots, which write the same values back and show or
++    // hide the sections that go with them.
++    (m_fillMode == FillMode_FillSelection ? m_buttonWhatToFillSelection
++     : m_fillMode == FillMode_FillSimilarRegions ? m_buttonWhatToFillSimilar
++     : m_buttonWhatToFillContiguous)->setChecked(true);
++    (m_fillType == FillType_FillWithBackgroundColor ? m_buttonFillWithBG
++     : m_fillType == FillType_FillWithPattern ? m_buttonFillWithPattern
++     : m_buttonFillWithFG)->setChecked(true);
++    m_sliderPatternScale->setValue(m_patternScale);
++    m_angleSelectorPatternRotation->setAngle(m_patternRotation);
++    m_checkBoxCustomBlendingOptions->setChecked(m_useCustomBlendingOptions);
++    m_sliderCustomOpacity->setValue(m_customOpacity);
++    m_comboBoxCustomCompositeOp->selectCompositeOp(KoID(m_customCompositeOp));
++    (m_contiguousFillMode == ContiguousFillMode_BoundaryFill ? m_buttonContiguousFillModeBoundaryFill
++     : m_buttonContiguousFillModeFloodFill)->setChecked(true);
++    m_sliderThreshold->setValue(m_threshold);
++    m_sliderSpread->setValue(m_opacitySpread);
++    m_sliderCloseGap->setValue(m_closeGap);
++    m_checkBoxSelectionAsBoundary->setChecked(m_useSelectionAsBoundary);
++    m_checkBoxAntiAlias->setChecked(m_antiAlias);
++    m_sliderGrow->setValue(m_sizemod);
++    m_buttonStopGrowingAtDarkestPixel->setChecked(m_stopGrowingAtDarkestPixel);
++    m_sliderFeather->setValue(m_feather);
++    (m_reference == Reference_AllLayers ? m_buttonReferenceAll
++     : m_reference == Reference_ColorLabeledLayers ? m_buttonReferenceLabeled
++     : m_buttonReferenceCurrent)->setChecked(true);
++    (m_continuousFillMode == ContinuousFillMode_DoNotUse ? m_buttonDragFillDoNotUse
++     : m_continuousFillMode == ContinuousFillMode_FillSimilarRegions ? m_buttonDragFillSimilar
++     : m_buttonDragFillAny)->setChecked(true);
++    m_widgetLabels->setSelection(m_selectedColorLabels);
++    m_checkBoxUseActiveLayer->setChecked(m_useActiveLayer);
++}
++
+ void KisToolFill::loadConfiguration()
+ {
+     {
+diff --git a/plugins/tools/basictools/kis_tool_fill.h b/plugins/tools/basictools/kis_tool_fill.h
+index abd919e..9af6035 100644
+--- a/plugins/tools/basictools/kis_tool_fill.h
++++ b/plugins/tools/basictools/kis_tool_fill.h
+@@ -89,6 +89,9 @@ public:
+     QWidget* createOptionWidget() override;
+ 
+ public Q_SLOTS:
++    // Muscaria: its touch fill panel writes this tool's settings to the config and calls
++    // this, so the tool and its options widget (Advanced mode) pick them up.
++    void muscariaReloadConfiguration();
+     void activate(const QSet<KoShape*> &shapes) override;
+     void deactivate() override;
+ 
+diff --git a/plugins/tools/tool_enclose_and_fill/KisToolEncloseAndFill.cpp b/plugins/tools/tool_enclose_and_fill/KisToolEncloseAndFill.cpp
+index cc50783..8341ba1 100644
+--- a/plugins/tools/tool_enclose_and_fill/KisToolEncloseAndFill.cpp
++++ b/plugins/tools/tool_enclose_and_fill/KisToolEncloseAndFill.cpp
+@@ -798,6 +798,49 @@ QWidget* KisToolEncloseAndFill::createOptionWidget()
+     return m_optionWidget;
+ }
+ 
++void KisToolEncloseAndFill::muscariaReloadConfiguration()
++{
++    // The group is opened when the tool is first activated, which may not have happened yet.
++    m_configGroup = KSharedConfig::openConfig()->group(toolId());
++    loadConfiguration();
++    if (!m_optionWidget) {
++        return;
++    }
++    // Setting the widgets runs their slots, which write the same values back and show or
++    // hide the parts that go with them.
++    (m_enclosingMethod == Rectangle ? m_buttonEnclosingMethodRectangle
++     : m_enclosingMethod == Ellipse ? m_buttonEnclosingMethodEllipse
++     : m_enclosingMethod == Path ? m_buttonEnclosingMethodPath
++     : m_enclosingMethod == Lasso ? m_buttonEnclosingMethodLasso
++     : m_buttonEnclosingMethodBrush)->setChecked(true);
++    m_comboBoxRegionSelectionMethod->setCurrentIndex(
++        m_comboBoxRegionSelectionMethod->findData(static_cast<int>(m_regionSelectionMethod)));
++    m_buttonRegionSelectionColor->setColor(m_regionSelectionColor);
++    m_checkBoxRegionSelectionInvert->setChecked(m_regionSelectionInvert);
++    m_checkBoxRegionSelectionIncludeContourRegions->setChecked(m_regionSelectionIncludeContourRegions);
++    (m_fillType == FillWithBackgroundColor ? m_buttonFillWithBG
++     : m_fillType == FillWithPattern ? m_buttonFillWithPattern
++     : m_buttonFillWithFG)->setChecked(true);
++    m_sliderPatternScale->setValue(m_patternScale);
++    m_angleSelectorPatternRotation->setAngle(m_patternRotation);
++    m_checkBoxCustomBlendingOptions->setChecked(m_useCustomBlendingOptions);
++    m_sliderCustomOpacity->setValue(m_customOpacity);
++    m_comboBoxCustomCompositeOp->selectCompositeOp(KoID(m_customCompositeOp));
++    m_sliderFillThreshold->setValue(m_fillThreshold);
++    m_sliderFillOpacitySpread->setValue(m_fillOpacitySpread);
++    m_sliderCloseGap->setValue(m_closeGap);
++    m_checkBoxSelectionAsBoundary->setChecked(m_useSelectionAsBoundary);
++    m_checkBoxAntiAlias->setChecked(m_antiAlias);
++    m_sliderExpand->setValue(m_expand);
++    m_buttonStopGrowingAtDarkestPixel->setChecked(m_stopGrowingAtDarkestPixel);
++    m_sliderFeather->setValue(m_feather);
++    (m_reference == AllLayers ? m_buttonReferenceAll
++     : m_reference == ColorLabeledLayers ? m_buttonReferenceLabeled
++     : m_buttonReferenceCurrent)->setChecked(true);
++    m_widgetLabels->setSelection(m_selectedColorLabels);
++    m_checkBoxUseActiveLayer->setChecked(m_useActiveLayer);
++}
++
+ void KisToolEncloseAndFill::loadConfiguration()
+ {
+     m_enclosingMethod = loadEnclosingMethodFromConfig();
+diff --git a/plugins/tools/tool_enclose_and_fill/KisToolEncloseAndFill.h b/plugins/tools/tool_enclose_and_fill/KisToolEncloseAndFill.h
+index 1a71934..d1c27b2 100644
+--- a/plugins/tools/tool_enclose_and_fill/KisToolEncloseAndFill.h
++++ b/plugins/tools/tool_enclose_and_fill/KisToolEncloseAndFill.h
+@@ -82,6 +82,9 @@ public:
+     QWidget* createOptionWidget() override;
+ 
+ public Q_SLOTS:
++    // Muscaria: its touch fill panel writes this tool's settings to the config and calls
++    // this, so the tool and its options widget (Advanced mode) pick them up.
++    void muscariaReloadConfiguration();
+     void activate(const QSet<KoShape*> &shapes) override;
+     void deactivate() override;
+ 

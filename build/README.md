@@ -48,11 +48,19 @@ The script applies them, in name order, to a clean checkout of Krita before each
   `overlay/libs/ui/muscaria/`: the shell, the gallery, the colour, layer and filter panels,
   and the shared widgets in `KisTouchWidgets.h`. It's on by default on Android; the `MuscariaTouchShell` key
   in kritarc remembers whether the user switched to Advanced mode.
+- `0010-muscaria-stroke-follows-one-finger.patch`: a finger stroke follows only the finger
+  that started it, so a second finger can't pull it into a straight line. The event is
+  narrowed to that finger in place (not copied), so it stays "spontaneous": Krita's outline
+  tools cancel a stroke whose release isn't.
 - `0013-muscaria-brush-files.patch`: brush files (`.kpp`, `.bundle`) opened from Files or
   shared to the app go to `KisTouchBrushFiles` (in `overlay/libs/ui/muscaria/`) instead of
   being opened as pictures, at start-up and while running; Android's share sheet
   (ACTION_SEND) can hand files to the app; and the app and activity are labelled
   "Muscaria" rather than "Krita" in the share and open-with lists.
+- `0014-muscaria-fill-tool-reload.patch`: a `muscariaReloadConfiguration()` slot on the
+  fill and enclose-and-fill tools. The touch fill panel (`KisTouchFillPanel`) writes the
+  tool's config group and calls it, and the tool reads its settings again and updates its
+  own options widget.
 
 `emulator/` has the tablet emulators used for testing, run on the Deck:
 `make-avds.sh` makes `tab10` (1200×1920, 240 dpi) and `tab11` (2560×1600, 320 dpi), and

@@ -65,7 +65,7 @@ Status key:
 | Feature | Status | Notes |
 |---|---|---|
 | Brush, eraser, smudge, blur | Built in | Eraser as a mode on any brush, as in ibis |
-| Fill bucket with gap closing | Adapt | Krita's fill has close-gap and reference layers, but the touch screens show none of its options yet (8c) |
+| Fill bucket with gap closing | Done | Fill panel with close gaps, expansion, line-art reference, swipe to fill, lasso fill and erasers (8c) |
 | Lasso fill | Built in | Lasso selection, then Fill in the selection bar |
 | Gradient | Built in | Touch control for the stops |
 | Selection: rectangle, lasso, magic wand, select by colour | Built in | Touch selection bar (invert, clear, fill, cut, copy) is new |
@@ -550,20 +550,39 @@ extras stay out of scope. Everything is free and works offline.
       added from the layer panel's + menu.
 - [ ] 8b. Shapes: speech bubbles (round, cloud, spiky, with a tail you drag), thin and thick
       arrows, rounded rectangle, Bézier curve and polyline, in the Shapes tool panel.
-- [ ] 8c. Fill and erase tools (compared with ibis Paint's Bucket, 2026-12-19):
-  - [ ] Fill settings panel, opened from the tools button like the brush settings: Strength
-        (threshold), Expansion (grow/shrink, px), Close gaps (px), Reference (Canvas / This
-        layer / Line-art layers), Swipe to fill more (drag-fill), Anti-aliasing, opacity and
-        blend mode, a Colour / Pattern / Erase switch, and Reset. Hide the brush size and
-        opacity sliders while Fill is the tool.
-  - [ ] Better defaults for line art: reference the whole canvas, grow 1-2 px so soft line
-        edges leave no white rim, and a small close-gap.
-  - [ ] "Line art" checkbox on a layer in the Layers panel, so fills can read just that layer
-        (sets a Krita colour label that the fill's reference uses).
-  - [ ] Surrounding fill: Krita's Enclose and Fill tool in the Tools panel (draw a loop round
-        the areas to fill), with an erase switch for the surrounding eraser.
-  - [ ] Eraser bucket (fill in the Erase blend mode), copy pen (Krita clone brush) and lasso
-        eraser.
+- [x] 8c. Fill and erase tools (compared with ibis Paint's Bucket, 2026-12-19). Done
+      2026-12-20; the copy pen is left for later (see below).
+  - [x] Fill settings panel, opened from the Fill tile in the Tools panel (it switches the
+        tool and stays open, with "‹ Tools" to go back). Basic: Fill with Colour / Pattern /
+        Erase (with the pattern list), Strength, Expansion, Close gaps, Look at (Canvas /
+        This layer / Line art). More: Swipe to fill more, Anti-aliasing, Opacity, Blend
+        (Normal, Multiply, Screen, Overlay) and Reset. The brush size and opacity sliders
+        hide while a fill tool is the tool. The settings are Krita's own: the panel writes
+        the tool's config and patch 0014 makes the tool read it again, so Advanced mode
+        shows the same.
+  - [x] Line-art defaults on the first start: look at the whole canvas, Strength 20, grow
+        2 px (stopping at the darkest pixel), close gaps 3 px, anti-aliasing on, swipe to
+        fill similar areas.
+  - [x] "Line art" button (a pen) beside alpha lock in the Layers panel; a marked layer
+        shows the pen on its row. It sets Krita's grey colour label, which "Look at: Line
+        art" reads. It's saved with the picture.
+  - [x] Lasso fill (Krita's Enclose and Fill tool) in the Tools panel: draw a loop and the
+        closed areas inside it are filled (not the ones the loop cuts through). Shape
+        Lasso / Rectangle / Ellipse, Fills Inside lines / Everything, Then Fill / Erase,
+        Look at, Close gaps; More has Strength, Expansion, Anti-aliasing, Opacity, Blend,
+        Reset.
+  - [x] Eraser bucket (Fill with: Erase), and Lasso eraser (its own tile: the lasso tool
+        set to erase everything inside the loop).
+  - [ ] Copy pen (Krita's clone brush): left for later. Krita picks the clone source with
+        Ctrl+click, which a touch screen can't do, so it needs a "set source" step of its
+        own.
+  - Found while testing: since patch 0010 a finger release reached Krita as a copied,
+    not "spontaneous", event, and Krita's outline tools treat that as a cancel, so
+    Lasso select (and Lasso fill) never finished with a finger. Patch 0010 now narrows the
+    real event to the stroke's finger instead of copying it.
+  - Note: a fill on the same layer as the lines grows into their soft edges (that's the
+    expansion), so repeated fills and erases there thin the lines; on a layer below or
+    above the lines, with Look at Canvas or Line art, they stay as drawn.
 - [ ] 8d. Selection: select by colour range, grow and shrink the selection, and a selection
       layer you can paint on (Krita's local selection mask). Added to the selection bar.
 - [ ] 8e. Array rulers: repeat a stroke in a row, a grid, or along a perspective line, as a
@@ -768,11 +787,17 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
 - [ ] V8b. Shapes: a round, a cloud and a spiky speech bubble with a dragged tail, a thick
       arrow, a rounded rectangle and a Bézier curve. Compare the taps and how easy the tail
       and handles are to grab with a finger.
-- [ ] V8c. Fill: on one line-art drawing (with soft edges and a few small gaps), fill five
+- [x] V8c. Fill: on one line-art drawing (with soft edges and a few small gaps), fill five
       closed areas, one gapped area and a group of areas with swipe-to-fill or a surrounding
       fill, then erase one fill with the eraser bucket. Zoom to 400% on the edges. Pass when
       Muscaria leaves no white rim and no leaks where ibis leaves none, with the same
       settings found in the fill panel.
+      Passed 2026-12-20 on the A15 and tab10: one tap per closed area, no leaks; the gapped
+      box leaked at Close gaps 3 px and filled cleanly at 32 px; swipe to fill more filled
+      three areas in one drag; Lasso fill filled only the circle inside its loop; the eraser
+      bucket and Lasso eraser each removed a fill. At 100% enlarged 4x the fill meets the
+      line with no white rim. ibis was only looked at, not drawn in (it holds the user's
+      art), so its side is the 2026-12-19 Bucket comparison.
 - [ ] V8d. Selection: select a colour range, grow and shrink it by 5 px, and paint on the
       selection layer. Compare the taps and the edge of the selection.
 - [ ] V8e. Array rulers: a row of fence posts, a grid of tiles and windows along a

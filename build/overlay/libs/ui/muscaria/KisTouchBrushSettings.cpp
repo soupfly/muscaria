@@ -59,60 +59,6 @@ QFont sized(QFont f, int px, bool bold = false)
     return f;
 }
 
-/// A row of equal, rounded choices: tabs, on/off, round/square.
-class ChoiceRow : public QWidget
-{
-public:
-    QStringList options;
-    std::function<int()> current;
-    std::function<void(int)> chosen;
-    bool momentary {false}; // buttons: only show the press
-
-    explicit ChoiceRow(QWidget *parent) : QWidget(parent) { setFixedHeight(ROW); }
-
-protected:
-    QRectF cell(int i) const
-    {
-        const qreal w = (width() - 4.0 * (options.size() - 1)) / qMax(1, int(options.size()));
-        return QRectF(i * (w + 4), 4, w, height() - 8);
-    }
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
-        p.setFont(sized(font(), 15));
-        const int cur = current ? current() : -1;
-        for (int i = 0; i < options.size(); ++i) {
-            const QRectF r = cell(i);
-            QPainterPath path;
-            path.addRoundedRect(r, 8, 8);
-            const bool on = (!momentary && i == cur) || i == m_pressed;
-            p.fillPath(path, on ? ACCENT : QColor(0x5b, 0x5d, 0x63));
-            p.setPen(Qt::white);
-            p.drawText(r, Qt::AlignCenter, options[i]);
-        }
-    }
-    int at(const QPoint &pos) const
-    {
-        for (int i = 0; i < options.size(); ++i) {
-            if (cell(i).contains(pos)) return i;
-        }
-        return -1;
-    }
-    void mousePressEvent(QMouseEvent *e) override { m_pressed = at(e->pos()); update(); e->accept(); }
-    void mouseReleaseEvent(QMouseEvent *e) override
-    {
-        const int i = m_pressed;
-        m_pressed = -1;
-        update();
-        e->accept();
-        if (i >= 0 && i == at(e->pos()) && chosen) chosen(i);
-    }
-
-private:
-    int m_pressed {-1};
-};
-
 QWidget *labelled(const QString &text, QWidget *control, QWidget *parent)
 {
     QWidget *row = new QWidget(parent);

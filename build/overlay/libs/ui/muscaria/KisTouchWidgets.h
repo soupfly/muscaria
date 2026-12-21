@@ -51,6 +51,9 @@ inline const QHash<QString, QString> &iconPaths()
         {"fit", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z"},
         {"pen", "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"},
         {"wand", "M4 20L14 10M16 3v3M21 8h-3M19.5 4.5l-2 2M11 5l1 1M19 13l-1-1"},
+        {"lassofill", "M11 4c4.4 0 7 2.2 7 4.8s-2.6 4.8-7 4.8-7-2.2-7-4.8S6.6 4 11 4zM5.5 12c-1.3 1.3-.9 3 .9 3.5s1.7 2.2 0 3M18.5 15s2 2.4 2 3.7a2 2 0 01-4 0c0-1.3 2-3.7 2-3.7z"},
+        {"lassoerase", "M11 4c4.4 0 7 2.2 7 4.8s-2.6 4.8-7 4.8-7-2.2-7-4.8S6.6 4 11 4zM5.5 12c-1.3 1.3-.9 3 .9 3.5s1.7 2.2 0 3M14.5 17.5l3-3 3.5 3.5-3 3h-3l-.5-.5a2 2 0 010-2.8zM16 21h5"},
+        {"lineart", "M4 19c3.5-.5 5.5-2.5 7.5-5.5M12.5 12.5L19 6l-2-2-6.5 6.5zM11.5 13.5l-1 2.5 2.5-1"},
         {"lasso", "M12 4c5 0 8 2.5 8 5.5S16.4 15 12 15s-8-2.5-8-5.5S7 4 12 4zM6 13.5c-1.5 1.5-1 3.5 1 4s2 2.5 0 3.5"},
         {"vector", "M5 19C9 5 15 19 19 5M3 17h4v4H3zM17 3h4v4h-4z"},
         {"text", "M5 6V4h14v2M12 4v16M9 20h6"},
@@ -193,6 +196,62 @@ private:
     QString m_icon;
     QString m_label;
     bool m_open {false};
+};
+
+/// A row of equal, rounded choices: tabs, on/off, round/square.
+class ChoiceRow : public QWidget
+{
+public:
+    QStringList options;
+    std::function<int()> current;
+    std::function<void(int)> chosen;
+    bool momentary {false}; // buttons: only show the press
+
+    explicit ChoiceRow(QWidget *parent, int rowHeight = 44) : QWidget(parent) { setFixedHeight(rowHeight); }
+
+protected:
+    QRectF cell(int i) const
+    {
+        const qreal w = (width() - 4.0 * (options.size() - 1)) / qMax(1, int(options.size()));
+        return QRectF(i * (w + 4), 4, w, height() - 8);
+    }
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        QFont f = font();
+        f.setPixelSize(15);
+        p.setFont(f);
+        const int cur = current ? current() : -1;
+        for (int i = 0; i < options.size(); ++i) {
+            const QRectF r = cell(i);
+            QPainterPath path;
+            path.addRoundedRect(r, 8, 8);
+            const bool on = (!momentary && i == cur) || i == m_pressed;
+            p.fillPath(path, on ? ACCENT : QColor(0x5b, 0x5d, 0x63));
+            p.setPen(Qt::white);
+            p.drawText(r, Qt::AlignCenter, options[i]);
+        }
+    }
+    int at(const QPoint &pos) const
+    {
+        for (int i = 0; i < options.size(); ++i) {
+            if (cell(i).contains(pos)) return i;
+        }
+        return -1;
+    }
+    void mousePressEvent(QMouseEvent *e) override { m_pressed = at(e->pos()); update(); e->accept(); }
+    void mouseReleaseEvent(QMouseEvent *e) override
+    {
+        const int i = m_pressed;
+        m_pressed = -1;
+        update();
+        e->accept();
+        if (i >= 0 && i == at(e->pos()) && chosen) chosen(i);
+    }
+
+private:
+    int m_pressed {-1};
 };
 
 /// The prototype's slider: value, minus, track with a knob, plus.

@@ -3,6 +3,7 @@
  *
  *  SPDX-License-Identifier: GPL-3.0-or-later
  */
+#include "KisTouchFillPanel.h"
 #include "KisTouchLayerPanel.h"
 
 #include <QGridLayout>
@@ -198,6 +199,9 @@ protected:
         if (paint && paint->alphaLocked()) {
             p.drawPixmap(QPointF(eye.right() + 32, eye.top() + 6), iconPixmap("lock", 22, dpr, QColor(0x2a, 0x2b, 0x30)));
         }
+        if (node->colorLabelIndex() == KisTouchFillPanel::lineArtLabel()) {
+            p.drawPixmap(QPointF(eye.right() + 58, eye.top() + 6), iconPixmap("lineart", 22, dpr, QColor(0x2a, 0x2b, 0x30)));
+        }
 
         f.setBold(false);
         f.setPixelSize(13);
@@ -308,6 +312,7 @@ struct KisTouchLayerPanel::Private
     LayerList *list {nullptr};
     TouchButton *clipBtn {nullptr};
     TouchButton *lockBtn {nullptr};
+    TouchButton *lineArtBtn {nullptr};
     TouchButton *blendBtn {nullptr};
     TouchSlider *opacity {nullptr};
 
@@ -507,6 +512,18 @@ KisTouchLayerPanel::KisTouchLayerPanel(KisViewManager *viewManager, QWidget *par
         }
         d->refreshTimer->start();
     });
+    // Marks the layer as line art, for fills that look at line art only (8c). It's
+    // Krita's grey colour label, which the fill tools' reference reads.
+    d->lineArtBtn = sideButton(bottom, "lineart", i18n("Line art"));
+    d->lineArtBtn->setCheckable(true);
+    connect(d->lineArtBtn, &QAbstractButton::clicked, this, [this]() {
+        KisNodeSP node = d->activeNode();
+        if (!node) return;
+        const int label = KisTouchFillPanel::lineArtLabel();
+        node->setColorLabelIndex(node->colorLabelIndex() == label ? 0 : label);
+        if (KisImageSP image = d->image.toStrongRef()) image->setModifiedWithoutUndo();
+        d->refreshTimer->start();
+    });
     d->blendBtn = new TouchButton(bottom, TouchButton::Bar, QString(), i18n("Blend mode"));
     d->blendBtn->setFixedHeight(44);
     d->blendBtn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -550,6 +567,7 @@ KisTouchLayerPanel::KisTouchLayerPanel(KisViewManager *viewManager, QWidget *par
     });
     flags->addWidget(d->clipBtn);
     flags->addWidget(d->lockBtn);
+    flags->addWidget(d->lineArtBtn);
     flags->addWidget(d->blendBtn, 1);
     bl->addLayout(flags);
 
@@ -661,6 +679,8 @@ void KisTouchLayerPanel::refresh()
     d->clipBtn->setEnabled(layer);
     d->lockBtn->setChecked(paint && paint->alphaLocked());
     d->lockBtn->setEnabled(paint);
+    d->lineArtBtn->setChecked(d->list->active && d->list->active->colorLabelIndex() == KisTouchFillPanel::lineArtLabel());
+    d->lineArtBtn->setEnabled(layer);
     d->blendBtn->update();
     d->opacity->update();
     if (setTitle) setTitle(i18np("Layers (1)", "Layers (%1)", layerCount));
