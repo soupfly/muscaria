@@ -675,6 +675,8 @@ extras stay out of scope. Everything is free and works offline.
     from 8c is left for later; a file shared from Muscaria to itself doesn't open.
 - [x] Release APK on GitHub: v0.2.0 (pre-release), the signed arm64-v8a APK from the
       003a9af build, with phases 7 and 8.
+- [x] Release APK on GitHub: v0.3.0 (pre-release), the signed arm64-v8a APK from the
+      3448ea5 build, with phase 9.
 
 ### Phase 9 — Editable shapes, as in ibis Paint X
 In ibis Paint X (lesson 82, "Shape Tool", and the 14.0 and 14.1 release notes) a shape stays
