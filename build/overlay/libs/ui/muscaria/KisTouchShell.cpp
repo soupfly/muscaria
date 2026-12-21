@@ -94,6 +94,9 @@
 #include "KisTouchWidgets.h"
 #include "KisTouchBrushPanel.h"
 #include "KisTouchColorPanel.h"
+#include "KisTouchEffects.h"
+#include "KisTouchExtras.h"
+#include "KisTouchFiles.h"
 #include "KisTouchFilterPanel.h"
 #include "KisTouchGenerators.h"
 #include "KisTouchMaterials.h"
@@ -134,6 +137,7 @@ const QList<ToolInfo> &tools()
         {"KisToolSelectRectangular", "select", "Select"},
         {"KisToolSelectOutline", "lasso", "Lasso"},
         {"KisToolSelectContiguous", "wand", "Magic wand"},
+        {"KisToolSelectSimilar", "colorselect", "Colour select"},
         {"muscaria:frames", "frame", "Frames"},
         {"muscaria:materials", "material", "Materials"},
     };
@@ -173,6 +177,9 @@ struct KisTouchShell::Private
     KisTouchFilterPanel *adjustPanel {nullptr}; // for adjustment layers and filter masks
     bool adjustMask {false};
     QHash<int, KisTouchGeneratorPanel *> generators;
+    QHash<QString, KisTouchEffectPanel *> effects;    // 8f, 8g
+    KisTouchLayerStylePanel *stylePanel {nullptr};   // 8f
+    MuscariaExtras::ArrayPanel *arrayPanel {nullptr}; // 8e
     KisTouchMaterialPanel *materialPanel {nullptr};
     KisTouchFillPanel *fillPanel {nullptr};
     KisTouchShapePanel *shapePanel {nullptr};
@@ -182,6 +189,7 @@ struct KisTouchShell::Private
     QList<TouchButton *> shapeDrawButtons; // with polyline, polygon and curve
     KisTouchTextPanel *textPanel {nullptr};
     std::function<void(KisTouchGeneratorPanel::Kind, TouchButton *)> showGenerator;
+    std::function<void(const QString &)> showLayerStyle;
     PaintedWidget *selBar {nullptr};
     KisTouchAnimationStrip *animStrip {nullptr};
     TouchButton *animBtn {nullptr};
@@ -311,6 +319,7 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
 #endif
 
     QWidget *host = d->mw;
+    MuscariaExtras::installPenHover(host); // the pen's hover crosshair (8l)
 
     // ---- top row
     auto addTop = [&](const QString &icon, const QString &label, std::function<void(TouchButton *)> onClick) {
@@ -332,6 +341,8 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         menu.addAction(i18n("Rotate left"), [this]() { d->trigger("rotate_canvas_left"); });
         menu.addAction(i18n("Reset rotation"), [this]() { d->trigger("reset_canvas_rotation"); });
         menu.addAction(i18n("Mirror view"), [this]() { d->trigger("mirror_canvas"); });
+        menu.addSeparator();
+        MuscariaExtras::addCanvasAidItems(&menu, d->vm(), d->mw);
         menu.exec(b->mapToGlobal(QPoint(0, b->height() + 4)));
     });
     addTop("select", i18n("Selection"), [this](TouchButton *b) {
@@ -345,6 +356,8 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         menu.addAction(i18n("Rectangle select tool"), []() { KoToolManager::instance()->switchToolRequested("KisToolSelectRectangular"); });
         menu.addAction(i18n("Lasso tool"), []() { KoToolManager::instance()->switchToolRequested("KisToolSelectOutline"); });
         menu.addAction(i18n("Magic wand tool"), []() { KoToolManager::instance()->switchToolRequested("KisToolSelectContiguous"); });
+        menu.addSeparator();
+        MuscariaExtras::addSelectionItems(&menu, d->vm(), [this](const QString &a) { d->trigger(a); });
         menu.exec(b->mapToGlobal(QPoint(0, b->height() + 4)));
     });
     d->animBtn = addTop("film", i18n("Animation"), [this](TouchButton *b) {
@@ -384,6 +397,24 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                 canvas->updateCanvas();
             });
         }
+        // Array rulers (8e): the stroke is repeated by Krita's multi-brush tool.
+        menu.addSeparator();
+        for (MuscariaExtras::ArrayMode mode : {MuscariaExtras::ArrayRow, MuscariaExtras::ArrayGrid, MuscariaExtras::ArrayPerspective}) {
+            QAction *a = menu.addAction(MuscariaExtras::arrayModeName(mode), [this, mode]() {
+                if (!d->arrayPanel) {
+                    d->arrayPanel = new MuscariaExtras::ArrayPanel(d->vm());
+                    d->arrayPanel->closePanel = [this]() { hidePanel(); };
+                    d->arrayPanel->message = [this](const QString &t) { showBanner(t, 3500); };
+                }
+                d->arrayPanel->open(mode);
+                showPanel(d->arrayPanel, MuscariaExtras::arrayModeName(mode), nullptr);
+            });
+            a->setCheckable(true);
+            a->setChecked(MuscariaExtras::arrayMode() == mode && MuscariaExtras::isArrayTool(KoToolManager::instance()->activeToolId()));
+        }
+        if (MuscariaExtras::arrayMode() != MuscariaExtras::ArrayOff) {
+            menu.addAction(i18n("Stop repeating"), []() { MuscariaExtras::stopArray(true); });
+        }
         menu.exec(b->mapToGlobal(QPoint(0, b->height() + 4)));
     });
 
@@ -409,6 +440,14 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
     d->opacitySlider->format = [](qreal v) { return QString::number(qRound(v)); };
 
     // ---- makers that draw a new layer (frames, focus and speed lines, line extraction)
+    d->showLayerStyle = [this](const QString &turnOn) {
+        if (!d->stylePanel) {
+            d->stylePanel = new KisTouchLayerStylePanel(d->vm());
+            d->stylePanel->closePanel = [this]() { hidePanel(); };
+        }
+        d->stylePanel->open(turnOn);
+        showPanel(d->stylePanel, i18n("Layer style"), d->layerBtn);
+    };
     d->showGenerator = [this](KisTouchGeneratorPanel::Kind kind, TouchButton *from) {
         KisTouchGeneratorPanel *g = d->generators.value(kind);
         if (!g) {
@@ -598,6 +637,21 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                 if (!d->filterPanel) {
                     d->filterPanel = new KisTouchFilterPanel(d->vm());
                     d->filterPanel->chosen = [this](const QString &id) {
+                        if (KisTouchEffectPanel::isEffect(id)) {
+                            KisTouchEffectPanel *fx = d->effects.value(id);
+                            if (!fx) {
+                                fx = new KisTouchEffectPanel(d->vm(), id);
+                                fx->closePanel = [this]() { hidePanel(); };
+                                d->effects.insert(id, fx);
+                            }
+                            fx->open();
+                            showPanel(fx, KisTouchEffectPanel::label(id), d->layerBtn);
+                            return;
+                        }
+                        if (KisTouchLayerStylePanel::isStyle(id)) {
+                            d->showLayerStyle(id);
+                            return;
+                        }
                         if (id.startsWith("muscaria:")) {
                             d->showGenerator(id == "muscaria:lines" ? KisTouchGeneratorPanel::LineExtraction
                                              : id == "muscaria:focus" ? KisTouchGeneratorPanel::FocusLines
@@ -611,6 +665,7 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
                 }
                 showPanel(d->filterPanel, i18n("Filters"), d->layerBtn);
             };
+            d->layerPanel->showLayerStyle = [this]() { d->showLayerStyle(QString()); };
             d->layerPanel->showAdjustments = [this](bool mask) {
                 if (!d->adjustPanel) {
                     d->adjustPanel = new KisTouchFilterPanel(d->vm(), nullptr, true);
@@ -647,6 +702,9 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         menu.addAction(i18n("Save"), [this]() { save(); });
         menu.addAction(i18n("Save as…"), [this]() { d->trigger("file_save_as"); });
         menu.addAction(i18n("Export as PNG or JPEG…"), [this]() { d->trigger("file_export_file"); });
+        menu.addAction(i18n("Export as PSD…"), [this]() {
+            if (d->hasView()) MuscariaFiles::sharePsd(d->mw->activeView()->document(), d->mw);
+        });
 #ifdef Q_OS_ANDROID
         menu.addAction(i18n("Share…"), [this]() { share(); });
 #endif
@@ -662,6 +720,7 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         menu.addSeparator();
         menu.addAction(i18n("Close without saving…"), [this]() { d->trigger("file_close"); });
         menu.addSeparator();
+        MuscariaExtras::addPenItems(&menu, d->mw);
         QMenu *layoutMenu = menu.addMenu(i18n("Screen layout"));
         layoutMenu->setStyleSheet(MENU_STYLE);
         {
@@ -732,6 +791,7 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         {"cut", i18n("Cut"), "edit_cut"},
         {"paste", i18n("Paste"), "edit_paste"},
         {"fit", i18n("Transform"), nullptr},
+        {"dots", i18n("More"), nullptr},
     };
     for (const SelAction &a : selActions) {
         TouchButton *b = new TouchButton(d->selBar, TouchButton::Bar, a.icon, a.label);
@@ -739,6 +799,15 @@ KisTouchShell::KisTouchShell(KisMainWindow *mainWindow)
         if (a.action) {
             const QString name = a.action;
             connect(b, &QAbstractButton::clicked, this, [this, name]() { d->trigger(name); });
+        } else if (QString(a.icon) == "dots") {
+            connect(b, &QAbstractButton::clicked, this, [this, b]() {
+                QMenu menu(d->mw);
+                menu.setStyleSheet(MENU_STYLE);
+                KAcceleratorManager::setNoAccel(&menu);
+                MuscariaExtras::addSelectionItems(&menu, d->vm(), [this](const QString &a) { d->trigger(a); });
+                const QSize hint = menu.sizeHint();
+                menu.exec(b->mapToGlobal(QPoint(b->width() - hint.width(), -hint.height() - 4)));
+            });
         } else {
             connect(b, &QAbstractButton::clicked, this, []() { KoToolManager::instance()->switchToolRequested("KisToolTransform"); });
         }
@@ -969,6 +1038,8 @@ void KisTouchShell::handleBack()
         dialog->reject();
     } else if (d->panel->isVisible()) {
         if (!(d->brushPanel && d->brushPanel->isVisible() && d->brushPanel->back())) hidePanel();
+    } else if (!d->mw->activeView() && d->gallery->canGoBack()) {
+        d->gallery->goBack();
     } else if (!d->mw->activeView()) {
 #ifdef Q_OS_ANDROID
         // The gallery: leave the app, as Back does elsewhere.
@@ -1316,6 +1387,7 @@ void KisTouchShell::showPanel(QWidget *content, const QString &title, QAbstractB
 
 void KisTouchShell::hidePanel()
 {
+    if (d->stylePanel && d->panelContent == d->stylePanel) d->stylePanel->finish(true);
     if (d->colorPanel && d->panelContent == d->colorPanel && d->panel->isVisible()) {
         d->colorPanel->remember();
     }
@@ -1432,14 +1504,18 @@ void KisTouchShell::save()
 {
     KisDocument *doc = d->hasView() ? d->mw->activeView()->document() : nullptr;
     if (!doc) return;
-    if (!doc->path().isEmpty()) {
+    if (!doc->path().isEmpty() && doc->path().endsWith(".kra", Qt::CaseInsensitive)) {
         d->trigger("file_save");
         return;
     }
-    // A new canvas goes straight into Muscaria's own folder, with no file dialogs.
-    const QString dir = KisResourceLocator::instance()->resourceLocationBase() + "/artworks";
+    // A new canvas, or an imported picture (PNG, PSD...), goes straight into Muscaria's
+    // own folder as a .kra, with no file dialogs, so nothing is lost and the original is untouched.
+    const QString dir = KisTouchGallery::currentFolder();
     QDir().mkpath(dir);
-    const QString path = dir + "/" + QDateTime::currentDateTime().toString("yyyy-MM-dd HH.mm.ss") + ".kra";
+    QString base = doc->path().isEmpty() ? QString() : QFileInfo(doc->path()).completeBaseName();
+    if (base.isEmpty() || base.contains('%') || base.contains(':') || base.endsWith("-autosave")) base = QDateTime::currentDateTime().toString("yyyy-MM-dd HH.mm.ss");
+    QString path = dir + "/" + base + ".kra";
+    for (int n = 2; QFile::exists(path) && n < 1000; ++n) path = dir + "/" + base + QString(" (%1).kra").arg(n);
     if (doc->saveAs(path, "application/x-krita", true)) {
         d->vm()->showFloatingMessage(i18n("Saved"), QIcon(), 2000);
     }

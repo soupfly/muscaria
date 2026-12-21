@@ -8,6 +8,8 @@
 
 #include <functional>
 
+#include <QList>
+#include <QPair>
 #include <QWidget>
 
 /**
@@ -28,6 +30,12 @@ public:
 
     /// Where artworks are saved.
     static QString folder();
+    /// The folder open in the gallery (new canvases are saved there).
+    static QString currentFolder();
+
+    /// Android's Back: out of a folder, the trash or reorder mode. False when at the top.
+    bool canGoBack() const;
+    void goBack();
 
     /// Read the folder again (when the gallery is shown).
     void reload();
@@ -37,6 +45,9 @@ protected:
 
 private:
     void showOptions(int item);
+    void setOptionRows(const QList<QPair<QString, std::function<void()>>> &rows);
+    void moveArtwork(const QString &path);
+    void updateHeader();
     void hideSheets();
     void placeSheets();
 

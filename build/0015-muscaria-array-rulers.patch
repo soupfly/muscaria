@@ -1,0 +1,55 @@
+diff --git a/plugins/tools/basictools/kis_tool_multihand.cpp b/plugins/tools/basictools/kis_tool_multihand.cpp
+index 0558a09..cf24452 100644
+--- a/plugins/tools/basictools/kis_tool_multihand.cpp
++++ b/plugins/tools/basictools/kis_tool_multihand.cpp
+@@ -21,6 +21,7 @@
+ #include "kis_tool_multihand_helper.h"
+ 
+ #include <QtGlobal>
++#include "kis_config.h"
+ 
+ 
+ static const int MAXIMUM_BRUSHES = 50;
+@@ -296,6 +297,42 @@ void KisToolMultihand::initTransformations()
+     QVector<QTransform> transformations;
+     QTransform m;
+ 
++    // Muscaria: array rulers repeat the stroke in a row, a grid, or toward a vanishing
++    // point, set from the touch shell's ruler menu (the MuscariaArray settings).
++    {
++        KisConfig cfg(true);
++        const int arrayMode = cfg.readEntry<int>("MuscariaArrayMode", 0);
++        if (arrayMode > 0) {
++            const int count = qBound(1, cfg.readEntry<int>("MuscariaArrayCount", 5), 64);
++            const qreal dx = cfg.readEntry<qreal>("MuscariaArrayDX", 100.0);
++            const qreal dy = cfg.readEntry<qreal>("MuscariaArrayDY", 0.0);
++            if (arrayMode == 1 || arrayMode == 2) {
++                const int rows = arrayMode == 2 ? qBound(1, cfg.readEntry<int>("MuscariaArrayRows", 3), 64) : 1;
++                const qreal rdx = cfg.readEntry<qreal>("MuscariaArrayRowDX", 0.0);
++                const qreal rdy = cfg.readEntry<qreal>("MuscariaArrayRowDY", 100.0);
++                for (int r = 0; r < rows && transformations.size() < 256; ++r) {
++                    for (int c = 0; c < count; ++c) {
++                        transformations << QTransform::fromTranslate(c * dx + r * rdx, c * dy + r * rdy);
++                    }
++                }
++            } else {
++                const qreal shrink = qBound(0.2, cfg.readEntry<qreal>("MuscariaArrayShrink", 0.8), 0.99);
++                const QPointF vp(cfg.readEntry<qreal>("MuscariaArrayVPX", 0.0), cfg.readEntry<qreal>("MuscariaArrayVPY", 0.0));
++                qreal s = 1.0;
++                for (int k = 0; k < count; ++k) {
++                    QTransform t;
++                    t.translate(vp.x(), vp.y());
++                    t.scale(s, s);
++                    t.translate(-vp.x(), -vp.y());
++                    transformations << t;
++                    s *= shrink;
++                }
++            }
++            m_helper->setupTransformations(transformations);
++            return;
++        }
++    }
++
+     if(m_transformMode == SYMMETRY) {
+         qreal angle = 0;
+         const qreal angleStep = (2 * M_PI) / m_handsCount;

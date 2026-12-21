@@ -78,6 +78,8 @@ public class ShareProvider extends ContentProvider {
         if (name == null) return "image/png";
         if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
         if (name.endsWith(".bundle") || name.endsWith(".kpp")) return "application/octet-stream";
+        if (name.endsWith(".psd")) return "image/vnd.adobe.photoshop";
+        if (name.endsWith(".zip")) return "application/zip";
         return "image/png";
     }
 

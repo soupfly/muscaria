@@ -520,6 +520,7 @@ KisTouchLayerPanel::KisTouchLayerPanel(KisViewManager *viewManager, QWidget *par
         if (isAdjustment(d->activeNode())) {
             menu.addAction(i18n("Edit the adjustment…"), [this]() { d->vm->nodeManager()->nodeProperties(d->activeNode()); });
         }
+        menu.addAction(i18n("Layer style (stroke, shadow, glow)…"), [this]() { if (showLayerStyle) showLayerStyle(); });
         menu.addAction(i18n("Rename layer"), [run]() { run("RenameCurrentLayer"); });
         menu.addAction(i18n("Layer properties…"), [run]() { run("layer_properties"); });
         menu.addSeparator();

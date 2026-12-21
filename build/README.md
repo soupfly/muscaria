@@ -61,6 +61,13 @@ The script applies them, in name order, to a clean checkout of Krita before each
   fill and enclose-and-fill tools. The touch fill panel (`KisTouchFillPanel`) writes the
   tool's config group and calls it, and the tool reads its settings again and updates its
   own options widget.
+- `0015-muscaria-array-rulers.patch`: the multibrush tool reads `MuscariaArrayMode` and its
+  settings from kritarc and, when set, repeats each stroke in a row, a grid, or smaller and
+  smaller toward a point, instead of its own mirror and radial copies. Set by the Rulers
+  menu's array panel (`KisTouchExtras`).
+- `0016-muscaria-android-file-proxy.patch`: `KisAndroidFileProxy` returns a plain file path
+  as it is. Before, it took the whole path as a file name and deleted it while "removing
+  the old cached copy", so a sound track given as a file vanished when it was attached.
 
 `emulator/` has the tablet emulators used for testing, run on the Deck:
 `make-avds.sh` makes `tab10` (1200×1920, 240 dpi) and `tab11` (2560×1600, 320 dpi), and

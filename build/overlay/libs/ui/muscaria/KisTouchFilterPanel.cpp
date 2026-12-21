@@ -5,6 +5,7 @@
  */
 #include "KisTouchFilterPanel.h"
 
+#include <QPainterPath>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -23,6 +24,7 @@
 #include <kis_node_manager.h>
 #include <kis_paint_device.h>
 
+#include "KisTouchEffects.h"
 #include "KisTouchGenerators.h"
 #include "KisTouchWidgets.h"
 
@@ -63,6 +65,18 @@ const QList<QPair<QString, QList<FilterInfo>>> &filterGroups()
             {"lens blur", i18n("Lens blur")},
             {"unsharp", i18n("Sharpen")},
         }},
+        {i18n("Distort"), {
+            {"muscaria:fx:fisheye", i18n("Fisheye")},
+            {"muscaria:fx:twirl", i18n("Twirl")},
+            {"muscaria:fx:polar", i18n("Polar")},
+            {"muscaria:fx:ripple", i18n("Ripple")},
+            {"wave", i18n("Wave")},
+        }},
+        {i18n("Light"), {
+            {"muscaria:fx:godrays", i18n("God rays")},
+            {"muscaria:fx:bloom", i18n("Bloom")},
+            {"muscaria:fx:cross", i18n("Cross filter")},
+        }},
         {i18n("Effects"), {
             {"pixelize", i18n("Mosaic")},
             {"noise", i18n("Noise")},
@@ -70,11 +84,79 @@ const QList<QPair<QString, QList<FilterInfo>>> &filterGroups()
             {"halftone", i18n("Halftone")},
             {"edge detection", i18n("Edges")},
             {"emboss all directions", i18n("Emboss")},
-            {"wave", i18n("Wave")},
             {"raindrops", i18n("Raindrops")},
+            {"muscaria:fx:glitch", i18n("Glitch")},
+            {"muscaria:fx:retro", i18n("Retro game")},
+            {"muscaria:fx:chrome", i18n("Chrome")},
+            {"muscaria:fx:stainedglass", i18n("Stained glass")},
+            {"muscaria:fx:extrude", i18n("Extrude")},
+            {"muscaria:fx:anime", i18n("Anime background")},
+            {"muscaria:fx:manga", i18n("Manga background")},
+            {"muscaria:fx:rain", i18n("Rain")},
+            {"muscaria:fx:qr", i18n("QR code")},
+            {"smalltiles", i18n("Small tiles")},
+            {"indexcolors", i18n("Index colours")},
+            {"randompick", i18n("Random pick")},
+            {"phongbumpmap", i18n("Bump map")},
+        }},
+        {i18n("More adjustments"), {
+            {"autocontrast", i18n("Auto contrast")},
+            {"normalize", i18n("Normalise")},
+            {"gaussianhighpass", i18n("High pass")},
+            {"gaussiannoisereducer", i18n("Reduce noise")},
+        }},
+        {i18n("Layer style"), {
+            {"muscaria:style:stroke", i18n("Stroke")},
+            {"muscaria:style:dropshadow", i18n("Drop shadow")},
+            {"muscaria:style:outerglow", i18n("Outer glow")},
+            {"muscaria:style:innerglow", i18n("Inner glow")},
+            {"muscaria:style:bevel", i18n("Bevel")},
+            {"muscaria:style:satin", i18n("Satin")},
         }},
     };
     return groups;
+}
+
+/// A small sample for the layer style tiles: a blob drawn with the effect by hand.
+QImage layerStylePreview(const QString &id, const QImage &source)
+{
+    QImage out(source.isNull() ? QSize(120, 120) : source.size(), QImage::Format_ARGB32_Premultiplied);
+    out.fill(QColor(0xf4, 0xf4, 0xf6));
+    QPainter p(&out);
+    p.setRenderHint(QPainter::Antialiasing);
+    const qreal s = qMin(out.width(), out.height());
+    const QRectF blob(out.width() / 2.0 - s * 0.3, out.height() / 2.0 - s * 0.3, s * 0.6, s * 0.6);
+    QPainterPath shape;
+    shape.addRoundedRect(blob, s * 0.12, s * 0.12);
+    const QColor fill(0x4d, 0xa3, 0xff);
+    if (id.endsWith("dropshadow")) {
+        p.fillPath(shape.translated(s * 0.06, s * 0.06), QColor(0, 0, 0, 90));
+    } else if (id.endsWith("outerglow")) {
+        for (int i = 6; i >= 1; --i) p.strokePath(shape, QPen(QColor(255, 220, 90, 40), s * 0.03 * i));
+    }
+    p.fillPath(shape, fill);
+    if (id.endsWith("stroke")) {
+        p.strokePath(shape, QPen(QColor(0x1d, 0x1e, 0x21), s * 0.05));
+    } else if (id.endsWith("innerglow")) {
+        p.save();
+        p.setClipPath(shape);
+        for (int i = 5; i >= 1; --i) p.strokePath(shape, QPen(QColor(255, 255, 220, 60), s * 0.03 * i));
+        p.restore();
+    } else if (id.endsWith("bevel")) {
+        p.save();
+        p.setClipPath(shape);
+        p.strokePath(shape.translated(-s * 0.02, -s * 0.02), QPen(QColor(255, 255, 255, 170), s * 0.05));
+        p.strokePath(shape.translated(s * 0.02, s * 0.02), QPen(QColor(0, 0, 0, 110), s * 0.05));
+        p.restore();
+    } else if (id.endsWith("satin")) {
+        p.save();
+        p.setClipPath(shape);
+        QLinearGradient g(blob.topLeft(), blob.bottomRight());
+        for (int i = 0; i <= 6; ++i) g.setColorAt(i / 6.0, i % 2 ? QColor(0, 0, 0, 70) : QColor(255, 255, 255, 40));
+        p.fillPath(shape, g);
+        p.restore();
+    }
+    return out;
 }
 
 const int COLUMNS = 4;
@@ -249,6 +331,16 @@ KisTouchFilterPanel::KisTouchFilterPanel(KisViewManager *viewManager, QWidget *p
         for (FilterGrid::Item &it : d->grid->items) {
             if (it.done) continue;
             it.done = true;
+            if (KisTouchEffectPanel::isEffect(it.id)) {
+                it.preview = KisTouchEffectPanel::tilePreview(it.id, d->grid->source);
+                d->grid->update();
+                return;
+            }
+            if (it.id.startsWith("muscaria:style:")) {
+                it.preview = layerStylePreview(it.id, d->grid->source);
+                d->grid->update();
+                return;
+            }
             if (it.id.startsWith("muscaria:")) {
                 const KisTouchGeneratorPanel::Kind kind = it.id == "muscaria:lines" ? KisTouchGeneratorPanel::LineExtraction
                     : it.id == "muscaria:focus" ? KisTouchGeneratorPanel::FocusLines : KisTouchGeneratorPanel::SpeedLines;

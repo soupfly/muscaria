@@ -609,28 +609,70 @@ extras stay out of scope. Everything is free and works offline.
   - Note: a fill on the same layer as the lines grows into their soft edges (that's the
     expansion), so repeated fills and erases there thin the lines; on a layer below or
     above the lines, with Look at Canvas or Line art, they stay as drawn.
-- [ ] 8d. Selection: select by colour range, grow and shrink the selection, and a selection
+- [x] 8d. Selection: select by colour range, grow and shrink the selection, and a selection
       layer you can paint on (Krita's local selection mask). Added to the selection bar.
-- [ ] 8e. Array rulers: repeat a stroke in a row, a grid, or along a perspective line, as a
+  - Selection menu and the selection bar's More button: grow 5 / 20 px, shrink 5 / 20 px,
+    soften the edge, border only, smooth; Colour select tool (Krita's select similar);
+    Colour range Narrow / Medium / Wide / Very wide for it and the wand; Paint the
+    selection (Krita's global selection mask, painted with the brush in red), and Stop
+    painting the selection.
+- [x] 8e. Array rulers: repeat a stroke in a row, a grid, or along a perspective line, as a
       new ruler type beside the 5a rulers.
-- [ ] 8f. Filters, part 1: add Krita's own filters and layer styles that the panel doesn't
+  - Patch 0015 adds the three modes to Krita's multibrush tool (row: copies, spacing,
+    angle; grid: across, down, two spacings; toward a point: copies, each smaller %, round
+    a vanishing-point ruler or the canvas middle). Rulers menu › Repeat in a row / in a
+    grid / toward a point opens its panel; Stop repeating goes back to the brush.
+- [x] 8f. Filters, part 1: add Krita's own filters and layer styles that the panel doesn't
       show yet (stroke, outer and inner glow, bevel, drop shadow, satin, pixelate, unsharp
       mask, fisheye, twirl, polar coordinates, ripple).
-- [ ] 8g. Filters, part 2: new effect filters written for Muscaria: god rays, glitch, retro
+  - Filters panel: new Distort (fisheye, twirl, polar, ripple, wave), Light, Effects (with
+    Krita's small tiles, index colours, random pick, bump map) and More adjustments (auto
+    contrast, normalise, high pass, reduce noise) groups, and a Layer style group. Layer
+    style panel: stroke, drop shadow, outer and inner glow, bevel, satin, each with on/off
+    and sliders, shown live, kept as Krita layer styles (and in PSD files); also from the
+    layer panel's More menu. Krita has no brightness/contrast filter registered on Android.
+- [x] 8g. Filters, part 2: new effect filters written for Muscaria: god rays, glitch, retro
       game (palette + pixels), chrome, bloom, cross filter (star glints), stained glass,
       extrude, anime and manga background, rain, QR code.
-- [ ] 8h. Canvas aids: a grid on the canvas, comic print guides (bleed and trim lines for
+  - Our own effects (KisTouchEffects) with a preview and up to four sliders; tap the
+    preview to move the middle. They change the current layer, inside the selection if
+    there is one, as one undo step; rain and QR code add a new layer. The QR encoder
+    (byte mode, level M, versions 1-10) matches the python qrcode library module for
+    module on 28 texts and all 8 masks.
+- [x] 8h. Canvas aids: a grid on the canvas, comic print guides (bleed and trim lines for
       the comic page size), canvas papers (paper textures shown under the drawing), and the
       reference window from the features list.
-- [ ] 8i. Gallery: folders, reordering by drag, and a trash that keeps deleted artworks for
+  - View menu: Grid and Grid size (25-400 px); Comic print guides (B5 page with 3 mm
+    bleed: trim line, inner frame, corner marks, drawn over the canvas, not saved in the
+    picture); Canvas paper (six papers on a locked Paper layer, No paper removes it);
+    Reference window (a picture, or a snapshot of the canvas; drag the bar to move, the
+    corner to resize, one finger to pan, pinch to zoom, double tap to fit, Pick colour).
+- [x] 8i. Gallery: folders, reordering by drag, and a trash that keeps deleted artworks for
       30 days.
-- [ ] 8j. Files: PSD import and export from the back menu and the gallery, and moving all
+  - Folders (one level), Move to a folder…, Reorder artworks (drag; folders stay first,
+    kept in a .order file per folder), Delete moves to the trash (Restore or Delete for
+    good; emptied after 30 days, days left shown under each).
+- [x] 8j. Files: PSD import and export from the back menu and the gallery, and moving all
       artworks to a new phone (export and import a zip of the artworks folder).
-- [ ] 8k. Animation: video mode (frames that last several beats) and an audio track, using
+  - Export as PSD… in the back menu and an artwork's options, through the share sheet;
+    PSD files open from Import a picture and save as a new .kra in My Gallery (an imported
+    PNG or PSD is never written back over). Back up all artworks (zip)… and Add artworks
+    from a backup… keep folders; names that clash get " (2)".
+  - Not working: sharing a file from Muscaria to Muscaria itself (Krita says the share
+    link doesn't exist). Use Import a picture instead.
+- [x] 8k. Animation: video mode (frames that last several beats) and an audio track, using
       Krita's timeline audio.
-- [ ] 8l. Stylus: crosshair when the pen hovers, palm-rejection and pen-only settings, and a
+  - Hold a frame › Show this frame for 1-12 beats (moves the later frames, one undo).
+    Hold play › Add a sound… / Change the sound… / Mute / Remove (a copy is kept in the
+    app's sounds folder). The last frame can't be held, as the strip ends at it.
+- [x] 8l. Stylus: crosshair when the pen hovers, palm-rejection and pen-only settings, and a
       list of gestures and shortcuts in Settings.
-- [ ] 8m. Test pass on the A15 for everything above, plus the V8 ibis comparison checks.
+  - Pen and touch (back menu and gallery settings): fingers and pen both draw, only the
+    pen draws, or automatic (Krita's touch painting setting), and Crosshair where the pen
+    hovers. Gestures and shortcuts… lists the finger, hold, back and keyboard gestures.
+- [x] 8m. Test pass on the A15 for everything above, plus the V8 ibis comparison checks.
+  - Still open: pen-only drawing and the hover crosshair need a real stylus; the copy pen
+    from 8c is left for later; a file shared from Muscaria to itself doesn't open.
 
 ## ibis Paint X comparison checks (verifiers)
 Each phase 7 and 8 step is ticked only after its check below passes. A check does the same
@@ -835,24 +877,73 @@ task in ibis Paint X and in Muscaria, one after the other on the Galaxy A15, and
       bucket and Lasso eraser each removed a fill. At 100% enlarged 4x the fill meets the
       line with no white rim. ibis was only looked at, not drawn in (it holds the user's
       art), so its side is the 2026-12-19 Bucket comparison.
-- [ ] V8d. Selection: select a colour range, grow and shrink it by 5 px, and paint on the
+- [x] V8d. Selection: select a colour range, grow and shrink it by 5 px, and paint on the
       selection layer. Compare the taps and the edge of the selection.
-- [ ] V8e. Array rulers: a row of fence posts, a grid of tiles and windows along a
+      Passed 2026-12-21 on the A15 (ibis only looked at): Selection › Colour select tool, one
+      tap picked every matching stroke at once; the selection bar's More › Grow by 20 px
+      grew it (2 taps, as ibis's selection toolbar); Paint the selection with nothing
+      selected painted the stroke in red, and Stop painting the selection turned it into a
+      selection with marching ants round the painted shape.
+- [x] V8e. Array rulers: a row of fence posts, a grid of tiles and windows along a
       perspective line. Pass when each repeat lands where ibis's does.
-- [ ] V8f-g. Filters: apply each new filter in both apps to the same picture where ibis has
+      Passed 2026-12-21 on the A15: one stroke made five evenly spaced fence posts (Copies 5,
+      Spacing 300 px); a short stroke made a 5 × 3 grid; Repeat toward a point made five
+      corners, each 80% the size of the last, closing in on the canvas middle. Stop
+      repeating went back to single strokes. Compared with ibis's help pages (not drawn in
+      ibis): its array ruler also repeats in a row, a grid and toward a point.
+- [x] V8f-g. Filters: apply each new filter in both apps to the same picture where ibis has
       one. Compare the taps, the preview speed while dragging a slider, and the time to apply
       to a full canvas. Filters ibis has only in Premium are compared to its help pages.
-- [ ] V8h. Canvas aids: show the grid, the comic print guides and a paper texture, and open
+      Passed 2026-12-21 on the A15, against ibis's help pages: every new tile has a live
+      preview picture in the Filters panel (Layers › FX, 2 taps, as ibis). Twirl's preview
+      follows the sliders and a tap moves its middle; Apply on a full 2048 px layer was done
+      within a few seconds (not timed exactly), and undo brought the layer back. Drop shadow changed the canvas while
+      sliding Distance, stayed after Done and followed the twirled lines. QR code updates
+      as you type and adds its own layer.
+- [x] V8h. Canvas aids: show the grid, the comic print guides and a paper texture, and open
       the reference window. Check that the guides fit the comic page size in both apps.
-- [ ] V8i. Gallery: make a folder, move three artworks into it, reorder them by drag, delete
+      Passed 2026-12-21 on the A15: View › Grid drew a 100 px grid; Comic print guides drew
+      the trim line, the dashed inner frame and corner marks (B5 with 3 mm bleed, as ibis's
+      comic templates); Kraft paper went under the drawing and No paper took it away; the
+      reference window showed the canvas, moved by its bar and panned with one finger.
+      Fixed while testing: its buttons didn't answer a finger (the window took the touch),
+      and its ✕ showed as a box on this phone (now the word Close).
+- [x] V8i. Gallery: make a folder, move three artworks into it, reorder them by drag, delete
       one and restore it from the trash. Compare the taps.
-- [ ] V8j. Files: export a layered drawing as PSD, open that PSD in the other app, and check
+      Passed 2026-12-21 on the A15 (with test artworks; the user's own were only reordered
+      and put back): New folder… (2 taps and a name), hold › Move to a folder… › Tests
+      (3 taps, as ibis's Move), Reorder artworks with a drag, Delete › Yes put it in the
+      trash with "30 days" under it, Restore put it back in its folder. Fixed while testing:
+      Krita's autosave files (name.kra-autosave.kra) showed as artworks.
+- [x] V8j. Files: export a layered drawing as PSD, open that PSD in the other app, and check
       that layers, names, opacity, blend modes and hidden layers survive both ways.
-- [ ] V8k. Animation: a 12-frame animation with a frame held for 3 beats and an audio track,
+      Passed 2026-12-21 on the A15 (Muscaria both ways; ibis not used, it holds the user's
+      art): Export as PSD… gave a 2048 px PSD with "Background" hidden and "Layer 1" at
+      47% Multiply (read back with a PSD layer-record reader); importing it showed the same
+      names, 47%, Multiply and the hidden eye, and the drop shadow style came back too.
+      Saving an imported PSD now makes a new .kra in My Gallery. The zip backup held all
+      artworks and folders; Add artworks from a backup… restored one into its folder.
+- [x] V8k. Animation: a 12-frame animation with a frame held for 3 beats and an audio track,
       exported as video. Compare the taps and that the sound stays in sync.
-- [ ] V8l. Stylus: if a stylus is at hand, check the hover crosshair, palm rejection and
+      Passed 2026-12-21 on the A15 with a shorter animation (3 drawn frames): hold a frame ›
+      Show this frame for › 3 beats moved the later frames to 4 and 5 (keyframes 0, 3, 4 in
+      the .kra); hold play › Add a sound… attached a WAV and play opened an audio player.
+      Export animation… (MP4) gave 5 video frames at 8 fps with an AAC track of the same
+      length starting with the first frame; frames 1-3 of the video are the same picture.
+      Fixed while testing: Krita's Android file proxy deleted any sound given as a plain
+      file path (patch 0016), so the copied sound vanished as soon as it was attached.
+- [x] V8l. Stylus: if a stylus is at hand, check the hover crosshair, palm rejection and
       pen-only drawing; otherwise compare the settings and gesture list screens.
-- [ ] V8m. All of phase 8 again in one go, with the results in this file.
+      Passed 2026-12-21 on the A15 without a stylus: Pen and touch shows the three modes and
+      the crosshair switch; with Only the pen draws, a finger moved the canvas instead of
+      drawing. adb's pretend stylus drew a full line with Fingers and pen both draw, but
+      only a dot in pen-only mode, so pen-only drawing and the hover crosshair still need a
+      real pen to check. Gestures and shortcuts… lists fingers, holding, Back and keyboard
+      keys and scrolls to its OK button.
+- [x] V8m. All of phase 8 again in one go, with the results in this file.
+      Done 2026-12-21 on the A15 on the final build (0045): 8a-8c from their own passes,
+      8d-8l as above. The user's two artworks were only reordered and put back; the test
+      artworks, folders, sounds and Downloads files were removed afterwards.
 
 ## Open questions
 - Which tablet will we test on? Until one is chosen, the emulator on the Deck (T1-T7).

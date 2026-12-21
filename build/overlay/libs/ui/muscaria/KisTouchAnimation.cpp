@@ -5,18 +5,28 @@
  */
 #include "KisTouchAnimation.h"
 
+#include <QMessageBox>
+#include <QDebug>
 #include <QHash>
+#include <algorithm>
+#include <memory>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPointer>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QTimer>
 
 #include <KAcceleratorManager>
 #include <klocalizedstring.h>
 
+#include <KisDocument.h>
 #include <KisPart.h>
+#include <KisResourceLocator.h>
+#include <KoFileDialog.h>
 #include <kactioncollection.h>
 #include <KisPlaybackEngine.h>
 #include <KisViewManager.h>
@@ -97,6 +107,62 @@ void editFrame(KisImageSP image, KisNodeSP node, Edit edit, int time, int from =
         return result.release();
     });
     KisProcessingApplicator::runSingleCommandStroke(image, cmd, KisStrokeJobData::BARRIER, KisStrokeJobData::EXCLUSIVE);
+}
+
+/// Makes the frame at @p time last @p beats frames: the later frames move along (8k).
+void holdFrame(KisImageSP image, KisNodeSP node, int time, int beats)
+{
+    if (!image || !node || beats < 1) return;
+    const QString channelId = KisKeyframeChannel::Raster.id();
+    KUndo2Command *cmd = new KisCommandUtils::LambdaCommand(kundo2_i18n("Hold frame"), [image, node, time, beats, channelId]() -> KUndo2Command * {
+        KisKeyframeChannel *channel = node->getKeyframeChannel(channelId);
+        if (!channel || !channel->keyframeAt(time)) return nullptr;
+        const int next = channel->nextKeyframeTime(time);
+        if (next < 0) return nullptr; // the last frame: its length is the animation's end
+        const int delta = time + beats - next;
+        if (!delta) return nullptr;
+        QList<int> later;
+        for (int t : channel->allKeyframeTimes()) if (t > time) later << t;
+        std::sort(later.begin(), later.end());
+        if (delta > 0) std::reverse(later.begin(), later.end());
+        std::unique_ptr<KUndo2Command> result(new KUndo2Command());
+        for (int t : later) channel->moveKeyframe(t, t + delta, result.get());
+        return result.release();
+    });
+    KisProcessingApplicator::runSingleCommandStroke(image, cmd, KisStrokeJobData::BARRIER, KisStrokeJobData::EXCLUSIVE);
+}
+
+/// The sound for the animation, copied into the app's folder so it stays (8k).
+void pickSound(QWidget *parent, KisDocument *doc)
+{
+    if (!doc) return;
+    KoFileDialog dialog(parent, KoFileDialog::ImportFile, "MuscariaSound");
+    dialog.setCaption(i18n("Pick a sound (MP3, WAV, OGG, M4A)"));
+    const QString picked = dialog.filename();
+    if (picked.isEmpty()) return;
+    const QString dir = KisResourceLocator::instance()->resourceLocationBase() + "/sounds";
+    QDir().mkpath(dir);
+    QString name = QFileInfo(picked).fileName();
+    if (name.isEmpty() || name.contains(':') || !name.contains('.')) name = "sound.mp3";
+    QString target = dir + "/" + name;
+    for (int n = 2; QFile::exists(target) && n < 1000; ++n) target = dir + "/" + QFileInfo(name).completeBaseName() + QString(" (%1).").arg(n) + QFileInfo(name).suffix();
+    QFile in(picked), out(target);
+    qint64 total = 0;
+    if (in.open(QIODevice::ReadOnly) && out.open(QIODevice::WriteOnly)) {
+        // Read until nothing comes back: atEnd() is not reliable for Android content links.
+        for (;;) {
+            const QByteArray chunk = in.read(1 << 20);
+            if (chunk.isEmpty()) break;
+            total += out.write(chunk);
+        }
+        out.close();
+    }
+    if (total <= 0) {
+        QFile::remove(target);
+        QMessageBox::warning(parent, i18n("Sound"), i18n("That sound could not be read. Try a sound saved on the phone itself."));
+        return;
+    }
+    doc->setAudioTracks({QFileInfo(target)});
 }
 
 } // namespace
@@ -426,6 +492,19 @@ void KisTouchAnimationStrip::mousePressEvent(QMouseEvent *e)
                 a->setCheckable(true);
                 a->setChecked(rate == fps);
             }
+            KisDocument *doc = d->vm->document();
+            if (doc) {
+                menu.addSeparator();
+                const QVector<QFileInfo> tracks = doc->getAudioTracks();
+                menu.addAction(tracks.isEmpty() ? i18n("Add a sound…") : i18n("Change the sound…"), [this, doc]() { pickSound(this, doc); });
+                if (!tracks.isEmpty()) {
+                    const qreal level = doc->getAudioLevel();
+                    QAction *mute = menu.addAction(i18n("Mute the sound"), [doc, level]() { doc->setAudioVolume(level > 0 ? 0.0 : 1.0); });
+                    mute->setCheckable(true);
+                    mute->setChecked(level <= 0);
+                    menu.addAction(i18n("Remove the sound"), [doc]() { doc->setAudioTracks({}); });
+                }
+            }
         } else {
             const int i = d->cellAt(e->pos().x(), width());
             if (i < 0 || i >= d->length) return;
@@ -440,6 +519,21 @@ void KisTouchAnimationStrip::mousePressEvent(QMouseEvent *e)
                 d->goTo(target, true);
             });
             if (key) {
+                const int next = d->channel() ? d->channel()->nextKeyframeTime(i) : -1;
+                if (next > i) {
+                    QMenu *hold = menu.addMenu(i18n("Show this frame for"));
+                    hold->setStyleSheet(MENU_STYLE);
+                    for (int beats : {1, 2, 3, 4, 6, 8, 12}) {
+                        QAction *a = hold->addAction(i18np("1 beat", "%1 beats", beats), [this, img, i, beats]() {
+                            holdFrame(img, d->layer, i, beats);
+                            QTimer::singleShot(200, this, [this]() {
+                                if (KisKeyframeChannel *ch = d->channel()) d->extendRange(ch->lastKeyframeTime());
+                            });
+                        });
+                        a->setCheckable(true);
+                        a->setChecked(next - i == beats);
+                    }
+                }
                 menu.addAction(i18n("Clear this frame"), [this, img, i]() { editFrame(img, d->layer, Clear, i); });
                 if (d->keys.size() > 1) {
                     menu.addAction(i18n("Delete this frame"), [this, img, i]() { editFrame(img, d->layer, Delete, i); });

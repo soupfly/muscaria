@@ -1,0 +1,30 @@
+diff --git a/libs/ui/KisAndroidFileProxy.cpp b/libs/ui/KisAndroidFileProxy.cpp
+index 7370617..efa6f42 100644
+--- a/libs/ui/KisAndroidFileProxy.cpp
++++ b/libs/ui/KisAndroidFileProxy.cpp
+@@ -9,17 +9,24 @@
+ #include <QDebug>
+ #include <QDir>
+ #include <QFile>
++#include <QFileInfo>
+ #include <QStandardPaths>
+ #include <kis_debug.h>
+ 
+ QString KisAndroidFileProxy::getFileFromContentUri(QString contentUri)
+ {
++    // Muscaria: a plain file path needs no copy. Without this, fileName() below is the whole
++    // path, and the "delete the old copy" step deleted the file itself.
++    if (!contentUri.startsWith("content:")) {
++        return contentUri;
++    }
++
+     QFile file(contentUri);
+     const QString savePath = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+ 
+     QDir dirPath = savePath;
+ 
+-    QString filename = file.fileName();
++    QString filename = QFileInfo(file.fileName()).fileName();
+     if (dirPath.exists(filename)) {
+         // if the file already exists, delete it
+         dirPath.remove(filename);

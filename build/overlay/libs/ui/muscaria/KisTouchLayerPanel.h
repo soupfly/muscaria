@@ -26,6 +26,7 @@ public:
 
     std::function<void(const QString &)> trigger; ///< runs a Krita action by name
     std::function<void()> showFilters;          ///< the FX button
+    std::function<void()> showLayerStyle;       ///< More › Layer style (8f)
     /// The + menu's "Adjustment layer" (false) and "Filter mask" (true): pick a filter,
     /// then call addAdjustment.
     std::function<void(bool mask)> showAdjustments;
