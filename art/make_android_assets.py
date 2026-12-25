@@ -14,6 +14,8 @@ RES = OUT / "packaging" / "android" / "apk" / "res"
 
 # Where the fly and easel are in logo-original.jpg (no lettering).
 SCENE = (412, 100, 960, 512)
+# The splash picture's crop (4:3): the scene and the lettering, with a little room.
+SPLASH = (318, 64, 1064, 624)
 DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 
 
@@ -87,13 +89,11 @@ def main():
     (vals / "muscaria_colors.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
         f'    <color name="muscaria_icon_background">{bg_hex}</color>\n</resources>\n')
-    # Splash picture, 2:1 like Krita's (1920x960), with the lettering.
+    # Splash picture, with the lettering. Android scales it to the splash window's
+    # width, so it is cropped close: the less background, the bigger the logo.
     splash_dir = OUT / "krita" / "data" / "splash"
     splash_dir.mkdir(parents=True, exist_ok=True)
-    w, h = im.size
-    crop_h = w // 2
-    top = max(0, min(h - crop_h, 360 - crop_h // 2 + 10))
-    im.crop((0, top, w, top + crop_h)).resize((1920, 960), Image.LANCZOS).save(
+    im.crop(SPLASH).resize((1280, 960), Image.LANCZOS).save(
         splash_dir / "muscaria_splash.jpg", quality=90)
     print("wrote", OUT)
 
